@@ -107,7 +107,7 @@ export default async function AmazonSaleBuylinePage() {
 
   const faq = [
     { q: '買いラインとは？', a: '楽天市場・Yahoo!ショッピングで今日いちばん安い単価（送料無料の出品を優先）に、パックの総数をかけた金額です。Amazonの価格がこれより安ければ、楽天・Yahoo!より安く買えます。' },
-    { q: '大チャンスとは？', a: `HonestBabyが価格の記録を始めてから（最長${maxDays}日間）の最安単価で計算した金額です。これより安ければ、記録上いちばん安い水準です。` },
+    { q: '大チャンスとは？', a: `HonestBabyが価格の記録を始めてから（最長${maxDays}日間）の最安単価で計算した金額です。これより安ければ、記録上いちばん安い水準です。「今が最安」は、楽天・Yahoo!の今日の価格がすでに記録上の最安という意味です。` },
     { q: 'Amazonの価格は載っていないの？', a: 'Amazonの価格は各商品ページでご確認ください。このページは楽天・Yahoo!の価格から目安を計算しています。' },
   ];
 
@@ -219,7 +219,9 @@ export default async function AmazonSaleBuylinePage() {
                             </span>
                             <span className="text-right">
                               <span className="block text-[9px] font-black text-[#2F4A2B]">大チャンス</span>
-                              <span className="text-sm font-black text-[#2F4A2B]">{p.chance ? `¥${p.chance.toLocaleString()}` : '—'}</span>
+                              {p.chance
+                                ? <span className="text-sm font-black text-[#2F4A2B]">¥{p.chance.toLocaleString()}</span>
+                                : <span className="text-[11px] font-black text-[#2F4A2B]">今が最安</span>}
                             </span>
                           </div>
                         ))}
