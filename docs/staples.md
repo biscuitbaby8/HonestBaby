@@ -59,3 +59,14 @@ Amazon の価格は**載せない**。アソシエイト・プログラム・ポ
 ## 週次点検との関係
 
 `docs/weekly-check.md` の項目4で、買いラインの急変と辞書にない人気モデルを毎週確認する。
+
+## セールの導線（ホーム・告知バー・早見表）
+
+- セールは `sales` テーブルに登録する（管理画面 `?admin=1` → セール管理、または SQL）。`shop`・`start_at`・`main_start_at`（先行セールがあるとき）・`end_at`・`period_label` を入れる。
+- 登録すると自動で次が切り替わる：
+  - ホームの大きなセールバナー（`src/components/SaleHeroBanner.jsx`、SSRホーム `app/page.jsx` と SPA `src/App.jsx` で共用）。Amazon のセール中は `/sale/amazon` へ直接、それ以外は `/sale`。
+  - 画面下の告知バー（`src/components/SalePromoBar.jsx`、`app/layout.jsx` に設置）。`/api/active-sale` を読む。ホーム・/sale・/sale/amazon では出さない。Cookie 同意バーが出ている間は待つ。閉じたらそのセール中は出さない（localStorage）。全画面ポップアップはスマホ検索の評価を下げるので使わない。
+  - 商品ページのショップ行のセールバッジ、`/sale` の開催中枠、早見表ヒーローの「終了まであと◯日」。
+- 早見表の絞り込み（カテゴリ・おむつのタイプ/サイズ・キーワード）は `src/components/BuylineFilter.jsx`。一覧はサーバーで描画し（SEO）、`data-bl-section` / `data-bl-item`（`data-q`・`data-type`・`data-size`）/ `data-bl-group` を見て表示を切り替える。新しいセクションを足すときはこの属性を付ける。
+- 「まずはここから｜人気の定番」は `app/sale/amazon/page.jsx` の `PICK_STAPLES` / `PICK_MODELS` で選ぶ。
+- クリック計測：早見表のリンクには `data-cta-position`（`buyline-pick` / `buyline-row` / `buyline-big` / `buyline-shop` / `buyline-hero`）、ホームバナーは `home-sale-banner`、告知バーは `promo-bar`。Vercel Analytics の `affiliate_click` イベントで位置別に見られる。

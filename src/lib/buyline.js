@@ -63,8 +63,7 @@ export function parsePackLabel(name, qty) {
       }
     }
   }
-  const single = pers.find((p) => eq(p.v));
-  if (single && !muls.some((m) => m.v > 1)) return `${single.v}${single.u}×1${DEFAULT_WORD[single.u] || '袋'}`;
+  // 「162枚」のように袋数が書いていない出品は、実際は複数袋のことがあるので推測しない（呼び出し側で「計162枚」）
   return null;
 }
 
