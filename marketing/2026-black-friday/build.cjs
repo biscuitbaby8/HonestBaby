@@ -186,49 +186,48 @@ const ig = {
   </div>
   <div class="swipe">スワイプ →</div>`),
 
-  'ig-02-pants-m': igTable(2, 'おむつ パンツ Mサイズ', 'Amazonで<span class="em">この金額以下</span>なら買い',
-    '同じ枚数で、楽天・Yahoo!の今日の最安より安いライン', rowsHtml(pantsM)),
-  'ig-03-pants-l': igTable(3, 'おむつ パンツ Lサイズ', 'Amazonで<span class="em">この金額以下</span>なら買い',
-    '同じ枚数で、楽天・Yahoo!の今日の最安より安いライン', rowsHtml(pantsL)),
-  'ig-04-milk': igTable(4, '粉ミルク', 'Amazonで<span class="em">この金額以下</span>なら買い',
-    '缶の数が違うときは「100gあたり」で比べてね', rowsHtml(milk), { pillClass: 'green' }),
-  'ig-05-big': igTable(5, '人気の大物', 'ベビーカー・抱っこ紐・チェア',
-    'Amazonの表示価格がこれ以下なら、楽天・Yahoo!より安い', bigRowsHtml(bigs), { pillClass: 'navy' }),
-
-  'ig-06-howto': doc(IG.w, IG.h, `
+  'ig-02-pants': doc(IG.w, IG.h, `
   <div style="${igPad};height:100%;display:flex;flex-direction:column">
-    <div class="top">${BRAND}<div class="asof">6/7</div></div>
-    <div style="margin-top:34px"><span class="pill">使い方</span></div>
-    <h2 style="font-size:64px;margin-top:18px">Amazonで見た値段と<br><span class="em">比べるだけ</span></h2>
-    <div style="display:flex;flex-direction:column;gap:22px;margin-top:40px">
-      ${[
-        ['1', 'Amazonで商品を見る', '同じ商品・同じサイズ・同じ枚数（缶数）か確認'],
-        ['2', '早見表の「買いライン」を見る', `例：メリーズ エアスルー M ${example.total}（${example.desc}）は <b style="color:var(--navy)">${example.buy}</b>`],
-        ['3', 'これ以下なら買い／上ならスルー', `枚数が違うなら1枚あたりで：<br>Amazonの値段 ÷ 枚数 が <b style="color:var(--navy)">${example.unit.split('/')[0]}</b> 以下なら買い`],
-      ].map(([n, t, s]) => `
-      <div style="display:grid;grid-template-columns:96px 1fr;gap:24px;align-items:center;background:#fff;border:3px solid var(--line);border-radius:28px;padding:26px 30px">
-        <div style="width:96px;height:96px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-size:52px;font-weight:900">${n}</div>
-        <div><div style="font-size:40px;font-weight:900;color:var(--navy)">${t}</div><div style="font-size:30px;margin-top:8px;line-height:1.45">${s}</div></div>
-      </div>`).join('')}
+    <div class="top">${BRAND}<div class="asof">${ASOF}</div></div>
+    <div style="margin-top:26px"><span class="pill">おむつ パンツ M・L</span></div>
+    <h2 style="font-size:56px;margin-top:16px">Amazonで<span class="em">この金額以下</span>なら買い</h2>
+    <div style="display:grid;grid-template-columns:1fr 255px 255px;gap:12px;margin-top:22px;padding:0 28px;font-size:28px;color:var(--sub)">
+      <div></div><div style="text-align:right">Mサイズ</div><div style="text-align:right">Lサイズ</div>
     </div>
-    <div style="margin-top:auto;background:#FFF1E2;border-radius:28px;padding:26px 32px;font-size:30px;line-height:1.55;color:var(--navy)">
-      「◯%OFF」は参考価格からの値引き。<br>割引率が大きくても、楽天・Yahoo!の方が安いことがあります。
+    <div class="rows" style="margin-top:8px">
+      ${pantsM.map((m, i) => {
+        const l = pantsL[i];
+        const [b, ...rest] = m.name.split(' ');
+        const cell = (r) => `<div style="text-align:right;line-height:1.1"><div style="font-size:48px;font-weight:900;color:var(--navy)">${r.buy}</div><div style="font-size:24px;color:var(--sub)">${r.total}</div></div>`;
+        return `<div class="row" style="grid-template-columns:1fr 255px 255px;gap:12px;padding:12px 28px">
+          <div><div class="nm">${b}</div>${rest.length ? `<div style="font-size:26px;color:var(--sub)">${rest.join(' ')}</div>` : ''}</div>
+          ${cell(m)}${cell(l)}</div>`;
+      }).join('')}
     </div>
+    <p class="foot" style="margin-top:auto">楽天・Yahoo!の今日の最安単価×同じ枚数で計算（${ASOF}）。価格は変動します。送料別の出品は送料を含みません。※HonestBabyはAmazonの公式サイトではありません。</p>
   </div>`),
 
-  'ig-07-cta': doc(IG.w, IG.h, `
+  'ig-03-cta': doc(IG.w, IG.h, `
   <div class="dots"></div>
-  <div style="position:relative;${igPad};height:100%;display:flex;flex-direction:column;align-items:center;text-align:center">
-    <div class="top" style="width:100%">${BRAND}<div class="asof">7/7</div></div>
-    <div style="margin-top:110px">${TAG_SVG(520)}</div>
-    <h2 style="font-size:76px;margin-top:40px">全品目は<br><span class="em">「買いライン早見表」</span>で</h2>
-    <div style="display:flex;flex-direction:column;gap:14px;margin-top:44px;font-size:36px;color:var(--navy)">
-      <div>✓ おむつ・ミルク・大物 ${ITEM_LABEL}</div>
-      <div>✓ 楽天・Yahoo!の最安値から毎日計算</div>
-      <div>✓ サイズ・キーワードで絞り込める</div>
+  <div style="position:relative;${igPad};height:100%;display:flex;flex-direction:column">
+    <div class="top">${BRAND}<div class="asof">${ASOF}</div></div>
+    <h2 style="font-size:66px;margin-top:60px">使い方は<span class="em">比べるだけ</span></h2>
+    <div style="display:flex;flex-direction:column;gap:20px;margin-top:36px">
+      ${[
+        ['1', 'Amazonで同じ商品・同じ枚数を見る'],
+        ['2', `値段が買いライン以下なら<b style="color:var(--orange)">買い</b>`],
+      ].map(([n, t]) => `
+      <div style="display:grid;grid-template-columns:84px 1fr;gap:24px;align-items:center;background:#fff;border:3px solid var(--line);border-radius:28px;padding:24px 30px">
+        <div style="width:84px;height:84px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-size:46px;font-weight:900">${n}</div>
+        <div style="font-size:40px;font-weight:900;color:var(--navy);line-height:1.35">${t}</div>
+      </div>`).join('')}
     </div>
-    <div style="margin-top:auto;background:var(--navy);color:#fff;border-radius:999px;padding:30px 60px;font-size:44px;font-weight:900">プロフィールのリンクから ↗</div>
-    <p style="font-size:28px;margin-top:22px;color:var(--sub)">honestbaby-care.com/sale/amazon</p>
+    <p style="font-size:30px;margin-top:22px;line-height:1.5">枚数が違うときは「値段 ÷ 枚数」で1枚あたりを比べてね</p>
+    <div style="margin-top:auto;text-align:center">
+      ${TAG_SVG(380)}<p style="font-size:34px;margin-top:20px;color:var(--navy)">ミルク・ベビーカーも全${ITEM_LABEL}</p><h2 style="font-size:64px;margin-top:6px"><span class="em">「買いライン早見表」</span>で</h2>
+      <div style="display:inline-block;margin-top:34px;background:var(--navy);color:#fff;border-radius:999px;padding:30px 60px;font-size:44px;font-weight:900">プロフィールのリンクから ↗</div>
+      <p style="font-size:28px;margin-top:18px;color:var(--sub)">honestbaby-care.com/sale/amazon</p>
+    </div>
   </div>`),
 };
 
@@ -250,20 +249,6 @@ const st = {
     <p style="font-size:42px;margin-top:40px;line-height:1.6;color:var(--navy)">おむつ・ミルク・ベビーカーの<br>「この金額以下なら買い」を<br>${ITEM_LABEL}まとめました</p>
     <div style="margin-top:50px">${TAG_SVG(420)}</div>
     <div style="margin-top:auto;margin-bottom:300px">${STICKER()}</div>`),
-  'st-02-pants-l': story(`
-    <div class="top">${BRAND}<div class="asof">${ASOF}</div></div>
-    <div style="margin-top:30px"><span class="pill">おむつ パンツ Lサイズ</span></div>
-    <h2 style="font-size:60px;margin-top:16px">Amazonで<span class="em">この金額以下</span>なら買い</h2>
-    <div class="rows" style="margin-top:26px">${rowsHtml(pantsL.slice(0, 6))}</div>
-    <p class="foot" style="margin-top:14px">楽天・Yahoo!の最安単価×同じ枚数で計算（${ASOF}）。価格は変動します。</p>
-    <div style="margin-top:auto;margin-bottom:300px">${STICKER(160)}</div>`),
-  'st-03-big': story(`
-    <div class="top">${BRAND}<div class="asof">${ASOF}</div></div>
-    <div style="margin-top:30px"><span class="pill navy">人気の大物</span></div>
-    <h2 style="font-size:60px;margin-top:16px">Amazonで<span class="em">この金額以下</span>なら買い</h2>
-    <div class="rows" style="margin-top:26px">${bigRowsHtml(bigs.slice(0, 6))}</div>
-    <p class="foot" style="margin-top:14px">楽天・Yahoo!の最安値から計算（${ASOF}）。価格は変動します。</p>
-    <div style="margin-top:auto;margin-bottom:300px">${STICKER(160)}</div>`),
 };
 
 // ---------- X 1600×900 ----------
@@ -296,12 +281,6 @@ const x = {
       <div class="rows">${rowsHtml([pantsL[2], pantsL[0], milk[0]].map((r, i) => ({ ...r, name: r.name + (i < 2 ? ' L' : '') })), { unit: false })}</div>
     </div>
   </div>`, xCss),
-  'x-02-pants': xTwo('おむつパンツ　Amazonで<span class="em">この金額以下</span>なら買い',
-    `<div style="margin-bottom:12px"><span class="pill" style="font-size:26px">Mサイズ</span></div><div class="rows">${rowsHtml(pantsM.slice(0, 5), { unit: false })}</div>`,
-    `<div style="margin-bottom:12px"><span class="pill" style="font-size:26px">Lサイズ</span></div><div class="rows">${rowsHtml(pantsL.slice(0, 5), { unit: false })}</div>`),
-  'x-03-milk-big': xTwo('粉ミルク・大物　Amazonで<span class="em">この金額以下</span>なら買い',
-    `<div style="margin-bottom:12px"><span class="pill green" style="font-size:26px">粉ミルク</span></div><div class="rows">${rowsHtml(milk.slice(0, 5), { unit: false })}</div>`,
-    `<div style="margin-bottom:12px"><span class="pill navy" style="font-size:26px">人気の大物</span></div><div class="rows">${bigRowsHtml(bigs.slice(0, 5))}</div>`),
 };
 
 // ---------- 書き出し・撮影 ----------
