@@ -60,3 +60,17 @@ https://honestbaby-care.com/sale/amazon?utm_source=x&utm_medium=social&utm_campa
 大物は値動きが大きいので、カートに入れる前に一度チェックを。
 https://honestbaby-care.com/sale/amazon?utm_source=x&utm_medium=social&utm_campaign=bf2026
 #ブラックフライデー #Amazonセール #ベビーカー #粉ミルク
+
+## Threads（ig-01〜ig-06 の6枚をカルーセルで。ig-07 は「プロフィールのリンクから」なので使わない）
+Threads は本文のリンクがタップできるので、リンクは本文に入れる。トピックタグは1つだけ付けられる → 「ブラックフライデー」。
+
+その「◯%OFF」、本当に安い？
+
+Amazonブラックフライデー（11/30〜12/7）で、おむつ・粉ミルク・ベビーカーが「いくら以下なら買い」かを、楽天・Yahoo!の最安値から計算しました。
+
+例）メリーズ エアスルー パンツL 162枚 → ¥5,330以下なら買い（11/30時点）
+
+全120品目以上の早見表はこちら（毎日更新）
+https://honestbaby-care.com/sale/amazon?utm_source=threads&utm_medium=social&utm_campaign=bf2026
+
+- 2〜3日後に、自分の投稿への返信として x-02（おむつ M/L）を付けて再浮上させる。
