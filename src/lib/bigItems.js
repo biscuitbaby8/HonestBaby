@@ -23,7 +23,7 @@ export const BIG_MODELS = [
   { id: 'cybex-orfeo', cat: 'stroller', brand: 'サイベックス', name: 'サイベックス オルフェオ', must: [['オルフェオ', 'orfeo']], not: ['セット'], amazonKw: 'サイベックス オルフェオ' },
   { id: 'aprica-karoon-air-ad', cat: 'stroller', brand: 'アップリカ', name: 'アップリカ カルーンエアー AD', must: [['カルーン'], ['ad']], not: ['メッシュ'], amazonKw: 'アップリカ カルーンエアー AD' },
   { id: 'aprica-karoon-air-mesh', cat: 'stroller', brand: 'アップリカ', name: 'アップリカ カルーンエアーメッシュ AC', must: [['カルーン'], ['メッシュ']], not: [], amazonKw: 'アップリカ カルーンエアーメッシュ' },
-  { id: 'aprica-luce-free', cat: 'stroller', brand: 'アップリカ', name: 'アップリカ ルーチェ フリー', must: [['ルーチェ'], ['フリー']], not: [], amazonKw: 'アップリカ ルーチェ フリー' },
+  { id: 'aprica-luce-free-ad', cat: 'stroller', brand: 'アップリカ', name: 'アップリカ ルーチェ フリー AD', must: [['ルーチェ', 'luce'], ['フリー', 'free'], ['ad']], not: ['ab', 'ac'], amazonKw: 'アップリカ ルーチェ フリー AD' },
   { id: 'aprica-viit', cat: 'stroller', brand: 'アップリカ', name: 'アップリカ Viit（ヴィット）', must: [['viit', 'ヴィット']], not: [], amazonKw: 'アップリカ Viit ベビーカー' },
   { id: 'bugaboo-butterfly2', cat: 'stroller', brand: 'バガブー', name: 'バガブー バタフライ2', must: [['バタフライ2', 'バタフライ 2', 'butterfly2', 'butterfly 2']], not: [], amazonKw: 'バガブー バタフライ2' },
   { id: 'combi-acbee-plus', cat: 'stroller', brand: 'コンビ', name: 'コンビ アクビィプラス', must: [['アクビィ', 'acbee']], not: [], amazonKw: 'コンビ アクビィプラス' },
@@ -63,11 +63,12 @@ export function matchesModel(model, product) {
 }
 
 // 同じモデルにまとめた商品の価格から、外れ値（付属品・セット品の取り違え）を除いて最安を出す。
-// 中央値の60%未満は付属品の可能性が高いので捨てる。
+// 付属品が何件も混ざると中央値まで下がってしまうので、上位側（75パーセンタイル）を基準にし、
+// その60%未満は付属品の可能性が高いとして捨てる。
 export function robustMin(prices) {
   const xs = prices.filter((v) => v > 0).sort((a, b) => a - b);
   if (xs.length === 0) return null;
-  const med = xs[Math.floor(xs.length / 2)];
-  const ok = xs.filter((v) => v >= med * 0.6);
+  const ref = xs[Math.floor(xs.length * 0.75)];
+  const ok = xs.filter((v) => v >= ref * 0.6);
   return ok[0] ?? null;
 }

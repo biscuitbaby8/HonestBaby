@@ -130,7 +130,8 @@ export default async function AmazonSaleBuylinePage() {
     const best = bestOffer(list);
     if (!best) return null;
     const hist = lows[s.id];
-    const low = hist && hist.low < best.unit_price ? hist.low : null;
+    // 今日より20%以上安い記録は誤突合の可能性が高いので「大チャンス」には使わない
+    const low = hist && hist.low < best.unit_price && hist.low >= best.unit_price * 0.8 ? hist.low : null;
     const packs = commonPacks(list, s.group === 'omutsu' ? 1 : 2).map((q) => ({
       qty: q,
       label: packLabelFor(list, q),
