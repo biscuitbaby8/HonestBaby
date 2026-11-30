@@ -178,7 +178,14 @@ const SOAP_STAPLES = simple('soap', [
   { id: 'soap-minon-refill', brand: 'ミノン', maker: '第一三共ヘルスケア', name: 'ミノン ベビー全身シャンプー 詰替用', keyword: 'ミノン ベビー 全身シャンプー 詰替', must: [['ミノン', 'MINON', 'minon'], ['全身シャンプー'], REFILL], not: [] },
 ]);
 
-export const STAPLES = [...DIAPER_STAPLES, ...WIPE_STAPLES, ...MILK_STAPLES, ...PAD_STAPLES, ...EKITAI_STAPLES, ...SHODOKU_STAPLES, ...SOAP_STAPLES];
+const LOTION_STAPLES = simple('hoshitsu', [
+  { id: 'lotion-alobaby', brand: 'アロベビー', maker: 'アロベビー', name: 'アロベビー ミルクローション', keyword: 'アロベビー ミルクローション', must: [['アロベビー', 'alobaby', 'ALOBABY'], ['ミルクローション']], not: ['UV', 'uv', 'ミスト', 'ソープ', '薬用'] },
+  { id: 'lotion-mamakids', brand: 'ママ&キッズ', maker: 'ナチュラルサイエンス', name: 'ママ&キッズ ベビーミルキーローション', keyword: 'ママキッズ ベビーミルキーローション', must: [['ママ&キッズ', 'ママアンドキッズ', 'mama&kids', 'Mama&Kids', 'MAMA&KIDS'], ['ミルキーローション']], not: [] },
+  { id: 'lotion-atopita', brand: 'アトピタ', maker: '丹平製薬', name: 'アトピタ 保湿全身ミルキィローション', keyword: 'アトピタ 保湿全身ミルキィローション', must: [['アトピタ'], ['ミルキィローション']], not: [] },
+  { id: 'lotion-minon', brand: 'ミノン', maker: '第一三共ヘルスケア', name: 'ミノン ベビー全身保湿ミルク', keyword: 'ミノン ベビー 全身保湿ミルク', must: [['ミノン', 'MINON', 'Minon'], ['ベビー'], ['保湿ミルク']], not: [] },
+]);
+
+export const STAPLES = [...DIAPER_STAPLES, ...WIPE_STAPLES, ...MILK_STAPLES, ...PAD_STAPLES, ...EKITAI_STAPLES, ...SHODOKU_STAPLES, ...SOAP_STAPLES, ...LOTION_STAPLES];
 
 // グループごとの表示設定。unitPrice は「1枚」「1g」あたりで保存し、
 // 粉ミルクは表示のときだけ100gあたりに直す。
@@ -189,6 +196,7 @@ export const GROUPS = {
   bonyupad: { path: '/bonyu-pad', hub: '母乳パッド1枚あたりの最安値', perLabel: '枚', scale: 1, decimals: 2, qtyUnit: '枚' },
   ekitai: { path: '/ekitai-milk', hub: '液体ミルク100mlあたりの最安値', perLabel: '100ml', scale: 100, decimals: 0, qtyUnit: 'ml' },
   shodoku: { path: '/milton', hub: 'ミルトン1錠あたりの最安値', perLabel: '錠', scale: 1, decimals: 1, qtyUnit: '錠' },
+  hoshitsu: { path: '/baby-lotion', hub: 'ベビーローション・保湿ミルク100mlあたりの最安値', perLabel: '100ml', scale: 100, decimals: 0, qtyUnit: 'ml' },
   soap: { path: '/baby-soap', hub: 'ベビーソープ詰め替え100mlあたりの最安値', perLabel: '100ml', scale: 100, decimals: 0, qtyUnit: 'ml' },
 };
 export const staplesOf = (group) => STAPLES.filter((s) => s.group === group);
@@ -351,6 +359,7 @@ const EXTRA_RULES = {
   bonyupad: { unit: '枚', ng: new RegExp(`${BASIC_NG}|布|洗える|出産準備セット`), perMin: 60, perMax: 200, totalMin: 60, totalMax: 2000, unitMin: 3, unitMax: 20 },
   ekitai: { unit: 'ml', ng: new RegExp(`${BASIC_NG}|アタッチメント|ステップ|フォローアップ|キューブ|粉ミルク`), perMin: 100, perMax: 250, totalMin: 100, totalMax: 20000, unitMin: 0.8, unitMax: 4 },
   shodoku: { unit: '粒', ng: new RegExp(`${BASIC_NG}|容器|ケース付|シート`), perMin: 36, perMax: 60, totalMin: 12, totalMax: 600, unitMin: 15, unitMax: 90 },
+  hoshitsu: { unit: 'ml', ng: new RegExp(`${BASIC_NG}|ギフト|UV|ミスト|ソープ`), perMin: 100, perMax: 400, totalMin: 100, totalMax: 4000, unitMin: 2, unitMax: 25 },
   soap: { unit: 'ml', ng: new RegExp(`${BASIC_NG}|本体|ポンプ付|ミニ`), perMin: 250, perMax: 1500, totalMin: 250, totalMax: 15000, unitMin: 0.5, unitMax: 5 },
 };
 

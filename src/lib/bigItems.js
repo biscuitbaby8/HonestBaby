@@ -20,8 +20,12 @@ export const BIG_CATEGORIES = [
   { key: 'bouncer', label: 'バウンサー', dbCategory: '寝具・ベッド' },
   { key: 'monitor', label: 'ベビーモニター', dbCategory: '安全グッズ' },
   { key: 'bottle', label: '哺乳瓶', dbCategory: 'ミルク・授乳' },
-  { key: 'highchair', label: 'ハイチェア', dbCategory: '離乳食・食器' },
+  { key: 'highchair', label: 'ハイチェア・テーブルチェア', dbCategory: '離乳食・食器' },
+  { key: 'hilow', label: 'ハイローチェア', dbCategory: '寝具・ベッド' },
+  { key: 'bath', label: 'ベビーバス', dbCategory: 'お風呂用品' },
   { key: 'aspirator', label: '鼻水吸引器', dbCategory: '安全グッズ' },
+  { key: 'pump', label: '搾乳器', dbCategory: 'ミルク・授乳' },
+  { key: 'formula', label: '調乳ポット・哺乳びん除菌', dbCategory: 'ミルク・授乳' },
 ];
 
 // 楽天・Yahoo!の出品名には products.brand が無いので、ブランドは名前に含まれる語で確かめる
@@ -30,11 +34,12 @@ const BRAND_KW = {
   コンビ: ['コンビ', 'combi'], エルゴベビー: ['エルゴ', 'ergo'], ベビービョルン: ['ベビービョルン', 'ビョルン', 'babybjorn', 'babybjörn', 'baby bjorn'],
   ヌナ: ['ヌナ', 'nuna'], ドクターベッタ: ['ベッタ', 'betta'], ジョイー: ['ジョイー', 'joie'], ファルスカ: ['ファルスカ', 'farska'],
   キューボアイ: ['キューボ', 'cuboai'], センスユー: ['センスユー', 'sense-u'], 'TP-Link': ['tp-link', 'tapo'], ピジョン: ['ピジョン', 'pigeon'],
-  ストッケ: ['ストッケ', 'stokke'], 大和屋: ['大和屋', 'yamatoya'], ベビースマイル: ['メルシーポット', 'ベビースマイル', 'babysmile', 'シースター'],
+  ストッケ: ['ストッケ', 'stokke'], 大和屋: ['大和屋', 'yamatoya'], リッチェル: ['リッチェル', 'richell'],
+  イングリッシーナ: ['イングリッシーナ', 'inglesina'], メデラ: ['メデラ', 'medela'], ベビースマイル: ['メルシーポット', 'ベビースマイル', 'babysmile', 'シースター'],
 };
 
 // 付属品・別売品・中古などを含む商品は、本体の買いラインを狂わせるので除外する
-const COMMON_NOT = ['レンタル', '中古', '並行輸入', 'カバー', 'ケープ', 'フットマフ', 'ライナー', 'パーツ', '交換用', '収納袋', 'よだれ', 'インナー', 'ストラップ', 'ポーチ', 'オプション', 'アダプター', '互換'];
+const COMMON_NOT = ['レンタル', '中古', '並行輸入', 'アウトレット', '訳あり', 'ふるさと納税', 'カバー', 'ケープ', 'フットマフ', 'ライナー', 'パーツ', '交換用', '収納袋', 'よだれ', 'インナー', 'ストラップ', 'ポーチ', 'オプション', 'アダプター', '互換'];
 
 export const BIG_MODELS = [
   // ---- ベビーカー ----
@@ -87,9 +92,30 @@ export const BIG_MODELS = [
   { id: 'stokke-tripp-trapp', cat: 'highchair', brand: 'ストッケ', name: 'ストッケ トリップトラップ（チェア本体）', must: [['トリップトラップ', 'tripp trapp', 'tripptrapp']], not: ['セット', 'ベビーセット', 'クッション', 'ハーネス', 'トレイ', 'トレー', 'ニューボーン', '4in1', '5in', 'テーブル'], amazonKw: 'ストッケ トリップトラップ' },
   { id: 'yamatoya-sukusuku-slim-j', cat: 'highchair', brand: '大和屋', name: '大和屋 すくすくチェア スリムJ', must: [['すくすく'], ['スリムj', 'スリム-j', 'スリム j']], not: ['セーフティ', 'yc-05', 'ベルト付', 'クッション', 'カバー付', 'マット'], amazonKw: '大和屋 すくすくチェア スリムJ' },
   { id: 'yamatoya-affel-sorbet', cat: 'highchair', brand: '大和屋', name: '大和屋 アッフル ソルベ チェア', must: [['アッフル', 'affel'], ['ソルベ', 'sorbet']], not: ['クッション', 'カバー', 'セット', 'マット'], amazonKw: '大和屋 アッフル ソルベ チェア' },
+  { id: 'inglesina-fast', cat: 'highchair', brand: 'イングリッシーナ', name: 'イングリッシーナ ファスト（テーブルチェア）', must: [['ファスト', 'fast']], not: ['ビブ', 'カバー', 'クッション'], amazonKw: 'イングリッシーナ ファスト' },
+  // ---- ハイローチェア ----
+  { id: 'combi-nemulila-fit-aq', cat: 'hilow', brand: 'コンビ', name: 'コンビ ネムリラ Fit AQ（手動）', must: [['ネムリラ', 'nemulila'], ['fit aq', 'fitaq']], not: [], amazonKw: 'コンビ ネムリラ Fit AQ' },
+  { id: 'combi-nemulila-autoswing-bedi', cat: 'hilow', brand: 'コンビ', name: 'コンビ ネムリラ AUTO SWING BEDi Long（電動）', must: [['ネムリラ', 'nemulila'], ['auto swing', 'autoswing', 'オートスウィング'], ['bedi']], not: ['eg+', 'premium', 'プレミアム', 'コードレス'], amazonKw: 'コンビ ネムリラ AUTO SWING BEDi Long' },
+  { id: 'aprica-yurarism-auto-light', cat: 'hilow', brand: 'アップリカ', name: 'アップリカ ユラリズム オート ライト（電動）', must: [['ユラリズム'], ['オート', 'auto'], ['ライト', 'light']], not: ['プレミアム'], amazonKw: 'アップリカ ユラリズム オート ライト' },
+  { id: 'aprica-yurarism-auto-premium', cat: 'hilow', brand: 'アップリカ', name: 'アップリカ ユラリズム オート プレミアム AC（電動）', must: [['ユラリズム'], ['オート', 'auto'], ['プレミアム', 'premium'], ['ac']], not: [], amazonKw: 'アップリカ ユラリズム オート プレミアム AC' },
+  // ---- ベビーバス ----
+  { id: 'richell-fukafuka-k', cat: 'bath', brand: 'リッチェル', name: 'リッチェル ふかふかベビーバスK', must: [['ふかふか'], ['ベビーバスk', 'ベビーバス k']], not: ['プラス', 'ステップアップ'], amazonKw: 'リッチェル ふかふかベビーバスK' },
+  { id: 'richell-fukafuka-plus-k', cat: 'bath', brand: 'リッチェル', name: 'リッチェル ふかふかベビーバスプラスK', must: [['ふかふか'], ['ベビーバスプラス', 'ベビーバス プラス']], not: ['ステップアップ'], amazonKw: 'リッチェル ふかふかベビーバスプラスK' },
+  { id: 'richell-fukafuka-stepup', cat: 'bath', brand: 'リッチェル', name: 'リッチェル ふかふかベビーバス ステップアップ', must: [['ふかふか'], ['ステップアップ']], not: [], amazonKw: 'リッチェル ふかふかベビーバス ステップアップ' },
+  { id: 'stokke-flexi-bath', cat: 'bath', brand: 'ストッケ', name: 'ストッケ フレキシバス（通常サイズ）', must: [['フレキシバス', 'flexi bath', 'flexibath']], not: ['xl', 'バンドル', 'セット', 'スタンド'], amazonKw: 'ストッケ フレキシバス' },
   // ---- 鼻水吸引器 ----
   { id: 'mercipot-s504', cat: 'aspirator', brand: 'ベビースマイル', name: 'メルシーポット S-504', must: [['メルシーポット'], ['s-504', 's504']], not: ['セット', '部品', 'チューブ', 'ノズル', 'コネクター', '交換'], amazonKw: 'メルシーポット S-504' },
+  { id: 'babysmile-s303', cat: 'aspirator', brand: 'ベビースマイル', name: 'ベビースマイル S-303（ハンディ）', must: [['s-303', 's303']], not: ['セット', '部品', 'パッキン', 'カップ', 'ケース', 'ノズル', '交換'], amazonKw: 'ベビースマイル S-303 電動鼻水吸引器' },
   { id: 'mercipot-s505', cat: 'aspirator', brand: 'ベビースマイル', name: 'メルシーポット S-505', must: [['メルシーポット'], ['s-505', 's505']], not: ['セット', '部品', 'チューブ', 'ノズル', 'コネクター', '交換'], amazonKw: 'メルシーポット S-505' },
+  // ---- 搾乳器 ----
+  { id: 'medela-easy-electric', cat: 'pump', brand: 'メデラ', name: 'メデラ イージー電動さく乳器', must: [['イージー', 'easy'], ['電動']], not: [], amazonKw: 'メデラ イージー電動さく乳器' },
+  { id: 'pigeon-handyfit-plus', cat: 'pump', brand: 'ピジョン', name: 'ピジョン 電動さく乳器 handy fit+', must: [['handy fit', 'handyfit', 'ハンディフィット']], not: ['部品', 'フラップ', 'パーツ', 'セット', '交換'], amazonKw: 'ピジョン さく乳器 電動 handy fit' },
+  { id: 'pigeon-pro-personal-r', cat: 'pump', brand: 'ピジョン', name: 'ピジョン 電動さく乳器 pro personal R', must: [['pro personal', 'プロパーソナル']], not: ['延長', '部品', 'セット'], amazonKw: 'ピジョン さく乳器 pro personal' },
+  // ---- 調乳ポット・哺乳びん除菌 ----
+  { id: 'combi-chounyu-q', cat: 'formula', brand: 'コンビ', name: 'コンビ 調乳じょ〜ず Q', must: [['調乳じょ'], ['q']], not: ['ガラスポット', '70hw'], amazonKw: 'コンビ 調乳じょーず Q' },
+  { id: 'combi-chounyu-70hw', cat: 'formula', brand: 'コンビ', name: 'コンビ 調乳じょ〜ず 70HW', must: [['調乳じょ'], ['70hw']], not: [], amazonKw: 'コンビ 調乳じょーず 70HW' },
+  { id: 'combi-jokin-alpha', cat: 'formula', brand: 'コンビ', name: 'コンビ 除菌じょ〜ずα（電子レンジ除菌）', must: [['除菌じょ'], ['α', 'アルファ']], not: ['乾燥'], amazonKw: 'コンビ 除菌じょーずα' },
+  { id: 'combi-jokin-steam-dryer', cat: 'formula', brand: 'コンビ', name: 'コンビ 除菌じょ〜ず スチーム除菌・乾燥器', must: [['除菌じょ'], ['乾燥']], not: [], amazonKw: 'コンビ スチーム除菌 乾燥器 除菌じょーず' },
 ];
 
 // 本体価格のおよその下限・上限（円）。付属品・セット品・別モデルの混入を価格でも弾く。
@@ -107,8 +133,14 @@ const PRICE_RANGE = {
   'bjorn-bliss-air': [16000, 55000], 'bjorn-balance-soft-air': [13000, 45000],
   'cuboai-3': [22000, 75000], 'senseu-pro': [8000, 40000], 'senseu-3': [15000, 50000], 'tapo-c200': [2000, 8000], 'tapo-c210': [2000, 8000],
   'pigeon-bonyu-pp-160': [1500, 5000], 'pigeon-bonyu-pp-240': [1500, 5000], 'pigeon-bonyu-glass': [1500, 5000],
-  'stokke-tripp-trapp': [25000, 45000], 'yamatoya-sukusuku-slim-j': [12000, 26000], 'yamatoya-affel-sorbet': [15000, 32000],
-  'mercipot-s504': [6000, 14000], 'mercipot-s505': [5000, 13000],
+  'stokke-tripp-trapp': [31000, 45000], 'yamatoya-sukusuku-slim-j': [12000, 26000], 'yamatoya-affel-sorbet': [15000, 32000],
+  'mercipot-s504': [6000, 14000], 'mercipot-s505': [5000, 13000], 'babysmile-s303': [2500, 6500],
+  'inglesina-fast': [7000, 18000],
+  'combi-nemulila-fit-aq': [15000, 45000], 'combi-nemulila-autoswing-bedi': [40000, 90000],
+  'aprica-yurarism-auto-light': [28000, 65000], 'aprica-yurarism-auto-premium': [38000, 85000],
+  'richell-fukafuka-k': [1800, 6500], 'richell-fukafuka-plus-k': [2500, 7500], 'richell-fukafuka-stepup': [2800, 8500], 'stokke-flexi-bath': [4500, 9500],
+  'medela-easy-electric': [7000, 20000], 'pigeon-handyfit-plus': [8000, 20000], 'pigeon-pro-personal-r': [10000, 30000],
+  'combi-chounyu-q': [4500, 11000], 'combi-chounyu-70hw': [2800, 7500], 'combi-jokin-alpha': [1800, 6000], 'combi-jokin-steam-dryer': [9000, 25000],
 };
 
 const norm = (s) => String(s || '').normalize('NFKC').toLowerCase();

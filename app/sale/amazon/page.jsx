@@ -39,6 +39,7 @@ const SECTIONS = [
   { group: 'ekitai', label: '液体ミルク' },
   { group: 'bonyupad', label: '母乳パッド' },
   { group: 'soap', label: 'ベビーソープ' },
+  { group: 'hoshitsu', label: '保湿ローション' },
   { group: 'shodoku', label: 'ミルトン' },
 ];
 
