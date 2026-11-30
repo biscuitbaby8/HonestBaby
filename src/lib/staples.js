@@ -151,7 +151,32 @@ const MILK_STAPLES = simple('milk', [
   { id: 'milk-pure', brand: 'ぴゅあ', maker: '雪印メグミルク', name: '雪印メグミルク ぴゅあ 820g缶', keyword: '雪印メグミルク ぴゅあ 820g', must: [['ぴゅあ'], ['雪印', 'メグミルク']], not: ['たっち'] },
 ]);
 
-export const STAPLES = [...DIAPER_STAPLES, ...WIPE_STAPLES, ...MILK_STAPLES];
+// ---- 母乳パッド・液体ミルク・哺乳びん消毒・ベビーソープ（詰め替え） ----
+// 追加の手順は docs/staples.md を参照。
+const PIGEON = ['ピジョン', 'pigeon', 'Pigeon', 'PIGEON'];
+const REFILL = ['詰めかえ', '詰め替え', 'つめかえ', '詰替', '詰換'];
+const PAD_STAPLES = simple('bonyupad', [
+  { id: 'pad-pigeon-fitup', brand: 'ピジョン', maker: 'ピジョン', name: 'ピジョン 母乳パッド フィットアップ', keyword: 'ピジョン 母乳パッド フィットアップ', must: [PIGEON, ['母乳パッド', '母乳パット'], ['フィットアップ']], not: ['プレミアムケア'] },
+  { id: 'pad-pigeon-premium', brand: 'ピジョン', maker: 'ピジョン', name: 'ピジョン 母乳パッド プレミアムケア', keyword: 'ピジョン 母乳パッド プレミアムケア', must: [PIGEON, ['母乳パッド', '母乳パット'], ['プレミアムケア']], not: [] },
+  { id: 'pad-moony-premium', brand: 'ムーニー', maker: 'ユニ・チャーム', name: 'ムーニー 母乳パッド プレミアム', keyword: 'ムーニー 母乳パッド プレミアム', must: [['ムーニー', 'moony'], ['母乳パッド', '母乳パット'], ['プレミアム']], not: ['贅沢', 'ぜい沢', 'ぜいたく'] },
+  { id: 'pad-moony-zeitaku', brand: 'ムーニー', maker: 'ユニ・チャーム', name: 'ムーニー 母乳パッド 贅沢プレミアム', keyword: 'ムーニー 母乳パッド 贅沢プレミアム', must: [['ムーニー', 'moony'], ['母乳パッド', '母乳パット'], ['贅沢', 'ぜい沢', 'ぜいたく']], not: [] },
+  { id: 'pad-dacco-fineplus', brand: 'ダッコ', maker: 'オオサキメディカル', name: 'ダッコ マミーパット ファインプラス', keyword: 'ダッコ マミーパット ファインプラス', must: [['マミーパット', 'マミーパッド'], ['FinePlus', 'fineplus', 'ファインプラス']], not: [] },
+]);
+const EKITAI_STAPLES = simple('ekitai', [
+  { id: 'ekitai-hohoemi', brand: 'ほほえみ', maker: '明治', name: '明治 ほほえみ らくらくミルク 240ml', keyword: 'ほほえみ らくらくミルク 240ml', must: [['ほほえみ'], ['らくらくミルク']], not: ['ステップ'] },
+  { id: 'ekitai-icreo', brand: 'アイクレオ', maker: 'グリコ', name: 'アイクレオ 赤ちゃんミルク 125ml', keyword: 'アイクレオ 赤ちゃんミルク 125ml', must: [['アイクレオ'], ['赤ちゃんミルク']], not: ['バランスミルク'] },
+  { id: 'ekitai-sukoyaka', brand: 'すこやかM1', maker: '雪印ビーンスターク', name: 'ビーンスターク 液体ミルク すこやかM1 200ml', keyword: 'ビーンスターク 液体ミルク すこやか', must: [['すこやか'], ['液体']], not: [] },
+]);
+const SHODOKU_STAPLES = simple('shodoku', [
+  { id: 'milton-cp', brand: 'ミルトン', maker: '杏林製薬', name: 'ミルトン CP（錠剤タイプ）', keyword: 'ミルトン CP 錠剤', must: [['ミルトン', 'Milton', 'MILTON'], ['CP']], not: [] },
+]);
+const SOAP_STAPLES = simple('soap', [
+  { id: 'soap-pigeon-awa-refill', brand: 'ピジョン', maker: 'ピジョン', name: 'ピジョン 全身泡ソープ 詰めかえ用', keyword: 'ピジョン 全身泡ソープ 詰めかえ', must: [PIGEON, ['全身泡ソープ'], REFILL], not: ['フィルベビー', 'リペア', '濃密', '薬用', '個分'] },
+  { id: 'soap-arau-awa-refill', brand: 'アラウベビー', maker: 'サラヤ', name: 'アラウベビー 泡全身ソープ 詰替用', keyword: 'アラウベビー 泡全身ソープ 詰替', must: [['アラウ', 'arau', 'Arau'], ['泡全身ソープ'], REFILL], not: [] },
+  { id: 'soap-minon-refill', brand: 'ミノン', maker: '第一三共ヘルスケア', name: 'ミノン ベビー全身シャンプー 詰替用', keyword: 'ミノン ベビー 全身シャンプー 詰替', must: [['ミノン', 'MINON', 'minon'], ['全身シャンプー'], REFILL], not: [] },
+]);
+
+export const STAPLES = [...DIAPER_STAPLES, ...WIPE_STAPLES, ...MILK_STAPLES, ...PAD_STAPLES, ...EKITAI_STAPLES, ...SHODOKU_STAPLES, ...SOAP_STAPLES];
 
 // グループごとの表示設定。unitPrice は「1枚」「1g」あたりで保存し、
 // 粉ミルクは表示のときだけ100gあたりに直す。
@@ -159,6 +184,10 @@ export const GROUPS = {
   omutsu: { path: '/omutsu', hub: 'おむつ1枚あたりの最安値', perLabel: '枚', scale: 1, decimals: 1, qtyUnit: '枚' },
   oshirifuki: { path: '/oshirifuki', hub: 'おしりふき1枚あたりの最安値', perLabel: '枚', scale: 1, decimals: 2, qtyUnit: '枚' },
   milk: { path: '/milk', hub: '粉ミルク100gあたりの最安値', perLabel: '100g', scale: 100, decimals: 0, qtyUnit: 'g' },
+  bonyupad: { path: '/bonyu-pad', hub: '母乳パッド1枚あたりの最安値', perLabel: '枚', scale: 1, decimals: 2, qtyUnit: '枚' },
+  ekitai: { path: '/ekitai-milk', hub: '液体ミルク100mlあたりの最安値', perLabel: '100ml', scale: 100, decimals: 0, qtyUnit: 'ml' },
+  shodoku: { path: '/milton', hub: 'ミルトン1錠あたりの最安値', perLabel: '錠', scale: 1, decimals: 1, qtyUnit: '錠' },
+  soap: { path: '/baby-soap', hub: 'ベビーソープ詰め替え100mlあたりの最安値', perLabel: '100ml', scale: 100, decimals: 0, qtyUnit: 'ml' },
 };
 export const staplesOf = (group) => STAPLES.filter((s) => s.group === group);
 
@@ -254,6 +283,7 @@ const UNIT_MAX = 90;
 export function matchOffer(staple, rawName, price) {
   if (staple.group === 'oshirifuki') return matchSimple(staple, rawName, price, WIPE_RULE);
   if (staple.group === 'milk') return matchSimple(staple, rawName, price, MILK_RULE);
+  if (EXTRA_RULES[staple.group]) return matchSimple(staple, rawName, price, EXTRA_RULES[staple.group]);
   if (staple.group === 'iherb') {
     return matchSimple(staple, rawName, price, {
       unit: staple.unit, ng: IMPORT_NG,
@@ -309,6 +339,16 @@ const MILK_RULE = {
   ng: /キューブ|スティック|液体|フォローアップ|小缶|中古|訳あり|わけあり|アウトレット|サンプル|お試し|試供|福袋|ギフトセット|選べる|よりどり|ふるさと納税|賞味期限間近|期限間近/,
   perMin: 750, perMax: 850, totalMin: 750, totalMax: 13600,
   unitMin: 1.8, unitMax: 5.5,
+};
+
+// 母乳パッド・液体ミルク・哺乳びん消毒・ベビーソープ詰め替えの照合ルール。
+// unitMin/unitMax は1単位あたりの価格の妥当範囲（円/枚・円/ml・円/錠）。範囲外は解析ミスとして捨てる。
+const BASIC_NG = 'サンプル|お試し|試供|トライアル|中古|訳あり|わけあり|アウトレット|福袋|ギフトセット|選べる|よりどり|ふるさと納税|期限間近';
+const EXTRA_RULES = {
+  bonyupad: { unit: '枚', ng: new RegExp(`${BASIC_NG}|布|洗える|出産準備セット`), perMin: 60, perMax: 200, totalMin: 60, totalMax: 2000, unitMin: 3, unitMax: 20 },
+  ekitai: { unit: 'ml', ng: new RegExp(`${BASIC_NG}|アタッチメント|ステップ|フォローアップ|キューブ|粉ミルク`), perMin: 100, perMax: 250, totalMin: 100, totalMax: 20000, unitMin: 0.8, unitMax: 4 },
+  shodoku: { unit: '粒', ng: new RegExp(`${BASIC_NG}|容器|ケース付|シート`), perMin: 36, perMax: 60, totalMin: 12, totalMax: 600, unitMin: 15, unitMax: 90 },
+  soap: { unit: 'ml', ng: new RegExp(`${BASIC_NG}|本体|ポンプ付|ミニ`), perMin: 250, perMax: 1500, totalMin: 250, totalMax: 15000, unitMin: 0.5, unitMax: 5 },
 };
 
 // 輸入サプリ・スキンケア（/iherb 特集の価格比較）。サンプル・中古・詰め合わせ等を除く。

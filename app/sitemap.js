@@ -56,7 +56,9 @@ export default async function sitemap() {
   const stapleOffers = groupByStaple(await fetchAllOffers());
   const stapleIdsWithOffers = new Set(Object.keys(stapleOffers).filter((id) => bestOffer(stapleOffers[id])));
   const stapleEntries = [
-    ...Object.values(GROUPS).map((g) => ({ url: `${SITE_URL}${g.path}`, changeFrequency: 'daily', priority: 0.9 })),
+    ...Object.entries(GROUPS)
+      .filter(([key]) => STAPLES.some((st) => st.group === key && stapleIdsWithOffers.has(st.id)))
+      .map(([, g]) => ({ url: `${SITE_URL}${g.path}`, changeFrequency: 'daily', priority: 0.9 })),
     ...STAPLES.filter((st) => stapleIdsWithOffers.has(st.id))
       .map((st) => ({ url: `${SITE_URL}${GROUPS[st.group].path}/${st.id}`, changeFrequency: 'daily', priority: 0.8 })),
   ];

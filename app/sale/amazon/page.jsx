@@ -21,8 +21,8 @@ const PAGE_URL = `${SITE_URL}/sale/amazon`;
 
 export const revalidate = 3600;
 
-const TITLE = 'Amazonセールの買いライン早見表｜おむつ・粉ミルク・ベビーカーはいくら以下なら買い？';
-const DESC = 'Amazonのセールで、おむつ・おしりふき・粉ミルク・ベビーカー・抱っこ紐・チャイルドシートがいくら以下なら本当にお得かを一覧に。楽天・Yahoo!の最安値から「買いライン」を毎日計算しています。';
+const TITLE = 'Amazonセールの買いライン早見表｜おむつ・ミルク・ベビーカーはいくら以下なら買い？';
+const DESC = 'Amazonのセールで、おむつ・おしりふき・粉ミルク・液体ミルク・母乳パッド・ベビーソープ・ベビーカー・抱っこ紐・チャイルドシートがいくら以下なら本当にお得かを一覧に。楽天・Yahoo!の最安値から「買いライン」を毎日計算しています。';
 
 export const metadata = {
   title: TITLE,
@@ -36,6 +36,10 @@ const SECTIONS = [
   { group: 'omutsu', label: 'おむつ' },
   { group: 'oshirifuki', label: 'おしりふき' },
   { group: 'milk', label: '粉ミルク' },
+  { group: 'ekitai', label: '液体ミルク' },
+  { group: 'bonyupad', label: '母乳パッド' },
+  { group: 'soap', label: 'ベビーソープ' },
+  { group: 'shodoku', label: 'ミルトン' },
 ];
 
 // 記録開始からの最安単価と記録日数（定番ごと）
@@ -66,9 +70,9 @@ async function fetchLows() {
 // 過去90日の最安値を出す（src/lib/bigItems.js）。
 async function fetchBigItems() {
   try {
-    const cats = BIG_CATEGORIES.map((c) => c.dbCategory);
+    const cats = [...new Set(BIG_CATEGORIES.map((c) => c.dbCategory))];
     const pages = await Promise.all(
-      [0, 1].map((i) =>
+      [0, 1, 2].map((i) =>
         supabaseServer.from('products')
           .select('id, name, brand, category, shops:shops_prices(lowest_price)')
           .in('category', cats)
@@ -227,16 +231,16 @@ export default async function AmazonSaleBuylinePage() {
         </section>
 
         <nav aria-label="カテゴリ" className="flex flex-wrap gap-2 mb-6">
-          {SECTIONS.map((sec) => (
+          {SECTIONS.filter((sec) => rows.some((r) => r.s.group === sec.group)).map((sec) => (
             <a key={sec.group} href={`#${sec.group}`} className="text-xs font-black bg-white border border-[#E8E1DC] px-4 py-2.5 rounded-full">
               {sec.label} {rows.filter((r) => r.s.group === sec.group).length}
             </a>
           ))}
-          <a href="#big" className="text-xs font-black bg-white border border-[#E8E1DC] px-4 py-2.5 rounded-full">ベビーカー・大物 {bigItems.length}</a>
+          <a href="#big" className="text-xs font-black bg-white border border-[#E8E1DC] px-4 py-2.5 rounded-full">ベビーカー・定番グッズ {bigItems.length}</a>
           <a href="#calc" className="text-xs font-black bg-white border border-[#E8E1DC] px-4 py-2.5 rounded-full">入数で計算</a>
         </nav>
 
-        {SECTIONS.map((sec) => (
+        {SECTIONS.filter((sec) => rows.some((r) => r.s.group === sec.group)).map((sec) => (
           <section key={sec.group} id={sec.group} className="mb-10 scroll-mt-20">
             <h2 className="text-lg font-black mb-3">{sec.label}</h2>
             <div className="space-y-3">
@@ -299,7 +303,7 @@ export default async function AmazonSaleBuylinePage() {
 
         {bigItems.length > 0 && (
           <section id="big" className="mb-10 scroll-mt-20">
-            <h2 className="text-lg font-black mb-1">ベビーカー・大物</h2>
+            <h2 className="text-lg font-black mb-1">ベビーカー・大物・定番グッズ</h2>
             <p className="text-xs font-medium text-[#6F6363] mb-3">同じモデルの出品をまとめ、楽天・Yahoo!の最安値を買いラインにしています。色や限定モデルで価格が違うことがあります。</p>
             <div className="space-y-3">
               {BIG_CATEGORIES.map((c) => {

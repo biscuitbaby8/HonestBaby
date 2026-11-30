@@ -32,12 +32,13 @@ export function commonPacks(offers, n = 2) {
 // 商品名の書き方はショップごとにばらばら（「46枚×4パック」「50枚【4個セット】」
 // 「76枚×8個入り×4パック」「800g 2缶」など）なので、1個あたりの量と個数の候補を
 // 全部拾って、かけ算が総数に一致する組み合わせを探す。読めなければ null。
-const PER_G = /(\d{1,4}(?:\.\d+)?)\s*(枚|g)/g;
-const MUL_G = /[×xX✕＊*]\s*(\d{1,3})\s*(袋|個|パック|缶|箱|コ|セット|P|p)?/g;
-const CNT_G = /(\d{1,3})\s*(袋|個|パック|缶|箱|コ)/g;
-const WORDS = new Set(['袋', '個', 'パック', '缶', '箱']);
+const PER_G = /(\d{1,4}(?:\.\d+)?)\s*(枚|g|ml|錠)/g;
+const MUL_G = /[×xX✕＊*]\s*(\d{1,3})\s*(袋|個|パック|缶|箱|本|コ|セット|P|p)?/g;
+const CNT_G = /(\d{1,3})\s*(袋|個|パック|缶|箱|本|コ)/g;
+const WORDS = new Set(['袋', '個', 'パック', '缶', '箱', '本']);
+const DEFAULT_WORD = { g: '缶', ml: '本', 錠: '箱', 枚: '袋' };
 export function parsePackLabel(name, qty) {
-  const n = String(name || '').normalize('NFKC');
+  const n = String(name || '').normalize('NFKC').replace(/mL|ML|Ml/g, 'ml');
   const q = Number(qty);
   if (!(q > 0)) return null;
   const pers = [...n.matchAll(PER_G)].map((m) => ({ v: Number(m[1]), u: m[2] }));
@@ -47,7 +48,7 @@ export function parsePackLabel(name, qty) {
   ].filter((m) => m.v > 0);
   const word = (u, ws) => {
     const w = ws.map((x) => (x === 'コ' ? '個' : x)).find((x) => WORDS.has(x));
-    return w || (u === 'g' ? '缶' : '袋');
+    return w || DEFAULT_WORD[u] || '袋';
   };
   const eq = (a) => Math.abs(a - q) < 0.5;
   for (const p of pers) {
@@ -63,7 +64,7 @@ export function parsePackLabel(name, qty) {
     }
   }
   const single = pers.find((p) => eq(p.v));
-  if (single && !muls.some((m) => m.v > 1)) return `${single.v}${single.u}×1${single.u === 'g' ? '缶' : '袋'}`;
+  if (single && !muls.some((m) => m.v > 1)) return `${single.v}${single.u}×1${DEFAULT_WORD[single.u] || '袋'}`;
   return null;
 }
 

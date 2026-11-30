@@ -25,14 +25,14 @@ export default function BuylineCalc({ items }) {
         </select>
       </label>
       <label className="block text-xs font-black">
-        総数（{item?.unitLabel === 'g' ? 'グラム' : '枚数'}）
+        総数（{item?.unitLabel || '枚'}）
         <input
           type="number"
           inputMode="numeric"
           min="1"
           value={qty}
           onChange={(e) => setQty(e.target.value.slice(0, 6))}
-          placeholder={item?.unitLabel === 'g' ? '例：1640' : '例：174'}
+          placeholder={item?.unitLabel === 'g' ? '例：1640' : item?.unitLabel === 'ml' ? '例：1600' : '例：174'}
           className="mt-1.5 w-full rounded-xl border border-[#E8E1DC] bg-white px-3 py-3 text-base font-bold text-[#5A4C4C]"
         />
       </label>

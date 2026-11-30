@@ -13,7 +13,10 @@ export const fmtUnit = (v, group = 'omutsu') => {
 };
 export const perLabel = (group = 'omutsu') => (GROUPS[group] || GROUPS.omutsu).perLabel;
 // 文中で使う言い方（「1枚あたり」「100gあたり」）
-export const perPhrase = (group = 'omutsu') => (group === 'milk' ? '100gあたり' : '1枚あたり');
+export const perPhrase = (group = 'omutsu') => {
+  const g = GROUPS[group] || GROUPS.omutsu;
+  return g.scale > 1 ? `${g.perLabel}あたり` : `1${g.perLabel}あたり`;
+};
 export const fmtQty = (qty, group = 'omutsu') => {
   const g = GROUPS[group] || GROUPS.omutsu;
   return `${Number(qty).toLocaleString()}${g.qtyUnit}`;

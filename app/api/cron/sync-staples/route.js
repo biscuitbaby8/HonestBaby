@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { revalidatePath } from 'next/cache';
 import { request as httpsRequest } from 'node:https';
 import { searchUrl, withVersionFallback } from '@/src/lib/rakutenApi';
-import { STAPLES, matchOffer, dropOutliers } from '@/src/lib/staples';
+import { STAPLES, matchOffer, dropOutliers, GROUPS } from '@/src/lib/staples';
 import { IHERB_STAPLES } from '@/src/lib/iherbPicks';
 
 // おむつ・おしりふき・粉ミルクに加え、/iherb 特集の輸入品も同じ仕組みで楽天・Yahoo!を比べる
@@ -16,7 +16,8 @@ const SYNC_TARGETS = [...STAPLES, ...IHERB_STAPLES];
 export const maxDuration = 60;
 export const dynamic = 'force-dynamic';
 
-const PARTS = 7;
+// 対象（定番＋iHerb）が増えたら PARTS を増やし、vercel.json の cron も同じ数だけ並べる（docs/staples.md）
+const PARTS = 9;
 const KEEP_PER_MALL = 8;
 const DEADLINE_MS = 52000;
 
@@ -209,7 +210,7 @@ export async function GET(request) {
   try {
     revalidatePath('/iherb');
     revalidatePath('/sale/amazon');
-    for (const base of ['/omutsu', '/oshirifuki', '/milk']) {
+    for (const base of Object.values(GROUPS).map((g) => g.path)) {
       revalidatePath(base);
       revalidatePath(`${base}/[id]`, 'page');
     }

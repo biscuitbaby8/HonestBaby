@@ -11,6 +11,9 @@ export const BIG_CATEGORIES = [
   { key: 'carrier', label: '抱っこ紐', dbCategory: '抱っこ紐' },
   { key: 'carseat', label: 'チャイルドシート', dbCategory: '車用品' },
   { key: 'bed', label: 'ベビーベッド・寝具', dbCategory: '寝具・ベッド' },
+  { key: 'bouncer', label: 'バウンサー', dbCategory: '寝具・ベッド' },
+  { key: 'monitor', label: 'ベビーモニター', dbCategory: '安全グッズ' },
+  { key: 'bottle', label: '哺乳瓶', dbCategory: 'ミルク・授乳' },
 ];
 
 // 付属品・別売品・中古などを含む商品は、本体の買いラインを狂わせるので除外する
@@ -50,6 +53,19 @@ export const BIG_MODELS = [
   { id: 'farska-compactbed-light', cat: 'bed', brand: 'ファルスカ', name: 'ファルスカ コンパクトベッド ライト', must: [['コンパクトベッド'], ['ライト', 'light']], not: [], amazonKw: 'ファルスカ コンパクトベッド ライト' },
   { id: 'farska-bedinbed-aid', cat: 'bed', brand: 'ファルスカ', name: 'ファルスカ ベッドインベッド エイド', must: [['ベッドインベッド'], ['エイド']], not: [], amazonKw: 'ファルスカ ベッドインベッド エイド' },
   { id: 'farska-bedinbed-flex', cat: 'bed', brand: 'ファルスカ', name: 'ファルスカ ベッドインベッド フレックス', must: [['ベッドインベッド'], ['フレックス']], not: [], amazonKw: 'ファルスカ ベッドインベッド フレックス' },
+  // ---- バウンサー ----
+  { id: 'bjorn-bliss-air', cat: 'bouncer', brand: 'ベビービョルン', name: 'ベビービョルン バウンサー Bliss Air', must: [['バウンサー'], ['bliss', 'ブリス'], ['air', 'エアー']], not: [], amazonKw: 'ベビービョルン バウンサー Bliss Air' },
+  { id: 'bjorn-balance-soft-air', cat: 'bouncer', brand: 'ベビービョルン', name: 'ベビービョルン バウンサー バランスソフト Air', must: [['バウンサー'], ['バランスソフト', 'balance soft'], ['air', 'エアー']], not: [], amazonKw: 'ベビービョルン バウンサー バランスソフト Air' },
+  // ---- ベビーモニター ----
+  { id: 'cuboai-3', cat: 'monitor', brand: 'キューボアイ', name: 'CuboAi スマートベビーモニター 第3世代', must: [['cuboai', 'キューボ'], ['第3世代', '3rd']], not: ['スタンド', 'ブラケット', 'ケーブル'], amazonKw: 'CuboAi 第3世代 ベビーモニター' },
+  { id: 'senseu-pro', cat: 'monitor', brand: 'センスユー', name: 'Sense-U Pro ベビーモニター', must: [['sense-u', 'センスユー'], ['pro']], not: ['長距離'], amazonKw: 'Sense-U Pro ベビーモニター' },
+  { id: 'senseu-3', cat: 'monitor', brand: 'センスユー', name: 'Sense-U ベビーモニター3', must: [['sense-u', 'センスユー'], ['モニター3', 'monitor 3', 'モニター 3']], not: ['pro'], amazonKw: 'Sense-U ベビーモニター3' },
+  { id: 'tapo-c200', cat: 'monitor', brand: 'TP-Link', name: 'TP-Link Tapo C200', must: [['tapo'], ['c200']], not: [], amazonKw: 'TP-Link Tapo C200' },
+  { id: 'tapo-c210', cat: 'monitor', brand: 'TP-Link', name: 'TP-Link Tapo C210', must: [['tapo'], ['c210']], not: [], amazonKw: 'TP-Link Tapo C210' },
+  // ---- 哺乳瓶（ピジョン 母乳実感。素材と容量で別モデル） ----
+  { id: 'pigeon-bonyu-pp-160', cat: 'bottle', brand: 'ピジョン', name: 'ピジョン 母乳実感 哺乳びん プラスチック 160ml', must: [['母乳実感'], ['哺乳びん', '哺乳瓶'], ['プラスチック'], ['160']], not: ['乳首', 'ブラシ', 'my母乳', 'sheer', 'ガラス', '240'], amazonKw: 'ピジョン 母乳実感 哺乳びん プラスチック 160ml' },
+  { id: 'pigeon-bonyu-pp-240', cat: 'bottle', brand: 'ピジョン', name: 'ピジョン 母乳実感 哺乳びん プラスチック 240ml', must: [['母乳実感'], ['哺乳びん', '哺乳瓶'], ['プラスチック'], ['240']], not: ['乳首', 'ブラシ', 'my母乳', 'sheer', 'ガラス', '160'], amazonKw: 'ピジョン 母乳実感 哺乳びん プラスチック 240ml' },
+  { id: 'pigeon-bonyu-glass', cat: 'bottle', brand: 'ピジョン', name: 'ピジョン 母乳実感 哺乳びん ガラス', must: [['母乳実感'], ['哺乳びん', '哺乳瓶'], ['ガラス']], not: ['乳首', 'ブラシ', 'プラスチック'], amazonKw: 'ピジョン 母乳実感 哺乳びん ガラス' },
 ];
 
 const norm = (s) => String(s || '').normalize('NFKC').toLowerCase();
