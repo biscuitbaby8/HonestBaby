@@ -1,0 +1,52 @@
+# 単価比較（定番）と買いライン早見表の仕組み
+
+HonestBaby の「本当に安いか」を判断する仕組み。品目を追加・修正するときはこの手順に従う。
+
+## 全体像
+
+| 仕組み | 対象 | データ | 表示先 |
+|---|---|---|---|
+| 定番（staples） | 単位で比べられる消耗品（おむつ・おしりふき・粉ミルク・液体ミルク・母乳パッド・ミルトン・ベビーソープ詰め替え） | `staple_offers`（現在の出品）/ `staple_history`（日別の最安単価） | 各グループのページ（`GROUPS[*].path`）と `/sale/amazon` |
+| 大物モデル辞書 | 型番で特定できる商品（ベビーカー・抱っこ紐・チャイルドシート・寝具・バウンサー・ベビーモニター・哺乳瓶） | `products` + `shops_prices` + `price_history` | `/sale/amazon` の「ベビーカー・大物・定番グッズ」 |
+| iHerb | 輸入サプリ・スキンケア | `staple_offers`（`iherb-*`） | `/iherb` |
+
+- 定番のカタログと照合ルール：`src/lib/staples.js`
+- 同期（楽天・Yahoo!を検索して照合・保存）：`app/api/cron/sync-staples/route.js`（1日2回、`PARTS` 分割で `vercel.json` の cron から実行）
+- 買いライン計算・パック表記の読み取り：`src/lib/buyline.js`
+- 大物モデル辞書：`src/lib/bigItems.js`
+- 買いライン早見表：`app/sale/amazon/page.jsx`
+
+## Amazon の扱い（重要）
+
+Amazon の価格は**載せない**。アソシエイト・プログラム・ポリシー 参加要件2(b) により、価格を表示できるのは Amazon 提供の価格つきリンクか公式API（Creators API / PA-API）で取得した場合だけ。
+拡張機能やスクレイピングでの取得もIPライセンス1・2(e)で認められていない。買いライン早見表は楽天・Yahoo!の実データから「この金額以下なら買い」を出し、Amazon へは検索リンク（アソシエイトタグ付き）だけを置く。
+公式APIが使えるようになったら、取得時刻・注意書き・新品と中古の最低価格を添えて比較表示できる。
+
+## 定番（消耗品）を追加する手順
+
+1. **候補の出品を見る**：本番の検索APIで楽天・Yahoo!の商品名と価格を確認する（キーワードは2文字以上の語だけにする。楽天APIは1文字の語を拒否する）。
+   `https://honestbaby-care.com/api/rakuten?query=<語>&noFilter=1` と `/api/yahoo?...`（レート制限があるので2秒以上あける）
+2. **カタログに追加**（`src/lib/staples.js`）
+   - 既存グループなら該当の `simple('<group>', [...])` に1行足す。`must`（AND of ORs）と `not` で、別ライン・別容量・付属品を確実に弾く。
+   - 新しいグループなら：`simple()` の配列を作って `STAPLES` に加え、`GROUPS` に `path / hub / perLabel / scale / decimals / qtyUnit` を、`EXTRA_RULES` に照合ルール（`unit`・`ng`・1個あたりの量の範囲・単価の妥当範囲）を足す。
+     単位は `UNIT_PATTERNS`（枚・g・ml・粒(錠)）から選ぶ。
+3. **照合テスト**：取ってきた商品名で `matchOffer` を回し、拾うべきものを拾い、拾ってはいけないもの（セット品・本体・別ライン・付属品）を弾けているか確認する。
+   おむつの回帰テストも通すこと（パックの読み取りや GLOBAL_NG を触った場合）。
+4. **新グループならページを作る**：`app/<path>/page.jsx`（`StapleListHub`）と `app/<path>/[id]/page.jsx`（`StapleDetail`）。既存の `/oshirifuki` をコピーして GROUP・タイトル・説明・FAQ を変える。
+   `/sale/amazon` の `SECTIONS` にも追加する。サイトマップは出品がある定番だけ自動で載る。
+5. **同期の分割数**：対象が増えて1回の同期が60秒に近づいたら、`sync-staples` の `PARTS` を増やし、`vercel.json` に同じ数の cron を並べる（現在9分割、UTC 17時台と9時台）。
+6. **反映後の確認**：次の同期のあとに `staple_offers` の件数と、各ページの「いまの最安」のリンク先が正しい商品かを実ブラウザで確認する。
+
+## 大物モデルを追加する手順（`src/lib/bigItems.js`）
+
+1. DB で候補の商品名を確認する（`products` を `name ~* '<モデル名>'` で検索し、ブランド・価格・旧モデルや付属品の混ざり方を見る）。
+2. `BIG_MODELS` に1行足す：`brand` は `products.brand` と完全一致（`src/lib/brandDict.js` の正式名）。
+   `must` は型番・世代まで特定できる語にする（例：ルーチェ フリーは AB/AC/AD 世代で価格が違うので `ad` まで必須）。
+   付属品（カバー・ケープ等）は `COMMON_NOT` で共通除外、モデル固有の別物は `not` に書く。
+3. 新しい分類なら `BIG_CATEGORIES` に追加（`dbCategory` は `products.category` の値）。
+4. 反映後、`/sale/amazon` で買いラインが前週・実売と大きくずれていないか確認する。ずれていたら照合されている商品名を DB で確認して辞書を直す。
+   最安値は「上位側（75パーセンタイル）の60%未満は付属品として捨てる」で外れ値を除いている（`robustMin`）。
+
+## 週次点検との関係
+
+`docs/weekly-check.md` の項目4で、買いラインの急変と辞書にない人気モデルを毎週確認する。
