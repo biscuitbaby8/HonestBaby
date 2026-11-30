@@ -4,9 +4,10 @@ import { request as httpsRequest } from 'node:https';
 import { searchUrl, withVersionFallback } from '@/src/lib/rakutenApi';
 import { STAPLES, matchOffer, dropOutliers, GROUPS } from '@/src/lib/staples';
 import { IHERB_STAPLES } from '@/src/lib/iherbPicks';
+import { MODEL_STAPLES } from '@/src/lib/bigItems';
 
 // おむつ・おしりふき・粉ミルクに加え、/iherb 特集の輸入品も同じ仕組みで楽天・Yahoo!を比べる
-const SYNC_TARGETS = [...STAPLES, ...IHERB_STAPLES];
+const SYNC_TARGETS = [...STAPLES, ...IHERB_STAPLES, ...MODEL_STAPLES];
 
 // 定番おむつ（銘柄×タイプ×サイズ）ごとに楽天・Yahooを検索し、
 // 商品名から突合できた出品を1枚あたりの単価つきで保存する。
@@ -17,7 +18,7 @@ export const maxDuration = 60;
 export const dynamic = 'force-dynamic';
 
 // 対象（定番＋iHerb）が増えたら PARTS を増やし、vercel.json の cron も同じ数だけ並べる（docs/staples.md）
-const PARTS = 9;
+const PARTS = 12;
 const KEEP_PER_MALL = 8;
 const DEADLINE_MS = 52000;
 

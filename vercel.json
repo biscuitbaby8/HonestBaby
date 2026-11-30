@@ -130,75 +130,99 @@
     },
     {
       "path": "/api/cron/sync-staples?part=0",
-      "schedule": "5 17 * * *"
+      "schedule": "2 17 * * *"
     },
     {
       "path": "/api/cron/sync-staples?part=1",
-      "schedule": "11 17 * * *"
+      "schedule": "7 17 * * *"
     },
     {
       "path": "/api/cron/sync-staples?part=2",
+      "schedule": "12 17 * * *"
+    },
+    {
+      "path": "/api/cron/sync-staples?part=3",
       "schedule": "17 17 * * *"
     },
     {
-      "path": "/api/cron/sync-staples?part=3",
-      "schedule": "23 17 * * *"
-    },
-    {
       "path": "/api/cron/sync-staples?part=4",
-      "schedule": "29 17 * * *"
+      "schedule": "22 17 * * *"
     },
     {
       "path": "/api/cron/sync-staples?part=5",
-      "schedule": "35 17 * * *"
+      "schedule": "27 17 * * *"
     },
     {
       "path": "/api/cron/sync-staples?part=6",
-      "schedule": "41 17 * * *"
+      "schedule": "32 17 * * *"
     },
     {
       "path": "/api/cron/sync-staples?part=7",
+      "schedule": "37 17 * * *"
+    },
+    {
+      "path": "/api/cron/sync-staples?part=8",
+      "schedule": "42 17 * * *"
+    },
+    {
+      "path": "/api/cron/sync-staples?part=9",
       "schedule": "47 17 * * *"
     },
     {
-      "path": "/api/cron/sync-staples?part=8",
-      "schedule": "53 17 * * *"
+      "path": "/api/cron/sync-staples?part=10",
+      "schedule": "52 17 * * *"
+    },
+    {
+      "path": "/api/cron/sync-staples?part=11",
+      "schedule": "57 17 * * *"
     },
     {
       "path": "/api/cron/sync-staples?part=0",
-      "schedule": "5 9 * * *"
+      "schedule": "2 9 * * *"
     },
     {
       "path": "/api/cron/sync-staples?part=1",
-      "schedule": "11 9 * * *"
+      "schedule": "7 9 * * *"
     },
     {
       "path": "/api/cron/sync-staples?part=2",
-      "schedule": "17 9 * * *"
+      "schedule": "12 9 * * *"
     },
     {
       "path": "/api/cron/sync-staples?part=3",
-      "schedule": "23 9 * * *"
+      "schedule": "17 9 * * *"
     },
     {
       "path": "/api/cron/sync-staples?part=4",
-      "schedule": "29 9 * * *"
+      "schedule": "22 9 * * *"
     },
     {
       "path": "/api/cron/sync-staples?part=5",
-      "schedule": "35 9 * * *"
+      "schedule": "27 9 * * *"
     },
     {
       "path": "/api/cron/sync-staples?part=6",
-      "schedule": "41 9 * * *"
+      "schedule": "32 9 * * *"
     },
     {
       "path": "/api/cron/sync-staples?part=7",
-      "schedule": "47 9 * * *"
+      "schedule": "37 9 * * *"
     },
     {
       "path": "/api/cron/sync-staples?part=8",
-      "schedule": "53 9 * * *"
+      "schedule": "42 9 * * *"
+    },
+    {
+      "path": "/api/cron/sync-staples?part=9",
+      "schedule": "47 9 * * *"
+    },
+    {
+      "path": "/api/cron/sync-staples?part=10",
+      "schedule": "52 9 * * *"
+    },
+    {
+      "path": "/api/cron/sync-staples?part=11",
+      "schedule": "57 9 * * *"
     }
   ],
   "redirects": [

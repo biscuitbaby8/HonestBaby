@@ -1,4 +1,10 @@
-// 買いライン早見表の「ベビーカー・大物」用のモデル辞書。
+// 買いライン早見表の「ベビーカー・大物・定番グッズ」用のモデル辞書。手順は docs/staples.md。
+//
+// 価格は2通りで取る：
+// 1) 主：モデルごとに楽天・Yahoo!を直接検索し（sync-staples、staple_id = `model-<id>`）、
+//    商品名をこの辞書で照合して staple_offers / staple_history に保存する。サイトの商品DBに
+//    無いモデル（ストッケ・大和屋など）もこれで載せられる。
+// 2) 予備：同期データがまだ無いモデルは、サイトの商品DB（products）から照合する。
 //
 // 大物は同じモデルがショップ違い・色違い・限定カラーで別々の商品として登録されている
 // （例：サイベックス リベルが4件）。商品名の自由文では取り違えが起きるので、
@@ -14,10 +20,21 @@ export const BIG_CATEGORIES = [
   { key: 'bouncer', label: 'バウンサー', dbCategory: '寝具・ベッド' },
   { key: 'monitor', label: 'ベビーモニター', dbCategory: '安全グッズ' },
   { key: 'bottle', label: '哺乳瓶', dbCategory: 'ミルク・授乳' },
+  { key: 'highchair', label: 'ハイチェア', dbCategory: '離乳食・食器' },
+  { key: 'aspirator', label: '鼻水吸引器', dbCategory: '安全グッズ' },
 ];
 
+// 楽天・Yahoo!の出品名には products.brand が無いので、ブランドは名前に含まれる語で確かめる
+const BRAND_KW = {
+  サイベックス: ['サイベックス', 'cybex'], アップリカ: ['アップリカ', 'aprica'], バガブー: ['バガブー', 'bugaboo'],
+  コンビ: ['コンビ', 'combi'], エルゴベビー: ['エルゴ', 'ergo'], ベビービョルン: ['ベビービョルン', 'ビョルン', 'babybjorn', 'babybjörn', 'baby bjorn'],
+  ヌナ: ['ヌナ', 'nuna'], ドクターベッタ: ['ベッタ', 'betta'], ジョイー: ['ジョイー', 'joie'], ファルスカ: ['ファルスカ', 'farska'],
+  キューボアイ: ['キューボ', 'cuboai'], センスユー: ['センスユー', 'sense-u'], 'TP-Link': ['tp-link', 'tapo'], ピジョン: ['ピジョン', 'pigeon'],
+  ストッケ: ['ストッケ', 'stokke'], 大和屋: ['大和屋', 'yamatoya'], ベビースマイル: ['メルシーポット', 'ベビースマイル', 'babysmile', 'シースター'],
+};
+
 // 付属品・別売品・中古などを含む商品は、本体の買いラインを狂わせるので除外する
-const COMMON_NOT = ['レンタル', '中古', 'カバー', 'ケープ', 'フットマフ', 'ライナー', 'パーツ', '交換用', '収納袋', 'よだれ', 'インナー', 'ストラップ', 'ポーチ', 'オプション', 'アダプター', '互換'];
+const COMMON_NOT = ['レンタル', '中古', '並行輸入', 'カバー', 'ケープ', 'フットマフ', 'ライナー', 'パーツ', '交換用', '収納袋', 'よだれ', 'インナー', 'ストラップ', 'ポーチ', 'オプション', 'アダプター', '互換'];
 
 export const BIG_MODELS = [
   // ---- ベビーカー ----
@@ -43,7 +60,7 @@ export const BIG_MODELS = [
   { id: 'betta-carry-me', cat: 'carrier', brand: 'ドクターベッタ', name: 'ベッタ キャリーミー', must: [['キャリーミー', 'carry me']], not: [], amazonKw: 'ベッタ キャリーミー スリング' },
   // ---- チャイルドシート ----
   { id: 'cybex-sirona-gi', cat: 'carseat', brand: 'サイベックス', name: 'サイベックス シローナ Gi i-Size', must: [['シローナ', 'sirona'], ['gi']], not: ['ベースt', 'シローナ t', 'sirona t'], amazonKw: 'サイベックス シローナ Gi i-Size' },
-  { id: 'cybex-cloud-g', cat: 'carseat', brand: 'サイベックス', name: 'サイベックス クラウド G', must: [['クラウド g', 'クラウドg', 'cloud g']], not: [], amazonKw: 'サイベックス クラウド G' },
+  { id: 'cybex-cloud-g', cat: 'carseat', brand: 'サイベックス', name: 'サイベックス クラウド G', must: [['クラウド g', 'クラウドg', 'cloud g']], not: [], amazonKw: 'サイベックス クラウドG' },
   { id: 'joie-i-arc360', cat: 'carseat', brand: 'ジョイー', name: 'ジョイー アイアーク360°', must: [['アイアーク', 'i-arc']], not: [], amazonKw: 'Joie アイアーク360' },
   { id: 'aprica-kururira-x-plus', cat: 'carseat', brand: 'アップリカ', name: 'アップリカ クルリラ エックス プラス', must: [['クルリラ'], ['エックス', ' x'], ['プラス', 'plus']], not: [], amazonKw: 'アップリカ クルリラ エックス プラス' },
   // ---- ベビーベッド・寝具 ----
@@ -66,17 +83,71 @@ export const BIG_MODELS = [
   { id: 'pigeon-bonyu-pp-160', cat: 'bottle', brand: 'ピジョン', name: 'ピジョン 母乳実感 哺乳びん プラスチック 160ml', must: [['母乳実感'], ['哺乳びん', '哺乳瓶'], ['プラスチック'], ['160']], not: ['乳首', 'ブラシ', 'my母乳', 'sheer', 'ガラス', '240'], amazonKw: 'ピジョン 母乳実感 哺乳びん プラスチック 160ml' },
   { id: 'pigeon-bonyu-pp-240', cat: 'bottle', brand: 'ピジョン', name: 'ピジョン 母乳実感 哺乳びん プラスチック 240ml', must: [['母乳実感'], ['哺乳びん', '哺乳瓶'], ['プラスチック'], ['240']], not: ['乳首', 'ブラシ', 'my母乳', 'sheer', 'ガラス', '160'], amazonKw: 'ピジョン 母乳実感 哺乳びん プラスチック 240ml' },
   { id: 'pigeon-bonyu-glass', cat: 'bottle', brand: 'ピジョン', name: 'ピジョン 母乳実感 哺乳びん ガラス', must: [['母乳実感'], ['哺乳びん', '哺乳瓶'], ['ガラス']], not: ['乳首', 'ブラシ', 'プラスチック'], amazonKw: 'ピジョン 母乳実感 哺乳びん ガラス' },
+  // ---- ハイチェア（本体のみ。ベビーセット・クッション等のセット品と付属品は除く） ----
+  { id: 'stokke-tripp-trapp', cat: 'highchair', brand: 'ストッケ', name: 'ストッケ トリップトラップ（チェア本体）', must: [['トリップトラップ', 'tripp trapp', 'tripptrapp']], not: ['セット', 'ベビーセット', 'クッション', 'ハーネス', 'トレイ', 'トレー', 'ニューボーン', '4in1', '5in', 'テーブル'], amazonKw: 'ストッケ トリップトラップ' },
+  { id: 'yamatoya-sukusuku-slim-j', cat: 'highchair', brand: '大和屋', name: '大和屋 すくすくチェア スリムJ', must: [['すくすく'], ['スリムj', 'スリム-j', 'スリム j']], not: ['セーフティ', 'yc-05', 'ベルト付', 'クッション', 'カバー付', 'マット'], amazonKw: '大和屋 すくすくチェア スリムJ' },
+  { id: 'yamatoya-affel-sorbet', cat: 'highchair', brand: '大和屋', name: '大和屋 アッフル ソルベ チェア', must: [['アッフル', 'affel'], ['ソルベ', 'sorbet']], not: ['クッション', 'カバー', 'セット', 'マット'], amazonKw: '大和屋 アッフル ソルベ チェア' },
+  // ---- 鼻水吸引器 ----
+  { id: 'mercipot-s504', cat: 'aspirator', brand: 'ベビースマイル', name: 'メルシーポット S-504', must: [['メルシーポット'], ['s-504', 's504']], not: ['セット', '部品', 'チューブ', 'ノズル', 'コネクター', '交換'], amazonKw: 'メルシーポット S-504' },
+  { id: 'mercipot-s505', cat: 'aspirator', brand: 'ベビースマイル', name: 'メルシーポット S-505', must: [['メルシーポット'], ['s-505', 's505']], not: ['セット', '部品', 'チューブ', 'ノズル', 'コネクター', '交換'], amazonKw: 'メルシーポット S-505' },
 ];
+
+// 本体価格のおよその下限・上限（円）。付属品・セット品・別モデルの混入を価格でも弾く。
+// 実売の5〜6割を下限、1.6倍前後を上限の目安にする。新モデルを足したら必ず決める。
+const PRICE_RANGE = {
+  'cybex-libelle': [15000, 50000], 'cybex-melio-carbon': [40000, 120000], 'cybex-orfeo': [25000, 80000],
+  'aprica-karoon-air-ad': [15000, 50000], 'aprica-karoon-air-mesh': [15000, 50000], 'aprica-luce-free-ad': [40000, 120000],
+  'aprica-viit': [16000, 55000], 'bugaboo-butterfly2': [45000, 140000], 'combi-acbee-plus': [11000, 55000],
+  'ergo-adapt-softflex': [9000, 32000], 'ergo-omni-classic': [9000, 32000], 'ergo-omni-classic-mesh': [9000, 32000],
+  'ergo-omni-deluxe': [18000, 55000], 'ergo-omni-breeze': [11000, 45000], 'bjorn-harmony': [13000, 45000],
+  'bjorn-one-kai-air': [9000, 32000], 'bjorn-mini': [6000, 20000], 'nuna-cudl-clik': [17000, 60000], 'betta-carry-me': [4000, 15000],
+  'cybex-sirona-gi': [35000, 110000], 'cybex-cloud-g': [19000, 65000], 'joie-i-arc360': [19000, 70000], 'aprica-kururira-x-plus': [35000, 120000],
+  'farska-compactbed-free': [15000, 50000], 'farska-compactbed-fit': [9000, 32000], 'farska-compactbed-fit-l': [15000, 50000],
+  'farska-compactbed-light': [8000, 27000], 'farska-bedinbed-aid': [3000, 11000], 'farska-bedinbed-flex': [7000, 25000],
+  'bjorn-bliss-air': [16000, 55000], 'bjorn-balance-soft-air': [13000, 45000],
+  'cuboai-3': [22000, 75000], 'senseu-pro': [8000, 40000], 'senseu-3': [15000, 50000], 'tapo-c200': [2000, 8000], 'tapo-c210': [2000, 8000],
+  'pigeon-bonyu-pp-160': [1500, 5000], 'pigeon-bonyu-pp-240': [1500, 5000], 'pigeon-bonyu-glass': [1500, 5000],
+  'stokke-tripp-trapp': [25000, 45000], 'yamatoya-sukusuku-slim-j': [12000, 26000], 'yamatoya-affel-sorbet': [15000, 32000],
+  'mercipot-s504': [6000, 14000], 'mercipot-s505': [5000, 13000],
+};
 
 const norm = (s) => String(s || '').normalize('NFKC').toLowerCase();
 
-// 商品（name, brand）がモデルに当たるか
-export function matchesModel(model, product) {
-  if (product.brand !== model.brand) return false;
-  const n = norm(product.name);
+const inRange = (model, price) => {
+  const r = PRICE_RANGE[model.id];
+  return !r || (price >= r[0] && price <= r[1]);
+};
+const nameMatches = (model, name) => {
+  const n = norm(name);
   if ([...COMMON_NOT, ...model.not].some((w) => n.includes(norm(w)))) return false;
   return model.must.every((alts) => alts.some((w) => n.includes(norm(w))));
+};
+
+// サイトの商品DB（name, brand, 価格）がモデルに当たるか（予備の経路）
+export function matchesModel(model, product, price) {
+  if (product.brand !== model.brand) return false;
+  if (price != null && !inRange(model, price)) return false;
+  return nameMatches(model, product.name);
 }
+
+// 楽天・Yahoo!の出品名がモデルに当たれば { qty: 1, unitPrice: 価格 } を返す（sync-staples 用）
+export function matchModelListing(model, name, price) {
+  const p = Number(price);
+  if (!(p > 0) || !inRange(model, p)) return null;
+  const n = norm(name);
+  const kws = BRAND_KW[model.brand] || [model.brand];
+  if (!kws.some((w) => n.includes(norm(w)))) return null;
+  if (!nameMatches(model, name)) return null;
+  return { qty: 1, unitPrice: p };
+}
+
+// sync-staples の同期対象。検索語は楽天APIが拒否する1文字の語を含めない。
+export const modelStapleId = (m) => `model-${m.id}`;
+const searchKw = (m) => m.amazonKw.split(/\s+/).filter((w) => w.length >= 2).join(' ');
+export const MODEL_STAPLES = BIG_MODELS.map((m) => ({
+  id: modelStapleId(m), group: 'model', model: m,
+  keyword: searchKw(m), rakutenKeyword: searchKw(m),
+}));
 
 // 同じモデルにまとめた商品の価格から、外れ値（付属品・セット品の取り違え）を除いて最安を出す。
 // 付属品が何件も混ざると中央値まで下がってしまうので、上位側（75パーセンタイル）を基準にし、

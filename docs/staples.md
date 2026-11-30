@@ -7,7 +7,7 @@ HonestBaby の「本当に安いか」を判断する仕組み。品目を追加
 | 仕組み | 対象 | データ | 表示先 |
 |---|---|---|---|
 | 定番（staples） | 単位で比べられる消耗品（おむつ・おしりふき・粉ミルク・液体ミルク・母乳パッド・ミルトン・ベビーソープ詰め替え） | `staple_offers`（現在の出品）/ `staple_history`（日別の最安単価） | 各グループのページ（`GROUPS[*].path`）と `/sale/amazon` |
-| 大物モデル辞書 | 型番で特定できる商品（ベビーカー・抱っこ紐・チャイルドシート・寝具・バウンサー・ベビーモニター・哺乳瓶） | `products` + `shops_prices` + `price_history` | `/sale/amazon` の「ベビーカー・大物・定番グッズ」 |
+| 大物モデル辞書 | 型番で特定できる商品（ベビーカー・抱っこ紐・チャイルドシート・寝具・バウンサー・ベビーモニター・哺乳瓶・ハイチェア・鼻水吸引器） | 主：モデルごとに楽天・Yahoo!を直接検索した `staple_offers` / `staple_history`（`staple_id = model-<id>`）。予備：同期データが無いモデルだけ `products` + `shops_prices` + `price_history` から照合 | `/sale/amazon` の「ベビーカー・大物・定番グッズ」 |
 | iHerb | 輸入サプリ・スキンケア | `staple_offers`（`iherb-*`） | `/iherb` |
 
 - 定番のカタログと照合ルール：`src/lib/staples.js`
@@ -34,13 +34,19 @@ Amazon の価格は**載せない**。アソシエイト・プログラム・ポ
    おむつの回帰テストも通すこと（パックの読み取りや GLOBAL_NG を触った場合）。
 4. **新グループならページを作る**：`app/<path>/page.jsx`（`StapleListHub`）と `app/<path>/[id]/page.jsx`（`StapleDetail`）。既存の `/oshirifuki` をコピーして GROUP・タイトル・説明・FAQ を変える。
    `/sale/amazon` の `SECTIONS` にも追加する。サイトマップは出品がある定番だけ自動で載る。
-5. **同期の分割数**：対象が増えて1回の同期が60秒に近づいたら、`sync-staples` の `PARTS` を増やし、`vercel.json` に同じ数の cron を並べる（現在9分割、UTC 17時台と9時台）。
+5. **同期の分割数**：対象（定番＋iHerb＋大物モデル）が増えて1回の同期が60秒に近づいたら、`sync-staples` の `PARTS` を増やし、`vercel.json` に同じ数の cron を並べる（現在12分割、UTC 17時台と9時台に5分おき）。
 6. **反映後の確認**：次の同期のあとに `staple_offers` の件数と、各ページの「いまの最安」のリンク先が正しい商品かを実ブラウザで確認する。
 
 ## 大物モデルを追加する手順（`src/lib/bigItems.js`）
 
-1. DB で候補の商品名を確認する（`products` を `name ~* '<モデル名>'` で検索し、ブランド・価格・旧モデルや付属品の混ざり方を見る）。
-2. `BIG_MODELS` に1行足す：`brand` は `products.brand` と完全一致（`src/lib/brandDict.js` の正式名）。
+大物はサイトの商品DBに無くても載せられる（`MODEL_STAPLES` として sync-staples が楽天・Yahoo!を直接検索する）。
+各カテゴリに定番モデルが揃っている状態を保つ。
+
+1. 本番の検索API（`/api/rakuten?query=...&noFilter=1`、`/api/yahoo?...`）で、本体・セット品・付属品・並行輸入品・旧モデルの商品名と価格を確認する。
+   DB にあれば `products` を `name ~* '<モデル名>'` で見てもよい。
+2. `BIG_MODELS` に1行足す：`brand` は `products.brand` と完全一致（`src/lib/brandDict.js` の正式名）。新しいブランドなら `BRAND_KW`（出品名でブランドを確かめる語）にも足す。
+   `PRICE_RANGE` に本体価格の下限・上限（実売の5〜6割〜1.6倍前後）を必ず入れる。セット品・付属品を価格でも弾くため。
+   `amazonKw` は Amazon 検索リンクと楽天・Yahoo!の検索語を兼ねる（1文字の語は自動で除く）。
    `must` は型番・世代まで特定できる語にする（例：ルーチェ フリーは AB/AC/AD 世代で価格が違うので `ad` まで必須）。
    付属品（カバー・ケープ等）は `COMMON_NOT` で共通除外、モデル固有の別物は `not` に書く。
 3. 新しい分類なら `BIG_CATEGORIES` に追加（`dbCategory` は `products.category` の値）。

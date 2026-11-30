@@ -9,6 +9,8 @@
 // 突合は精度優先。サイズや枚数が商品名から一意に読めない出品は捨てる
 // （誤った最安値を出すより、出さない方がよい）。
 
+import { matchModelListing } from './bigItems.js';
+
 const SIZES = [
   { key: 'nb', label: '新生児', kw: '新生児', weight: '〜5kg' },
   { key: 's', label: 'S', kw: 'S', rkw: 'Sサイズ', weight: '4〜8kg' },
@@ -281,6 +283,7 @@ const UNIT_MAX = 90;
 
 // 出品が定番 staple に該当すれば { qty, unitPrice } を返す。該当しなければ null。
 export function matchOffer(staple, rawName, price) {
+  if (staple.group === 'model') return matchModelListing(staple.model, rawName, price);
   if (staple.group === 'oshirifuki') return matchSimple(staple, rawName, price, WIPE_RULE);
   if (staple.group === 'milk') return matchSimple(staple, rawName, price, MILK_RULE);
   if (EXTRA_RULES[staple.group]) return matchSimple(staple, rawName, price, EXTRA_RULES[staple.group]);

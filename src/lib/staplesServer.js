@@ -3,17 +3,23 @@ import { supabaseServer } from './supabaseServer';
 
 const COLS = 'staple_id, mall, shop_name, item_name, url, image_url, price, qty, unit_price, shipping, fetched_at';
 
-// 全定番の出品を単価の安い順で返す（最大約1,100行。PostgRESTの1,000行上限をまたぐため2回に分ける）
+// 全定番の出品を単価の安い順で返す。PostgREST は1回1,000行までなので、件数を数えてから並列に読む
+// （大物モデル model-* も同じ表に入るため、数千行になる）。
 export async function fetchAllOffers() {
   try {
-    const pages = await Promise.all(
-      [0, 1].map((i) =>
+    const { count } = await supabaseServer.from('staple_offers').select('staple_id', { count: 'exact', head: true });
+    const pages = Math.min(Math.max(Math.ceil((count || 0) / 1000), 1), 20);
+    const results = await Promise.all(
+      Array.from({ length: pages }, (_, i) =>
         supabaseServer.from('staple_offers').select(COLS)
           .order('unit_price', { ascending: true })
+          .order('staple_id', { ascending: true })
+          .order('mall', { ascending: true })
+          .order('item_code', { ascending: true })
           .range(i * 1000, i * 1000 + 999)
       )
     );
-    return pages.flatMap((p) => p.data || []).map(normalize);
+    return results.flatMap((p) => p.data || []).map(normalize);
   } catch {
     return [];
   }

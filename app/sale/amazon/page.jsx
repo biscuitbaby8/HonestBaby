@@ -5,7 +5,7 @@ import { supabaseServer } from '@/src/lib/supabaseServer';
 import { fetchActiveSale } from '@/src/lib/salesServer';
 import { saleStatusLabel } from '@/src/lib/sales';
 import { buyPrice, commonPacks, packLabelFor } from '@/src/lib/buyline';
-import { BIG_CATEGORIES, BIG_MODELS, matchesModel, robustMin } from '@/src/lib/bigItems';
+import { BIG_CATEGORIES, BIG_MODELS, matchesModel, robustMin, modelStapleId } from '@/src/lib/bigItems';
 import { fmtUnit, fmtQty, fmtDateJa, MALL_SHORT } from '@/src/lib/staplesFormat';
 import { getAmazonUrl, getAmazonDealsUrl, toVCUrl } from '@/src/lib/affiliate';
 import SiteHeader from '@/src/components/SiteHeader';
@@ -42,18 +42,23 @@ const SECTIONS = [
   { group: 'shodoku', label: 'ミルトン' },
 ];
 
-// 記録開始からの最安単価と記録日数（定番ごと）
+// 過去90日の最安単価と記録日数（定番・モデルごと）。行数が増えるので件数を数えてから並列に読む。
 async function fetchLows() {
   try {
-    const pages = await Promise.all(
-      [0, 1, 2].map((i) =>
+    const since = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
+    const { count } = await supabaseServer.from('staple_history')
+      .select('staple_id', { count: 'exact', head: true }).gte('recorded_on', since);
+    const pages = Math.min(Math.ceil((count || 0) / 1000), 40);
+    const results = await Promise.all(
+      Array.from({ length: pages }, (_, i) =>
         supabaseServer.from('staple_history').select('staple_id, unit_price, recorded_on')
-          .order('recorded_on', { ascending: true }).order('staple_id', { ascending: true })
+          .gte('recorded_on', since)
+          .order('recorded_on', { ascending: true }).order('staple_id', { ascending: true }).order('mall', { ascending: true })
           .range(i * 1000, i * 1000 + 999)
       )
     );
     const lows = {};
-    for (const r of pages.flatMap((p) => p.data || [])) {
+    for (const r of results.flatMap((p) => p.data || [])) {
       const v = Number(r.unit_price);
       if (!(v > 0)) continue;
       const cur = (lows[r.staple_id] ||= { low: v, days: new Set() });
@@ -84,10 +89,10 @@ async function fetchBigItems() {
     );
     const products = pages.flatMap((p) => p.data || []);
     const models = BIG_MODELS.map((m) => {
-      const hits = products.filter((p) => matchesModel(m, p)).map((p) => {
+      const hits = products.map((p) => {
         const prices = (p.shops || []).map((x) => Number(x.lowest_price)).filter((v) => v > 0);
-        return { id: p.id, price: prices.length ? Math.min(...prices) : 0 };
-      }).filter((h) => h.price > 0);
+        return { p, id: p.id, price: prices.length ? Math.min(...prices) : 0 };
+      }).filter((h) => h.price > 0 && matchesModel(m, h.p, h.price));
       const today = robustMin(hits.map((h) => h.price));
       if (!today) return null;
       const ok = hits.filter((h) => h.price >= today);
@@ -112,7 +117,7 @@ async function fetchBigItems() {
       // 付属品の取り違えで極端に安い履歴が混ざるのを防ぐため、今日の最安の70%未満は使わない
       const lows = x.ids.map((id) => lowById[id]).filter((v) => v >= x.today * 0.7);
       const low = lows.length ? Math.min(...lows) : null;
-      return { ...x, chance: low && low < x.today ? low : null };
+      return { ...x, chance: low && low < x.today ? low : null, href: `/product/${x.bestId}`, internal: true };
     });
   } catch {
     return [];
@@ -125,7 +130,18 @@ const lineTitle = (s) =>
 const offerHref = (o) => (o.mall === 'yahoo' ? toVCUrl(o.url) : o.url);
 
 export default async function AmazonSaleBuylinePage() {
-  const [offers, lows, sale, bigItems] = await Promise.all([fetchAllOffers(), fetchLows(), fetchActiveSale(), fetchBigItems()]);
+  const [offers, lows, sale, dbBigItems] = await Promise.all([fetchAllOffers(), fetchLows(), fetchActiveSale(), fetchBigItems()]);
+  const byStapleAll = groupByStaple(offers);
+  // 大物：楽天・Yahoo!を直接検索した同期データ（model-*）を優先し、無いモデルだけ商品DBの照合で補う
+  const bigItems = BIG_MODELS.map((m) => {
+    const best = bestOffer(byStapleAll[modelStapleId(m)] || []);
+    if (best) {
+      const hist = lows[modelStapleId(m)];
+      const low = hist && hist.low < best.price && hist.low >= best.price * 0.7 ? hist.low : null;
+      return { m, today: best.price, chance: low, href: offerHref(best), mall: best.mall, internal: false };
+    }
+    return dbBigItems.find((x) => x.m.id === m.id) || null;
+  }).filter(Boolean);
   const byStaple = groupByStaple(offers);
   const amazonSale = sale?.shop === 'amazon' ? sale : null;
 
@@ -318,9 +334,13 @@ export default async function AmazonSaleBuylinePage() {
                           <div className="flex items-center justify-between gap-2">
                             <div className="min-w-0">
                               <p className="text-xs font-black leading-snug">{x.m.name}</p>
-                              <Link href={`/product/${x.bestId}`} className="text-[10px] font-bold text-[#3F5A3A] underline">
-                                楽天・Yahoo!の価格を見る
-                              </Link>
+                              {x.internal ? (
+                                <Link href={x.href} className="text-[10px] font-bold text-[#3F5A3A] underline">楽天・Yahoo!の価格を見る</Link>
+                              ) : (
+                                <a href={x.href} target="_blank" rel="noopener noreferrer sponsored" className="text-[10px] font-bold text-[#3F5A3A] underline">
+                                  {MALL_SHORT[x.mall]}の最安を見る
+                                </a>
+                              )}
                             </div>
                             <a
                               href={getAmazonUrl(x.m.amazonKw)}
