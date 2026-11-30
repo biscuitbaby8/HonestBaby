@@ -5,7 +5,14 @@ import { saleLandingPath } from './SaleHeroBanner';
 
 // セール期間中だけ、画面下（ナビの上）に出す小さな告知バー。
 // 全画面を覆うポップアップはスマホ検索の評価を下げるため使わない。閉じたらそのセール中は出さない。
-const HIDE_ON = ['/sale', '/sale/amazon'];
+// ホームは大きなセールバナーがあるので出さない
+const HIDE_ON = ['/', '/sale', '/sale/amazon'];
+
+// SPA の Cookie 同意バーと同じ位置に重なるので、同意バーが出ている間は待つ
+const cookieBarOpen = () => {
+  try { if (localStorage.getItem('honestBabyCookieConsent') === '1') return false; } catch { /* noop */ }
+  return [...document.querySelectorAll('p')].some((el) => el.textContent.includes('Cookieを使用'));
+};
 
 export default function SalePromoBar() {
   const pathname = usePathname() || '';
@@ -22,7 +29,12 @@ export default function SalePromoBar() {
         if (!alive || !s) return;
         try { if (localStorage.getItem(`hb_promo_closed_${s.id}`)) return; } catch { /* 保存できない環境でも表示はする */ }
         setSale(s);
-        timer = setTimeout(() => alive && setShow(true), 1200);
+        const tryShow = () => {
+          if (!alive) return;
+          if (cookieBarOpen()) { timer = setTimeout(tryShow, 1500); return; }
+          setShow(true);
+        };
+        timer = setTimeout(tryShow, 1200);
       })
       .catch(() => {});
     return () => { alive = false; clearTimeout(timer); };
