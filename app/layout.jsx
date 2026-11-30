@@ -1,6 +1,7 @@
 import Script from 'next/script';
 import { Analytics } from '@vercel/analytics/next';
 import AffiliateClickTracker from '../src/components/AffiliateClickTracker';
+import SalePromoBar from '../src/components/SalePromoBar';
 import '../src/index.css';
 
 const SITE_URL = 'https://honestbaby-care.com';
@@ -80,6 +81,7 @@ export default function RootLayout({ children }) {
         />
         {children}
         <AffiliateClickTracker />
+        <SalePromoBar />
         <Analytics />
 
         {/* Google Analytics (GA4) */}

@@ -12,6 +12,7 @@ import { fetchBrandCounts } from '@/src/lib/brands';
 import { AGE_GUIDES } from '@/src/lib/ageGuides';
 import { saleStatusLabel } from '@/src/lib/sales';
 import { fetchActiveSale } from '@/src/lib/salesServer';
+import SaleHeroBanner from '@/src/components/SaleHeroBanner';
 
 const SITE_URL = 'https://honestbaby-care.com';
 
@@ -87,19 +88,8 @@ export default async function Page() {
             パンパース・メリーズ・エルゴ・コンビ・アップリカなど主要ブランドを網羅。
           </p>
 
-          {/* 開催中のセールバナー */}
-          {activeSale && (
-            <Link
-              href="/sale"
-              className="flex items-center justify-between bg-gradient-to-br from-[#FFF3E8] to-[#FFE9D6] border border-[#F5D5B8] rounded-2xl px-5 py-4 mb-8"
-            >
-              <span className="text-sm font-black text-[#5A4C4C]">
-                <span className="bg-[#E8894A] text-white text-[10px] font-black px-2 py-0.5 rounded-full mr-2">{saleStatusLabel(activeSale)}</span>
-                {activeSale.name}
-              </span>
-              <span className="text-xs font-black text-[#E8894A]">買い時をチェック →</span>
-            </Link>
-          )}
+          {/* 開催中のセールバナー（Amazonのセール中は買いライン早見表へ直接） */}
+          <SaleHeroBanner sale={activeSale} className="mb-8" />
 
           {/* おむつ単価一覧（このサイトの主力ページへの導線） */}
           <Link

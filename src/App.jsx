@@ -40,6 +40,7 @@ const CategoryIcon = ({ name, className = "w-4 h-4" }) => {
 };
 import { supabase } from './lib/supabaseClient';
 import { toVCUrl, getAmazonUrl, withAmazonTag } from './lib/affiliate';
+import SaleHeroBanner from './components/SaleHeroBanner';
 import { pickActiveSale, normalizeSaleRow, saleStatusLabel, getTodayDeals, getShopBadge, YAHOO_FIRST_DAY_SKIP } from './lib/sales';
 import ReviewHelpfulButton from './components/ReviewHelpfulButton';
 import PriceHistoryChart from './components/PriceHistoryChart';
@@ -3552,19 +3553,8 @@ ${userText}
           <span className="text-xs font-bold text-[#A5A19E] flex-1">ブランド・型番・商品名で検索</span>
         </button>
 
-        {/* ─── 開催中のセールバナー（/sale へ） ─── */}
-        {activeSale && (
-          <a
-            href="/sale"
-            className="flex items-center justify-between bg-gradient-to-br from-[#FFF3E8] to-[#FFE9D6] border border-[#F5D5B8] rounded-[1.75rem] px-5 py-4 mb-4 active:scale-[0.99] transition-transform"
-          >
-            <span className="text-sm font-black text-[#5A4C4C]">
-              <span className="bg-[#E8894A] text-white text-[10px] font-black px-2 py-0.5 rounded-full mr-2 animate-pulse">{saleStatusLabel(activeSale)}</span>
-              {activeSale.name}
-            </span>
-            <span className="text-xs font-black text-[#E8894A] whitespace-nowrap ml-2">買い時をチェック →</span>
-          </a>
-        )}
+        {/* ─── 開催中のセールバナー（Amazonのセール中は買いライン早見表へ直接） ─── */}
+        <SaleHeroBanner sale={activeSale} className="mb-4" />
 
         {/* ─── 消耗品の単価比較（このサイトの主力。最初の画面で見せる） ─── */}
         <div className="bg-gradient-to-br from-[#F3F7F1] to-[#EAF1E8] border border-[#CFDDCC] rounded-[1.75rem] p-4 mb-4">

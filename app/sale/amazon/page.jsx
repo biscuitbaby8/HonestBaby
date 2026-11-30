@@ -11,6 +11,7 @@ import { getAmazonUrl, getAmazonDealsUrl, toVCUrl } from '@/src/lib/affiliate';
 import SiteHeader from '@/src/components/SiteHeader';
 import SpaBottomNav from '@/src/components/SpaBottomNav';
 import BuylineCalc from '@/src/components/BuylineCalc';
+import BuylineFilter from '@/src/components/BuylineFilter';
 
 // Amazonセールの「買いライン早見表」。
 // Amazonの価格はアソシエイト規約上、公式API以外では取得・表示できないため一切扱わない。
@@ -205,11 +206,40 @@ export default async function AmazonSaleBuylinePage() {
     },
   ];
 
+  // ---- 表示用の整形 ----
+  const qText = (...xs) => xs.filter(Boolean).join(' ').normalize('NFKC').toLowerCase().replace(/\s+/g, '');
+  const stapleSections = SECTIONS.filter((sec) => rows.some((r) => r.s.group === sec.group));
+  const bigSections = BIG_CATEGORIES.map((c) => ({ ...c, items: bigItems.filter((x) => x.m.cat === c.key).sort((a, b) => a.today - b.today) }))
+    .filter((c) => c.items.length > 0);
+  const chips = [
+    ...stapleSections.map((sec) => ({ key: sec.group, label: sec.label, count: rows.filter((r) => r.s.group === sec.group).length })),
+    ...bigSections.map((c) => ({ key: `big-${c.key}`, label: c.label, count: c.items.length })),
+  ];
+  const daysLeft = amazonSale ? Math.max(0, Math.ceil((Date.parse(amazonSale.end) - Date.now()) / 86400000)) : null;
+
+  // よく見られる定番（ページ上部の「まずはここから」）。データがあるものだけ出す
+  const PICK_STAPLES = ['pampers-sarasara-pants-l', 'merries-airthrough-pants-l', 'moony-moonyman-pants-m', 'genki-pants-l', 'milk-hohoemi', 'wipes-moony-soft'];
+  const PICK_MODELS = ['stokke-tripp-trapp', 'mercipot-s504', 'ergo-omni-breeze', 'cybex-libelle'];
+  const picks = [
+    ...PICK_STAPLES.map((id) => rows.find((r) => r.s.id === id)).filter(Boolean).map((r) => ({
+      key: r.s.id, name: r.s.name, sub: r.packs[0]?.label || (r.packs[0] ? `計${fmtQty(r.packs[0].qty, r.s.group)}` : ''),
+      buy: r.packs[0]?.buy, amazon: getAmazonUrl(r.s.keyword),
+    })),
+    ...PICK_MODELS.map((id) => bigItems.find((x) => x.m.id === id)).filter(Boolean).map((x) => ({
+      key: x.m.id, name: x.m.name, sub: '本体', buy: x.today, amazon: getAmazonUrl(x.m.amazonKw),
+    })),
+  ].filter((p) => p.buy);
+
+  const amazonBtn = 'flex-shrink-0 inline-flex items-center gap-1 text-xs font-black bg-[#FF9F43] text-[#232F3E] px-3.5 py-2.5 rounded-xl shadow-sm active:scale-95 transition-transform';
+  const chanceCell = (v) => (v
+    ? <span className="text-sm font-black text-[#2F4A2B]">¥{v.toLocaleString()}</span>
+    : <span className="inline-block text-[10px] font-black text-white bg-[#5E7259] px-2 py-0.5 rounded-full">今が最安</span>);
+
   return (
     <div className="min-h-screen bg-[#FBF9F7] text-[#5A4C4C]">
       <SiteHeader />
-      <main className="max-w-3xl mx-auto px-4 pt-5 pb-32">
-        <nav aria-label="パンくず" className="text-[11px] text-[#6F6363] font-bold mb-4">
+      <main className="max-w-3xl mx-auto px-4 pt-4 pb-32">
+        <nav aria-label="パンくず" className="text-[11px] text-[#6F6363] font-bold mb-3">
           <Link href="/" className="hover:text-[#5E7259]">ホーム</Link>
           <span className="mx-1.5">›</span>
           <Link href="/sale" className="hover:text-[#5E7259]">セール</Link>
@@ -217,166 +247,151 @@ export default async function AmazonSaleBuylinePage() {
           <span>買いライン早見表</span>
         </nav>
 
-        <section className="bg-[#232F3E] text-white rounded-3xl p-5 mb-6 space-y-3">
+        {/* ヒーロー：すぐ一覧に入れるよう短く */}
+        <section className="bg-[#232F3E] text-white rounded-3xl px-5 py-4 mb-4">
           {amazonSale && (
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2 mb-2">
               <span className="text-[11px] font-black bg-[#FF9F43] text-[#232F3E] px-2.5 py-1 rounded-full">{saleStatusLabel(amazonSale)}</span>
-              {amazonSale.periodLabel && (
-                <span className="text-[11px] font-bold bg-white/15 px-2.5 py-1 rounded-full">{amazonSale.periodLabel}</span>
-              )}
+              {daysLeft != null && <span className="text-[11px] font-black text-[#FFD7A8]">{daysLeft <= 1 ? 'まもなく終了' : `終了まであと${daysLeft}日`}</span>}
             </div>
           )}
-          <h1 className="text-2xl font-black leading-snug">
-            {amazonSale ? amazonSale.name : 'Amazonセール'}<br />買いライン早見表
+          <h1 className="text-xl font-black leading-snug">
+            {amazonSale ? amazonSale.name : 'Amazonセール'} 買いライン早見表
           </h1>
-          <p className="text-[13px] leading-relaxed font-medium text-[#E6E9ED]">
-            Amazonの価格が<b className="text-white">この金額以下なら買い</b>。楽天・Yahoo!の最安単価から計算した、パックごとの目安です。
+          <p className="mt-1.5 text-[13px] leading-relaxed text-[#E6E9ED]">
+            Amazonの価格が<b className="text-[#FFD7A8]">この金額以下なら買い</b>。楽天・Yahoo!の最安から毎日計算しています。
           </p>
-          <div className="bg-white/10 rounded-xl p-3 space-y-1.5 text-xs font-bold">
-            <p className="flex items-center gap-2"><span className="text-[10px] font-black bg-white text-[#232F3E] px-2 py-0.5 rounded-full">買いライン</span>楽天・Yahoo!の今日の最安より安い</p>
-            <p className="flex items-center gap-2"><span className="text-[10px] font-black bg-[#EEF3EC] text-[#2F4A2B] px-2 py-0.5 rounded-full">大チャンス</span>記録上いちばん安い水準（{maxDays}日間）</p>
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-bold text-[#D5DAE0]">
+            <span><span className="text-[10px] font-black bg-white text-[#232F3E] px-1.5 py-0.5 rounded mr-1">買いライン</span>楽天・Yahoo!最安</span>
+            <span><span className="text-[10px] font-black bg-[#5E7259] text-white px-1.5 py-0.5 rounded mr-1">大チャンス</span>記録上の最安（{maxDays}日間）</span>
           </div>
-          {latest && <p className="text-[10px] font-medium text-[#C4CAD2]">楽天・Yahoo!の価格：{fmtDateJa(latest)}更新（毎日2回）</p>}
-          <a
-            href={getAmazonDealsUrl()}
-            target="_blank"
-            rel="noopener noreferrer sponsored"
-            className="block text-center text-sm font-black bg-[#FF9F43] text-[#232F3E] rounded-full py-3"
-          >
-            Amazonのセール会場を見る
-          </a>
+          <div className="mt-3 flex items-center justify-between gap-2">
+            {latest && <span className="text-[10px] text-[#C4CAD2]">{fmtDateJa(latest)}更新</span>}
+            <a href={getAmazonDealsUrl()} target="_blank" rel="noopener noreferrer sponsored" data-cta-position="buyline-hero"
+              className="text-[11px] font-black text-[#FFD7A8] underline underline-offset-2">Amazonのセール会場 ›</a>
+          </div>
         </section>
 
-        <nav aria-label="カテゴリ" className="flex flex-wrap gap-2 mb-6">
-          {SECTIONS.filter((sec) => rows.some((r) => r.s.group === sec.group)).map((sec) => (
-            <a key={sec.group} href={`#${sec.group}`} className="text-xs font-black bg-white border border-[#E8E1DC] px-4 py-2.5 rounded-full">
-              {sec.label} {rows.filter((r) => r.s.group === sec.group).length}
-            </a>
-          ))}
-          <a href="#big" className="text-xs font-black bg-white border border-[#E8E1DC] px-4 py-2.5 rounded-full">ベビーカー・定番グッズ {bigItems.length}</a>
-          <a href="#calc" className="text-xs font-black bg-white border border-[#E8E1DC] px-4 py-2.5 rounded-full">入数で計算</a>
-        </nav>
-
-        {SECTIONS.filter((sec) => rows.some((r) => r.s.group === sec.group)).map((sec) => (
-          <section key={sec.group} id={sec.group} className="mb-10 scroll-mt-20">
-            <h2 className="text-lg font-black mb-3">{sec.label}</h2>
-            <div className="space-y-3">
-              {groupRows(sec.group).map((line) => (
-                <article key={line.key} className="bg-white border border-[#F4EFEB] rounded-2xl p-4">
-                  <h3 className="text-sm font-black leading-snug mb-2">{line.title}</h3>
-                  <div className="divide-y divide-[#F4EFEB]">
-                    {line.items.map((r) => (
-                      <div key={r.s.id} className="py-2.5 space-y-2">
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="min-w-0">
-                            <p className="text-xs font-black">
-                              {sec.group === 'omutsu' ? `${r.s.sizeLabel}${r.s.sizeLabel === '新生児' ? '' : 'サイズ'}` : '今日の最安'}
-                            </p>
-                            <p className="text-[10px] font-bold text-[#6F6363]">
-                              {fmtUnit(r.best.unit_price, sec.group)}/{GROUPS[sec.group].perLabel}・
-                              <a href={offerHref(r.best)} target="_blank" rel="noopener noreferrer sponsored" className="underline">
-                                {MALL_SHORT[r.best.mall]}
-                              </a>
-                            </p>
-                          </div>
-                          <a
-                            href={getAmazonUrl(r.s.keyword)}
-                            target="_blank"
-                            rel="noopener noreferrer sponsored"
-                            className="flex-shrink-0 text-[11px] font-black bg-[#232F3E] text-white px-3 py-2.5 rounded-xl"
-                          >
-                            Amazonで見る
-                          </a>
-                        </div>
-                        {r.packs.map((p) => (
-                          <div key={p.qty} className="grid grid-cols-3 items-center gap-2 bg-[#FBF9F7] rounded-xl px-3 py-2">
-                            <span className="text-[11px] font-bold leading-tight">
-                              {p.label || `計${fmtQty(p.qty, sec.group)}`}
-                              {p.label && <span className="block text-[9px] font-bold text-[#6F6363]">計{fmtQty(p.qty, sec.group)}</span>}
-                            </span>
-                            <span className="text-right">
-                              <span className="block text-[9px] font-black text-[#4D5866]">買いライン</span>
-                              <span className="text-sm font-black text-[#232F3E]">¥{p.buy.toLocaleString()}</span>
-                            </span>
-                            <span className="text-right">
-                              <span className="block text-[9px] font-black text-[#2F4A2B]">大チャンス</span>
-                              {p.chance
-                                ? <span className="text-sm font-black text-[#2F4A2B]">¥{p.chance.toLocaleString()}</span>
-                                : <span className="text-[11px] font-black text-[#2F4A2B]">今が最安</span>}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    ))}
-                  </div>
-                  <Link href={`${GROUPS[sec.group].path}/${line.items[0].s.id}`} className="inline-block mt-2 text-[11px] font-bold text-[#3F5A3A] underline">
-                    楽天・Yahoo!の出品をすべて見る
-                  </Link>
-                </article>
+        {/* まずはここから：人気の定番 */}
+        {picks.length > 0 && (
+          <section className="mb-4" aria-labelledby="bl-picks">
+            <h2 id="bl-picks" className="text-sm font-black mb-2">まずはここから｜人気の定番</h2>
+            <div className="flex gap-2.5 overflow-x-auto -mx-4 px-4 pb-1 [scrollbar-width:none]">
+              {picks.map((p) => (
+                <div key={p.key} className="flex-shrink-0 w-[168px] bg-white border border-[#F4EFEB] rounded-2xl p-3 flex flex-col">
+                  <p className="text-[11px] font-black leading-snug line-clamp-2 min-h-[2.6em]">{p.name}</p>
+                  <p className="text-[10px] font-bold text-[#6F6363] mt-0.5">{p.sub}</p>
+                  <p className="mt-1.5 text-[9px] font-black text-[#4D5866]">この金額以下なら買い</p>
+                  <p className="text-lg font-black text-[#232F3E] leading-tight">¥{p.buy.toLocaleString()}</p>
+                  <a href={p.amazon} target="_blank" rel="noopener noreferrer sponsored" data-cta-position="buyline-pick"
+                    className="mt-2 text-center text-[11px] font-black bg-[#FF9F43] text-[#232F3E] rounded-xl py-2">Amazonで価格を見る</a>
+                </div>
               ))}
-            </div>
-          </section>
-        ))}
-
-        {bigItems.length > 0 && (
-          <section id="big" className="mb-10 scroll-mt-20">
-            <h2 className="text-lg font-black mb-1">ベビーカー・大物・定番グッズ</h2>
-            <p className="text-xs font-medium text-[#6F6363] mb-3">同じモデルの出品をまとめ、楽天・Yahoo!の最安値を買いラインにしています。色や限定モデルで価格が違うことがあります。</p>
-            <div className="space-y-3">
-              {BIG_CATEGORIES.map((c) => {
-                const items = bigItems.filter((x) => x.m.cat === c.key).sort((a, b) => a.today - b.today);
-                if (items.length === 0) return null;
-                return (
-                  <article key={c.key} className="bg-white border border-[#F4EFEB] rounded-2xl p-4">
-                    <h3 className="text-sm font-black mb-2">{c.label}</h3>
-                    <div className="divide-y divide-[#F4EFEB]">
-                      {items.map((x) => (
-                        <div key={x.m.id} className="py-2.5 space-y-2">
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="min-w-0">
-                              <p className="text-xs font-black leading-snug">{x.m.name}</p>
-                              {x.internal ? (
-                                <Link href={x.href} className="text-[10px] font-bold text-[#3F5A3A] underline">楽天・Yahoo!の価格を見る</Link>
-                              ) : (
-                                <a href={x.href} target="_blank" rel="noopener noreferrer sponsored" className="text-[10px] font-bold text-[#3F5A3A] underline">
-                                  {MALL_SHORT[x.mall]}の最安を見る
-                                </a>
-                              )}
-                            </div>
-                            <a
-                              href={getAmazonUrl(x.m.amazonKw)}
-                              target="_blank"
-                              rel="noopener noreferrer sponsored"
-                              className="flex-shrink-0 text-[11px] font-black bg-[#232F3E] text-white px-3 py-2.5 rounded-xl"
-                            >
-                              Amazonで見る
-                            </a>
-                          </div>
-                          <div className="grid grid-cols-2 gap-2 bg-[#FBF9F7] rounded-xl px-3 py-2">
-                            <span>
-                              <span className="block text-[9px] font-black text-[#4D5866]">買いライン</span>
-                              <span className="text-sm font-black text-[#232F3E]">¥{x.today.toLocaleString()}</span>
-                            </span>
-                            <span className="text-right">
-                              <span className="block text-[9px] font-black text-[#2F4A2B]">大チャンス（90日の最安）</span>
-                              {x.chance
-                                ? <span className="text-sm font-black text-[#2F4A2B]">¥{x.chance.toLocaleString()}</span>
-                                : <span className="text-[11px] font-black text-[#2F4A2B]">今が最安</span>}
-                            </span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </article>
-                );
-              })}
             </div>
           </section>
         )}
 
-        <section id="calc" className="mb-10 scroll-mt-20">
+        <BuylineFilter chips={chips} />
+
+        <div id="bl-list" className="pt-3">
+          {stapleSections.map((sec) => (
+            <section key={sec.group} id={sec.group} data-bl-section={sec.group} className="mb-8 scroll-mt-48">
+              <div className="flex items-baseline justify-between mb-2">
+                <h2 className="text-lg font-black">{sec.label}</h2>
+                <Link href={GROUPS[sec.group].path} className="text-[11px] font-bold text-[#3F5A3A] underline">単価ランキング ›</Link>
+              </div>
+              <div className="space-y-3">
+                {groupRows(sec.group).map((line) => (
+                  <article key={line.key} data-bl-group className="bg-white border border-[#F4EFEB] rounded-2xl p-4 shadow-[0_1px_0_rgba(0,0,0,0.02)]">
+                    <h3 className="text-sm font-black leading-snug mb-1">{line.title}</h3>
+                    <div className="divide-y divide-[#F4EFEB]">
+                      {line.items.map((r) => (
+                        <div key={r.s.id} data-bl-item data-type={r.s.type || ''} data-size={r.s.size || ''}
+                          data-q={qText(r.s.name, r.s.brand, r.s.line, r.s.typeLabel, r.s.sizeLabel, r.s.size, sec.label)} className="py-3 space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="text-[13px] font-black">
+                                {sec.group === 'omutsu' ? `${r.s.sizeLabel}${r.s.sizeLabel === '新生児' ? '' : 'サイズ'}` : '今日の最安'}
+                              </p>
+                              <p className="text-[10px] font-bold text-[#6F6363]">
+                                {fmtUnit(r.best.unit_price, sec.group)}/{GROUPS[sec.group].perLabel}・
+                                <a href={offerHref(r.best)} target="_blank" rel="noopener noreferrer sponsored" data-cta-position="buyline-shop" className="underline">
+                                  {MALL_SHORT[r.best.mall]}で見る
+                                </a>
+                              </p>
+                            </div>
+                            <a href={getAmazonUrl(r.s.keyword)} target="_blank" rel="noopener noreferrer sponsored" data-cta-position="buyline-row" className={amazonBtn}>
+                              Amazonで確認<span aria-hidden="true">›</span>
+                            </a>
+                          </div>
+                          {r.packs.map((p) => (
+                            <div key={p.qty} className="grid grid-cols-[1fr_auto_auto] items-center gap-3 bg-[#FBF9F7] rounded-xl px-3 py-2">
+                              <span className="text-[11px] font-bold leading-tight">
+                                {p.label || `計${fmtQty(p.qty, sec.group)}`}
+                                {p.label && <span className="block text-[9px] font-bold text-[#6F6363]">計{fmtQty(p.qty, sec.group)}</span>}
+                              </span>
+                              <span className="text-right">
+                                <span className="block text-[9px] font-black text-[#4D5866]">買いライン</span>
+                                <span className="text-base font-black text-[#232F3E]">¥{p.buy.toLocaleString()}</span>
+                              </span>
+                              <span className="text-right min-w-[64px]">
+                                <span className="block text-[9px] font-black text-[#2F4A2B]">大チャンス</span>
+                                {chanceCell(p.chance)}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      ))}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          ))}
+
+          {bigSections.map((c) => (
+            <section key={c.key} id={`big-${c.key}`} data-bl-section={`big-${c.key}`} className="mb-8 scroll-mt-48">
+              <h2 className="text-lg font-black mb-2">{c.label}</h2>
+              <article data-bl-group className="bg-white border border-[#F4EFEB] rounded-2xl px-4 py-1">
+                <div className="divide-y divide-[#F4EFEB]">
+                  {c.items.map((x) => (
+                    <div key={x.m.id} data-bl-item data-q={qText(x.m.name, x.m.brand, c.label, x.m.amazonKw)} className="py-3 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-[13px] font-black leading-snug">{x.m.name}</p>
+                          {x.internal ? (
+                            <Link href={x.href} className="text-[10px] font-bold text-[#3F5A3A] underline">楽天・Yahoo!の価格を見る</Link>
+                          ) : (
+                            <a href={x.href} target="_blank" rel="noopener noreferrer sponsored" data-cta-position="buyline-shop" className="text-[10px] font-bold text-[#3F5A3A] underline">
+                              {MALL_SHORT[x.mall]}の最安を見る
+                            </a>
+                          )}
+                        </div>
+                        <a href={getAmazonUrl(x.m.amazonKw)} target="_blank" rel="noopener noreferrer sponsored" data-cta-position="buyline-big" className={amazonBtn}>
+                          Amazonで確認<span aria-hidden="true">›</span>
+                        </a>
+                      </div>
+                      <div className="grid grid-cols-[1fr_auto] items-center gap-3 bg-[#FBF9F7] rounded-xl px-3 py-2">
+                        <span>
+                          <span className="block text-[9px] font-black text-[#4D5866]">買いライン（この金額以下なら買い）</span>
+                          <span className="text-base font-black text-[#232F3E]">¥{x.today.toLocaleString()}</span>
+                        </span>
+                        <span className="text-right">
+                          <span className="block text-[9px] font-black text-[#2F4A2B]">大チャンス</span>
+                          {chanceCell(x.chance)}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </article>
+            </section>
+          ))}
+        </div>
+
+        <section id="calc" className="mb-10 scroll-mt-48">
           <h2 className="text-lg font-black mb-1">表にない入数のときは</h2>
-          <p className="text-xs font-medium text-[#6F6363] mb-3">商品と総数（枚数・グラム数）を入れると、そのパックの買いラインを計算します。</p>
+          <p className="text-xs font-medium text-[#6F6363] mb-3">商品と総数（枚数・グラム数など）を入れると、そのパックの買いラインを計算します。</p>
           <BuylineCalc items={calcItems} />
         </section>
 
@@ -406,9 +421,9 @@ export default async function AmazonSaleBuylinePage() {
           <h2 className="text-base font-black text-[#2F4A2B]">セールが終わっても、毎日の最安を</h2>
           <p className="text-xs leading-relaxed text-[#2F4A2B]">単価は楽天・Yahoo!から毎日更新しています。</p>
           <div className="flex flex-wrap gap-2">
-            <Link href="/omutsu" className="text-xs font-black bg-white px-4 py-2.5 rounded-full text-[#3F5A3A]">おむつの単価比較</Link>
-            <Link href="/oshirifuki" className="text-xs font-black bg-white px-4 py-2.5 rounded-full text-[#3F5A3A]">おしりふきの単価比較</Link>
-            <Link href="/milk" className="text-xs font-black bg-white px-4 py-2.5 rounded-full text-[#3F5A3A]">粉ミルクの単価比較</Link>
+            {Object.entries(GROUPS).filter(([key]) => rows.some((r) => r.s.group === key)).map(([key, g]) => (
+              <Link key={key} href={g.path} className="text-xs font-black bg-white px-4 py-2.5 rounded-full text-[#3F5A3A]">{g.hub}</Link>
+            ))}
           </div>
         </section>
 

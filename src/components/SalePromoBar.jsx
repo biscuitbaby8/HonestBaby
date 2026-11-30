@@ -1,0 +1,54 @@
+'use client';
+import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { saleLandingPath } from './SaleHeroBanner';
+
+// セール期間中だけ、画面下（ナビの上）に出す小さな告知バー。
+// 全画面を覆うポップアップはスマホ検索の評価を下げるため使わない。閉じたらそのセール中は出さない。
+const HIDE_ON = ['/sale', '/sale/amazon'];
+
+export default function SalePromoBar() {
+  const pathname = usePathname() || '';
+  const [sale, setSale] = useState(null);
+  const [show, setShow] = useState(false);
+
+  useEffect(() => {
+    if (HIDE_ON.includes(pathname)) return undefined;
+    let alive = true;
+    let timer;
+    fetch('/api/active-sale')
+      .then((r) => r.json())
+      .then(({ sale: s }) => {
+        if (!alive || !s) return;
+        try { if (localStorage.getItem(`hb_promo_closed_${s.id}`)) return; } catch { /* 保存できない環境でも表示はする */ }
+        setSale(s);
+        timer = setTimeout(() => alive && setShow(true), 1200);
+      })
+      .catch(() => {});
+    return () => { alive = false; clearTimeout(timer); };
+  }, [pathname]);
+
+  if (!sale || HIDE_ON.includes(pathname)) return null;
+  const close = () => {
+    setShow(false);
+    try { localStorage.setItem(`hb_promo_closed_${sale.id}`, '1'); } catch { /* noop */ }
+  };
+  const isAmazon = sale.shop === 'amazon';
+
+  return (
+    <div
+      className={`fixed inset-x-3 z-40 transition-all duration-500 ${show ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0 pointer-events-none'}`}
+      style={{ bottom: 'calc(76px + env(safe-area-inset-bottom))' }}
+      role="region"
+      aria-label="開催中のセール"
+    >
+      <div className="max-w-md mx-auto flex items-center gap-2 bg-[#232F3E] text-white rounded-2xl pl-4 pr-2 py-2.5 shadow-[0_8px_24px_rgba(0,0,0,0.25)]">
+        <a href={saleLandingPath(sale)} data-cta-position="promo-bar" className="flex-1 min-w-0">
+          <span className="block text-[10px] font-black text-[#FFD7A8]">{sale.shortName || sale.name} 開催中</span>
+          <span className="block text-[13px] font-black truncate">{isAmazon ? 'いくら以下なら買い？早見表を見る →' : 'セールの狙い目をチェック →'}</span>
+        </a>
+        <button type="button" onClick={close} aria-label="閉じる" className="flex-shrink-0 w-9 h-9 rounded-full text-[#C4CAD2] hover:text-white text-lg leading-none">×</button>
+      </div>
+    </div>
+  );
+}
