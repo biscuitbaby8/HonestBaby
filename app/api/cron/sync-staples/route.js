@@ -208,6 +208,7 @@ export async function GET(request) {
 
   try {
     revalidatePath('/iherb');
+    revalidatePath('/sale/amazon');
     for (const base of ['/omutsu', '/oshirifuki', '/milk']) {
       revalidatePath(base);
       revalidatePath(`${base}/[id]`, 'page');

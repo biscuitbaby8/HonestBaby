@@ -33,6 +33,10 @@ export async function POST(request) {
     }
 
     if (action === 'save') {
+      // Amazon価格の手動登録は停止（アソシエイト規約上、公式API以外で取得した価格は表示できない）
+      return Response.json({ error: 'Amazon価格の手動登録は規約上の理由で停止しています。/sale/amazon の買いライン早見表を使ってください。' }, { status: 410 });
+    }
+    if (action === '__disabled_save') {
       const { id, sale_id, product_id, amazon_url, amazon_price, display_order, amazon_qty, other_qty, unit_label } = params;
       if (!sale_id || !product_id) return Response.json({ error: 'sale_id・product_idは必須です' }, { status: 400 });
       if (!amazon_url || !/^https:\/\//.test(amazon_url)) {

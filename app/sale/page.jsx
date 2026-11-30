@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { saleStatusLabel, SALE_CALENDAR, SALE_KEYWORDS } from '@/src/lib/sales';
-import { fetchActiveSale, fetchSalePicks } from '@/src/lib/salesServer';
+import { fetchActiveSale } from '@/src/lib/salesServer';
 import { formatDbProduct, getLowestPrice, getProxiedImage, CATEGORIES } from '@/src/lib/products';
 import {
   getAmazonUrl, getAmazonDealsUrl, withAmazonTag,
@@ -78,7 +78,10 @@ export default async function SalePage() {
   // Amazon開催中のときだけ「注目商品」比較セクションを出す（Amazon価格は手動登録分のみ）。
   // 楽天/Yahooの現在最安値は既存のshops_pricesデータから計算するので、
   // ここではAmazon価格との単純比較だけ行う。
-  const rawPicks = sale?.shop === 'amazon' ? await fetchSalePicks(sale.id) : [];
+  // 手動登録したAmazon価格の表示は停止した。アソシエイト規約上、Amazonの価格は
+  // 公式API（Creators API / PA-API）で取得した場合しか表示できないため
+  // （プログラム・ポリシー 参加要件2(b)）。代わりに /sale/amazon の買いライン早見表へ誘導する。
+  const rawPicks = [];
   const picks = rawPicks.map((pk) => {
     const product = formatDbProduct(pk.product);
     const otherPrice = getLowestPrice(product.shops);
@@ -185,6 +188,16 @@ export default async function SalePage() {
               // 内部リンクは next/link で。クローラーに辿らせたいので sponsored は付けない
               <Link href={saleShop.venue()} className={ctaClass}>
                 {saleShop.cta}
+              </Link>
+            )}
+
+            {sale.shop === 'amazon' && (
+              <Link
+                href="/sale/amazon"
+                className="block bg-white rounded-2xl border border-[#F5D5B8] p-4 mb-5"
+              >
+                <span className="block text-sm font-black text-[#232F3E]">買いライン早見表を見る →</span>
+                <span className="block text-[11px] font-bold text-[#8E8282] mt-1">おむつ・おしりふき・粉ミルクが「いくら以下なら買い」かを楽天・Yahoo!の最安から計算</span>
               </Link>
             )}
 
