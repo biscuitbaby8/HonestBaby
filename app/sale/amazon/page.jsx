@@ -4,7 +4,8 @@ import { fetchAllOffers, groupByStaple, bestOffer } from '@/src/lib/staplesServe
 import { supabaseServer } from '@/src/lib/supabaseServer';
 import { fetchActiveSale } from '@/src/lib/salesServer';
 import { saleStatusLabel } from '@/src/lib/sales';
-import { buyPrice, commonPacks } from '@/src/lib/buyline';
+import { buyPrice, commonPacks, packLabelFor } from '@/src/lib/buyline';
+import { BIG_CATEGORIES, BIG_MODELS, matchesModel, robustMin } from '@/src/lib/bigItems';
 import { fmtUnit, fmtQty, fmtDateJa, MALL_SHORT } from '@/src/lib/staplesFormat';
 import { getAmazonUrl, getAmazonDealsUrl, toVCUrl } from '@/src/lib/affiliate';
 import SiteHeader from '@/src/components/SiteHeader';
@@ -20,8 +21,8 @@ const PAGE_URL = `${SITE_URL}/sale/amazon`;
 
 export const revalidate = 3600;
 
-const TITLE = 'Amazonセールの買いライン早見表｜おむつ・おしりふき・粉ミルクはいくら以下なら買い？';
-const DESC = 'Amazonのセールで、おむつ・おしりふき・粉ミルクがいくら以下なら本当にお得かを一覧に。楽天・Yahoo!の最安単価から、よく売られているパックごとの「買いライン」を毎日計算しています。';
+const TITLE = 'Amazonセールの買いライン早見表｜おむつ・粉ミルク・ベビーカーはいくら以下なら買い？';
+const DESC = 'Amazonのセールで、おむつ・おしりふき・粉ミルク・ベビーカー・抱っこ紐・チャイルドシートがいくら以下なら本当にお得かを一覧に。楽天・Yahoo!の最安値から「買いライン」を毎日計算しています。';
 
 export const metadata = {
   title: TITLE,
@@ -61,13 +62,66 @@ async function fetchLows() {
   }
 }
 
+// ベビーカーなど大物：モデル辞書で同じモデルの商品をまとめ、楽天・Yahoo!の最安値と
+// 過去90日の最安値を出す（src/lib/bigItems.js）。
+async function fetchBigItems() {
+  try {
+    const cats = BIG_CATEGORIES.map((c) => c.dbCategory);
+    const pages = await Promise.all(
+      [0, 1].map((i) =>
+        supabaseServer.from('products')
+          .select('id, name, brand, category, shops:shops_prices(lowest_price)')
+          .in('category', cats)
+          .or('is_blocked.is.null,is_blocked.eq.false')
+          .is('canonical_id', null)
+          .order('id', { ascending: true })
+          .range(i * 1000, i * 1000 + 999)
+      )
+    );
+    const products = pages.flatMap((p) => p.data || []);
+    const models = BIG_MODELS.map((m) => {
+      const hits = products.filter((p) => matchesModel(m, p)).map((p) => {
+        const prices = (p.shops || []).map((x) => Number(x.lowest_price)).filter((v) => v > 0);
+        return { id: p.id, price: prices.length ? Math.min(...prices) : 0 };
+      }).filter((h) => h.price > 0);
+      const today = robustMin(hits.map((h) => h.price));
+      if (!today) return null;
+      const ok = hits.filter((h) => h.price >= today);
+      return { m, today, bestId: ok.find((h) => h.price === today).id, ids: ok.map((h) => h.id), count: ok.length };
+    }).filter(Boolean);
+
+    const ids = [...new Set(models.flatMap((x) => x.ids))];
+    const since = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
+    const lowById = {};
+    for (let from = 0; ids.length && from < 20000; from += 1000) {
+      const { data, error } = await supabaseServer.from('price_history')
+        .select('product_id, price').in('product_id', ids).gte('recorded_on', since)
+        .order('id', { ascending: true }).range(from, from + 999);
+      if (error || !data) break;
+      for (const r of data) {
+        const v = Number(r.price);
+        if (v > 0 && (!lowById[r.product_id] || v < lowById[r.product_id])) lowById[r.product_id] = v;
+      }
+      if (data.length < 1000) break;
+    }
+    return models.map((x) => {
+      // 付属品の取り違えで極端に安い履歴が混ざるのを防ぐため、今日の最安の70%未満は使わない
+      const lows = x.ids.map((id) => lowById[id]).filter((v) => v >= x.today * 0.7);
+      const low = lows.length ? Math.min(...lows) : null;
+      return { ...x, chance: low && low < x.today ? low : null };
+    });
+  } catch {
+    return [];
+  }
+}
+
 const lineTitle = (s) =>
   s.group === 'omutsu' ? `${s.brand}${s.line !== s.brand ? ` ${s.line}` : ''} ${s.typeLabel}` : s.name;
 
 const offerHref = (o) => (o.mall === 'yahoo' ? toVCUrl(o.url) : o.url);
 
 export default async function AmazonSaleBuylinePage() {
-  const [offers, lows, sale] = await Promise.all([fetchAllOffers(), fetchLows(), fetchActiveSale()]);
+  const [offers, lows, sale, bigItems] = await Promise.all([fetchAllOffers(), fetchLows(), fetchActiveSale(), fetchBigItems()]);
   const byStaple = groupByStaple(offers);
   const amazonSale = sale?.shop === 'amazon' ? sale : null;
 
@@ -79,6 +133,7 @@ export default async function AmazonSaleBuylinePage() {
     const low = hist && hist.low < best.unit_price ? hist.low : null;
     const packs = commonPacks(list, s.group === 'omutsu' ? 1 : 2).map((q) => ({
       qty: q,
+      label: packLabelFor(list, q),
       buy: buyPrice(best.unit_price, q),
       chance: low ? buyPrice(low, q) : null,
     }));
@@ -176,6 +231,7 @@ export default async function AmazonSaleBuylinePage() {
               {sec.label} {rows.filter((r) => r.s.group === sec.group).length}
             </a>
           ))}
+          <a href="#big" className="text-xs font-black bg-white border border-[#E8E1DC] px-4 py-2.5 rounded-full">ベビーカー・大物 {bigItems.length}</a>
           <a href="#calc" className="text-xs font-black bg-white border border-[#E8E1DC] px-4 py-2.5 rounded-full">入数で計算</a>
         </nav>
 
@@ -212,7 +268,10 @@ export default async function AmazonSaleBuylinePage() {
                         </div>
                         {r.packs.map((p) => (
                           <div key={p.qty} className="grid grid-cols-3 items-center gap-2 bg-[#FBF9F7] rounded-xl px-3 py-2">
-                            <span className="text-[11px] font-bold">計{fmtQty(p.qty, sec.group)}</span>
+                            <span className="text-[11px] font-bold leading-tight">
+                              {p.label || `計${fmtQty(p.qty, sec.group)}`}
+                              {p.label && <span className="block text-[9px] font-bold text-[#6F6363]">計{fmtQty(p.qty, sec.group)}</span>}
+                            </span>
                             <span className="text-right">
                               <span className="block text-[9px] font-black text-[#4D5866]">買いライン</span>
                               <span className="text-sm font-black text-[#232F3E]">¥{p.buy.toLocaleString()}</span>
@@ -236,6 +295,58 @@ export default async function AmazonSaleBuylinePage() {
             </div>
           </section>
         ))}
+
+        {bigItems.length > 0 && (
+          <section id="big" className="mb-10 scroll-mt-20">
+            <h2 className="text-lg font-black mb-1">ベビーカー・大物</h2>
+            <p className="text-xs font-medium text-[#6F6363] mb-3">同じモデルの出品をまとめ、楽天・Yahoo!の最安値を買いラインにしています。色や限定モデルで価格が違うことがあります。</p>
+            <div className="space-y-3">
+              {BIG_CATEGORIES.map((c) => {
+                const items = bigItems.filter((x) => x.m.cat === c.key).sort((a, b) => a.today - b.today);
+                if (items.length === 0) return null;
+                return (
+                  <article key={c.key} className="bg-white border border-[#F4EFEB] rounded-2xl p-4">
+                    <h3 className="text-sm font-black mb-2">{c.label}</h3>
+                    <div className="divide-y divide-[#F4EFEB]">
+                      {items.map((x) => (
+                        <div key={x.m.id} className="py-2.5 space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="text-xs font-black leading-snug">{x.m.name}</p>
+                              <Link href={`/product/${x.bestId}`} className="text-[10px] font-bold text-[#3F5A3A] underline">
+                                楽天・Yahoo!の価格を見る
+                              </Link>
+                            </div>
+                            <a
+                              href={getAmazonUrl(x.m.amazonKw)}
+                              target="_blank"
+                              rel="noopener noreferrer sponsored"
+                              className="flex-shrink-0 text-[11px] font-black bg-[#232F3E] text-white px-3 py-2.5 rounded-xl"
+                            >
+                              Amazonで見る
+                            </a>
+                          </div>
+                          <div className="grid grid-cols-2 gap-2 bg-[#FBF9F7] rounded-xl px-3 py-2">
+                            <span>
+                              <span className="block text-[9px] font-black text-[#4D5866]">買いライン</span>
+                              <span className="text-sm font-black text-[#232F3E]">¥{x.today.toLocaleString()}</span>
+                            </span>
+                            <span className="text-right">
+                              <span className="block text-[9px] font-black text-[#2F4A2B]">大チャンス（90日の最安）</span>
+                              {x.chance
+                                ? <span className="text-sm font-black text-[#2F4A2B]">¥{x.chance.toLocaleString()}</span>
+                                : <span className="text-[11px] font-black text-[#2F4A2B]">今が最安</span>}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
         <section id="calc" className="mb-10 scroll-mt-20">
           <h2 className="text-lg font-black mb-1">表にない入数のときは</h2>
