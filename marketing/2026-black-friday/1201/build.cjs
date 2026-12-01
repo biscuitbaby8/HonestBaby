@@ -1,4 +1,4 @@
-// SNS宣伝画像 12/1 分（Amazonブラックフライデー 2026）— 紺地のクイズ＋ランキング形式・テーマは粉ミルク
+// SNS宣伝画像 12/1 分（Amazonブラックフライデー 2026）— チャット風の会話＋レシート風の一覧＋ポスター・テーマは粉ミルク
 // 使い方: node ../scrape.cjs data.json && node build.cjs
 // 守ること: Amazonの価格は載せない（楽天・Yahoo!から計算した買いラインのみ）。ロゴ・商品写真は使わない。クイズに架空の選択肢（金額）を作らない。
 const fs = require('fs');
@@ -54,138 +54,144 @@ const ekitai = staples('ekitai').map((r) => {
   return { ...r, pack: desc.replace(/^\d+ml/, '').replace('×', ''), desc, total, buy: yen(p.buy) };
 });
 
-// ---------- デザイン（紺地） ----------
+// ---------- デザイン（チャット風・レシート風・ポスター） ----------
 const CSS = `
-:root{--bg:#232F3E;--card:#2E3B4C;--line:#3B4A5D;--orange:#FF9F43;--green:#9CB396;--white:#FFFFFF;--sub:#B9C2CE;--beige:#FBF9F7}
+:root{--bg:#FBF9F7;--navy:#232F3E;--orange:#FF9F43;--green:#5E7259;--text:#5A4C4C;--sub:#8A7C7C;--tint:#E9EFE6;--line:#E6DED6}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{background:var(--bg)}
-body{font-family:'Zen Maru Gothic',sans-serif;color:var(--white);font-weight:700;-webkit-font-smoothing:antialiased}
-.page{position:relative;overflow:hidden;background:var(--bg);display:flex;flex-direction:column}
-.brand{display:flex;align-items:center;gap:14px;font-weight:900;font-size:34px}
-.logo{width:52px;height:52px;border-radius:16px;background:var(--beige);display:grid;place-items:center}
-.logo svg{width:34px;height:34px}
-.asof{font-size:26px;color:var(--sub)}
-.top{display:flex;justify-content:space-between;align-items:center}
+body{font-family:'Zen Maru Gothic',sans-serif;color:var(--text);font-weight:700;-webkit-font-smoothing:antialiased}
+.page{position:relative;overflow:hidden;display:flex;flex-direction:column}
 .em{color:var(--orange)}
-.pill{display:inline-block;border:3px solid var(--orange);color:var(--orange);font-weight:900;border-radius:999px;padding:6px 24px;font-size:30px}
-h1,h2{font-weight:900;line-height:1.25}
+.brand{display:flex;align-items:center;gap:12px;font-weight:900;font-size:30px;color:var(--navy)}
+.logo{width:46px;height:46px;border-radius:14px;background:var(--navy);display:grid;place-items:center}
+.logo svg{width:30px;height:30px}
+/* チャット */
+.chat{display:flex;flex-direction:column;gap:26px}
+.msg{display:flex;gap:18px;align-items:flex-end}
+.msg.me{flex-direction:row-reverse}
+.av{width:84px;height:84px;border-radius:50%;flex:none;display:grid;place-items:center}
+.av.mama{background:#fff;border:3px solid var(--line)}
+.av.hb{background:var(--navy)}
+.bub{max-width:760px;padding:26px 34px;border-radius:36px;font-size:44px;line-height:1.45;font-weight:900}
+.mama-b{background:#fff;color:var(--navy);border-bottom-left-radius:8px;box-shadow:0 2px 0 rgba(0,0,0,.04)}
+.hb-b{background:var(--navy);color:#fff;border-bottom-right-radius:8px}
+.time{font-size:22px;color:var(--sub);margin-bottom:6px}
+/* レシート */
+.receipt{background:#fff;position:relative;padding:34px 50px 30px;box-shadow:0 18px 40px rgba(35,47,62,.13);font-feature-settings:"tnum"}
+.receipt:before,.receipt:after{content:"";position:absolute;left:0;right:0;height:18px;background:linear-gradient(-45deg,transparent 12px,#fff 0) 0 0/24px 18px repeat-x,linear-gradient(45deg,transparent 12px,#fff 0) 0 0/24px 18px repeat-x}
+.receipt:before{top:-17px;transform:scaleY(-1)}
+.receipt:after{bottom:-17px}
+.dash{border-top:3px dashed #D9D0C7;margin:14px 0}
+.li{display:grid;grid-template-columns:52px 1fr auto;align-items:baseline;gap:0 10px;padding:4px 0}
+.li .n{font-size:30px;color:var(--sub)}
+.li .t{font-size:36px;font-weight:900;color:var(--navy);display:flex;align-items:baseline;gap:10px;white-space:nowrap;overflow:hidden}
+.li .t:after{content:"";flex:1;border-bottom:3px dotted #CFC5BB;transform:translateY(-8px)}
+.li .p{font-size:44px;font-weight:900;color:var(--navy)}
+.li .s{grid-column:2/4;font-size:25px;color:var(--sub);margin-top:-2px}
+.li .s b{color:var(--green)}
+.bar{height:50px;background:repeating-linear-gradient(90deg,var(--navy) 0 3px,transparent 3px 6px,var(--navy) 6px 11px,transparent 11px 14px,var(--navy) 14px 15px,transparent 15px 20px)}
 .foot{font-size:23px;color:var(--sub);line-height:1.5}
-.ring{position:absolute;border-radius:50%;border:40px solid rgba(255,159,67,.10);pointer-events:none}
-.rank{display:grid;grid-template-columns:72px 1fr 190px 230px;align-items:center;gap:16px;background:var(--card);border-radius:24px;padding:17px 24px}
-.no{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:34px;font-weight:900;background:var(--line);color:var(--sub)}
-.no.top3{background:var(--orange);color:var(--bg)}
-.mk{font-size:24px;color:var(--sub)}
-.pd{font-size:36px;font-weight:900;line-height:1.15}
-.u{text-align:right;line-height:1.05}.u small{display:block;font-size:22px;color:var(--sub)}.u b{font-size:38px;color:var(--orange)}
-.b{text-align:right;line-height:1.05}.b small{display:block;font-size:22px;color:var(--green)}.b b{font-size:46px}
 `;
 const LOGO = `<div class="logo"><svg viewBox="0 0 24 24" fill="none"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z" fill="#FF9F43"/></svg></div>`;
 const BRAND = `<div class="brand">${LOGO}HonestBaby</div>`;
+const MAMA = `<div class="av mama"><svg width="56" viewBox="0 0 56 56"><circle cx="28" cy="30" r="20" fill="#F6E3D3"/><path d="M8 28a20 20 0 0 1 40 0c-6-8-14-10-20-10S14 20 8 28Z" fill="#5A4C4C"/><circle cx="21" cy="31" r="2.5" fill="#5A4C4C"/><circle cx="35" cy="31" r="2.5" fill="#5A4C4C"/><path d="M23 39q5 4 10 0" stroke="#5A4C4C" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg></div>`;
+const HB = `<div class="av hb"><svg width="50" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z" fill="#FF9F43"/></svg></div>`;
 const NOTE = `買いライン＝楽天・Yahoo!の今日の最安単価×同じ数量（${ASOF}）。価格は変動します。送料別の出品は送料を含みません。※HonestBabyはAmazonの公式サイトではありません。`;
-// 哺乳びん風の缶アイコン（図形のみ・特定商品ではない）
-const CAN = (w) => `<svg width="${w}" viewBox="0 0 200 240" xmlns="http://www.w3.org/2000/svg">
-  <rect x="30" y="40" width="140" height="190" rx="22" fill="#FBF9F7"/>
-  <rect x="22" y="20" width="156" height="40" rx="14" fill="#FF9F43"/>
-  <rect x="58" y="110" width="84" height="60" rx="12" fill="#232F3E"/>
-  <text x="100" y="152" text-anchor="middle" font-family="Zen Maru Gothic" font-weight="900" font-size="34" fill="#FF9F43">¥?</text>
-</svg>`;
+const hohoemi = milk.find((r) => r.product === 'ほほえみ');
 
-function doc(w, h, body) {
+function doc(w, h, body, bg = 'var(--bg)') {
   return `<!doctype html><html lang="ja"><head><meta charset="utf-8">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=block" rel="stylesheet">
-<style>${CSS}.page{width:${w}px;height:${h}px}</style></head><body><div class="page">${body}</div></body></html>`;
+<style>${CSS}.page{width:${w}px;height:${h}px;background:${bg}}</style></head><body><div class="page">${body}</div></body></html>`;
 }
-const rankRows = (rows) => rows.map((r, i) => `
-  <div class="rank">
-    <div class="no ${i < 3 ? 'top3' : ''}">${i + 1}</div>
-    <div><div class="mk">${r.maker}</div><div class="pd">${r.product}</div></div>
-    <div class="u"><small>100gあたり</small><b>${r.unit.split('/')[0]}</b></div>
-    <div class="b"><small>買いライン（${r.pack}）</small><b>${r.buy}</b></div>
-  </div>`).join('');
+const mama = (t) => `<div class="msg">${MAMA}<div class="bub mama-b">${t}</div></div>`;
+const hb = (t, extra = '') => `<div class="msg me">${HB}<div class="bub hb-b" ${extra}>${t}</div></div>`;
+const answerBubble = hb(`楽天・Yahoo!の最安値で<br>計算すると…<div style="margin-top:14px;background:#fff;color:var(--navy);border-radius:22px;padding:18px 24px">
+  <div style="font-size:28px;color:var(--sub)">明治 ほほえみ ${hohoemi.size} ${hohoemi.pack}</div>
+  <div style="font-size:64px;line-height:1.1"><span class="em">${hohoemi.buy}</span><span style="font-size:36px"> 以下なら買い！</span></div></div>`);
+const receiptRows = (rows) => rows.map((r, i) => `
+  <div class="li"><span class="n">${String(i + 1).padStart(2, '0')}</span><span class="t">${r.product}</span><span class="p">${r.buy}</span>
+  <span class="s">${r.maker}・${r.pack} ／ 100gあたり <b>${r.unit.split('/')[0]}</b></span></div>`).join('');
+const receipt = (rows, w) => `
+  <div class="receipt" style="width:${w}px">
+    <div style="text-align:center"><div style="font-size:30px;color:var(--sub);letter-spacing:.2em">HonestBaby</div>
+      <div style="font-size:46px;font-weight:900;color:var(--navy);margin-top:4px">粉ミルク 買いライン</div>
+      <div style="font-size:26px;color:var(--sub);margin-top:4px">${ASOF}｜100gあたり安い順</div></div>
+    <div class="dash"></div>
+    ${receiptRows(rows)}
+    <div class="dash"></div>
+    <div style="display:flex;justify-content:space-between;font-size:32px;font-weight:900;color:var(--navy)"><span>Amazonで</span><span>この金額<span class="em">以下</span>なら買い</span></div>
+    <div class="bar" style="margin-top:22px"></div>
+  </div>`;
 
 // ---------- Instagram（Threads は 01・02 を流用） 1080×1350 ----------
-const P = 'padding:60px 64px 52px';
 const IG = { w: 1080, h: 1350 };
 const ig = {
-  'ig-01-quiz': doc(IG.w, IG.h, `
-  <div class="ring" style="width:760px;height:760px;right:-260px;top:-200px"></div>
-  <div style="position:relative;${P};height:100%;display:flex;flex-direction:column">
-    <div class="top">${BRAND}<div class="asof">${ASOF}</div></div>
-    <div style="margin-top:70px"><span class="pill">Amazonブラックフライデー 〜12/7</span></div>
-    <div style="font-size:150px;font-weight:900;color:var(--orange);line-height:1;margin-top:50px">Q.</div>
-    <h1 style="font-size:92px;margin-top:20px">粉ミルク、<br>Amazonで<br><span class="em">いくら以下</span>なら<br>買い？</h1>
-    <div style="margin-top:auto;display:flex;align-items:flex-end;justify-content:space-between">
-      <div style="font-size:32px;line-height:1.6;color:var(--sub)">人気7銘柄を<br>100gあたりで比べました</div>
-      <div style="text-align:center">${CAN(210)}</div>
+  'ig-01-chat': doc(IG.w, IG.h, `
+  <div style="padding:56px 56px 48px;height:100%;display:flex;flex-direction:column">
+    <div style="display:flex;justify-content:space-between;align-items:center">${BRAND}<div style="font-size:26px;color:var(--green)">Amazonブラックフライデー 〜12/7</div></div>
+    <div style="text-align:center;margin-top:34px" class="time">${ASOF}</div>
+    <div class="chat" style="margin-top:10px">
+      ${mama('Amazonで粉ミルクが<br>セールになってる！')}
+      ${mama('これって本当に安いの？')}
+      ${answerBubble}
+      ${mama('ほかのミルクは？')}
+      ${hb('7銘柄まとめたよ →')}
     </div>
-    <div style="margin-top:28px;background:var(--orange);color:var(--bg);border-radius:999px;padding:18px 0;text-align:center;font-size:36px;font-weight:900">答えは次のページ →</div>
-  </div>`),
-
-  'ig-02-answer': doc(IG.w, IG.h, `
-  <div style="${P};height:100%;display:flex;flex-direction:column">
-    <div class="top">${BRAND}<div class="asof">${ASOF}</div></div>
-    <div style="font-size:30px;color:var(--orange);margin-top:30px;font-weight:900">A. 粉ミルク 100gあたり安い順</div>
-    <h2 style="font-size:54px;margin-top:8px">Amazonで<span class="em">この金額以下</span>なら買い</h2>
-    <div style="display:flex;flex-direction:column;gap:12px;margin-top:26px">${rankRows(milk)}</div>
     <p class="foot" style="margin-top:auto">${NOTE}</p>
+  </div>`, 'var(--tint)'),
+
+  'ig-02-receipt': doc(IG.w, IG.h, `
+  <div style="padding:44px 0 36px;height:100%;display:flex;flex-direction:column;align-items:center">
+    <div style="transform:rotate(-1.2deg);margin-top:10px">${receipt(milk, 900)}</div>
+    <p class="foot" style="margin-top:auto;padding:30px 64px 0">${NOTE}</p>
   </div>`),
 
-  'ig-03-new': doc(IG.w, IG.h, `
-  <div class="ring" style="width:700px;height:700px;left:-300px;bottom:-260px"></div>
-  <div style="position:relative;${P};height:100%;display:flex;flex-direction:column">
-    <div class="top">${BRAND}<div class="asof">${ASOF}</div></div>
-    <div style="margin-top:40px"><span class="pill">NEW 早見表に追加</span></div>
-    <h2 style="font-size:66px;margin-top:20px">液体ミルクも<br><span class="em">買いライン</span>が出ます</h2>
-    <div style="display:flex;flex-direction:column;gap:14px;margin-top:34px">
-      ${ekitai.map((r) => `
-      <div style="display:flex;justify-content:space-between;align-items:center;background:var(--card);border-radius:24px;padding:20px 28px">
-        <div><div class="mk">${r.maker}</div><div class="pd" style="font-size:34px">${r.product} ${r.size}</div><div style="font-size:26px;color:var(--sub)">${r.desc}（計${r.total}）</div></div>
-        <div class="b"><small>買いライン</small><b>${r.buy}</b></div>
-      </div>`).join('')}
+  'ig-03-poster': doc(IG.w, IG.h, `
+  <div style="padding:64px;height:100%;display:flex;flex-direction:column;color:#fff">
+    <div style="display:flex;justify-content:space-between;align-items:center"><div class="brand" style="color:#fff">${LOGO}HonestBaby</div><div style="font-size:26px;opacity:.85">${ASOF}</div></div>
+    <h1 style="font-size:104px;line-height:1.2;font-weight:900;margin-top:70px">カートに<br>入れる前に、<br><span style="color:var(--orange)">1回だけ</span>見て。</h1>
+    <div style="margin-top:50px;background:rgba(255,255,255,.12);border-radius:28px;padding:26px 32px">
+      <div style="font-size:30px;color:var(--orange);font-weight:900">NEW 液体ミルクも追加</div>
+      ${ekitai.map((r) => `<div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;font-size:32px"><span>${r.product} ${r.desc}</span><b style="font-size:42px">${r.buy}</b></div>`).join('')}
     </div>
-    <div style="margin-top:auto;text-align:center">
-      <p style="font-size:34px">おむつ・保湿ローション・鼻水吸引器も<br>全${ITEM_LABEL}は<span class="em">「買いライン早見表」</span>で</p>
-      <div style="display:inline-block;margin-top:26px;background:var(--orange);color:var(--bg);border-radius:999px;padding:26px 56px;font-size:42px;font-weight:900">プロフィールのリンクから ↗</div>
-      <p class="foot" style="margin-top:16px">${ASOF}の楽天・Yahoo!最安単価から計算。価格は変動します。</p>
+    <div style="margin-top:auto">
+      <p style="font-size:32px;line-height:1.5">おむつ・ベビーカーも全${ITEM_LABEL}の買いライン</p>
+      <div style="display:inline-block;margin-top:20px;background:#fff;color:var(--green);border-radius:999px;padding:24px 52px;font-size:42px;font-weight:900">プロフィールのリンクから ↗</div>
     </div>
-  </div>`),
+  </div>`, 'var(--green)'),
 };
 
-// ---------- ストーリーズ 1080×1920（答えは伏せてリンクへ） ----------
+// ---------- ストーリーズ 1080×1920（会話形式・答えはリンク先） ----------
 const st = {
-  'st-01-quiz': doc(1080, 1920, `
-  <div class="ring" style="width:900px;height:900px;right:-380px;top:120px"></div>
-  <div style="position:relative;padding:230px 64px 0;height:100%;display:flex;flex-direction:column">
-    <div class="top">${BRAND}<div class="asof">${ASOF}</div></div>
-    <div style="font-size:130px;font-weight:900;color:var(--orange);line-height:1;margin-top:50px">Q.</div>
-    <h1 style="font-size:84px;margin-top:14px">粉ミルク、Amazonで<br><span class="em">いくら以下</span>なら買い？</h1>
-    <div style="display:flex;flex-direction:column;gap:14px;margin-top:44px">
-      ${milk.slice(0, 3).map((r) => `
-      <div style="display:flex;justify-content:space-between;align-items:center;background:var(--card);border-radius:24px;padding:20px 28px">
-        <div><div class="mk">${r.maker}</div><div class="pd">${r.product}（${r.pack}）</div></div>
-        <div style="font-size:52px;font-weight:900;color:var(--orange);letter-spacing:.1em">¥？？？</div>
-      </div>`).join('')}
+  'st-01-chat': doc(1080, 1920, `
+  <div style="padding:230px 56px 0;height:100%;display:flex;flex-direction:column">
+    <div style="display:flex;justify-content:space-between;align-items:center">${BRAND}<div style="font-size:26px;color:var(--green)">${ASOF}</div></div>
+    <div class="chat" style="margin-top:50px">
+      ${mama('Amazonで粉ミルクが<br>セールになってる！')}
+      ${mama('これって本当に安いの？')}
+      ${answerBubble}
+      ${mama('ほかの銘柄も知りたい！')}
+      ${hb('全部ここにあるよ ↓')}
     </div>
-    <div style="margin-top:40px;text-align:center;font-size:38px;font-weight:900">答えはここから ↓</div>
-  </div>`),
+  </div>`, 'var(--tint)'),
 };
 
 // ---------- X 1600×900 ----------
 const x = {
-  'x-01-ranking': doc(1600, 900, `
-  <div style="padding:48px 56px;height:100%;display:grid;grid-template-columns:470px 1fr;gap:44px">
+  'x-01-chat-receipt': doc(1600, 900, `
+  <div style="padding:40px 48px;height:100%;display:grid;grid-template-columns:1fr 760px;gap:40px;align-items:center">
     <div style="display:flex;flex-direction:column">
       ${BRAND}
-      <div style="font-size:110px;font-weight:900;color:var(--orange);line-height:1;margin-top:46px">Q.</div>
-      <h1 style="font-size:58px;margin-top:12px">粉ミルク、<br>Amazonで<br><span class="em">いくら以下</span>なら<br>買い？</h1>
-      <p style="font-size:26px;color:var(--sub);margin-top:auto;line-height:1.5">${ASOF}・楽天・Yahoo!の最安単価×同じ数量で計算。価格は変動します。※Amazonの公式サイトではありません。</p>
+      <div class="chat" style="margin-top:36px;gap:18px">
+        ${mama('Amazonで粉ミルクが<br>セールになってる！<br>本当に安いの？').replace('class="bub', 'style="font-size:34px" class="bub')}
+        ${hb('100gあたりで比べた<br>買いラインはこちら →').replace('class="bub', 'style="font-size:34px" class="bub')}
+      </div>
+      <p class="foot" style="margin-top:48px;font-size:22px">買いライン＝楽天・Yahoo!の最安単価×同じ数量（${ASOF}）。<br>価格は変動します。※Amazonの公式サイトではありません。</p>
     </div>
-    <div style="display:flex;flex-direction:column;gap:10px;justify-content:center">
-      <div style="font-size:30px;color:var(--orange);font-weight:900">A. 100gあたり安い順</div>
-      ${rankRows(milk).replace(/class="rank"/g, 'class="rank" style="padding:8px 24px"')}
-    </div>
-  </div>`),
+    <div style="transform:rotate(-1deg) scale(.8);transform-origin:center">${receipt(milk.slice(0, 5), 760)}</div>
+  </div>`, 'var(--tint)'),
 };
 
 // ---------- 書き出し・撮影 ----------
