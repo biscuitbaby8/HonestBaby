@@ -34,7 +34,7 @@ Vercel は team `team_ifcAiqHjmcBJXqUZr48047Wq` / project `prj_8IWCsOvCLDQXh4o5S
    - Vercel のランタイムエラー（直近7日）が増えていないか。
 6. **利用状況**
    - `product_events` の直近7日の件数（event_type・shop別）と前週比。
-   - Vercel Web Analytics が取れればページビューと流入元の上位も（取れなければそう書く）。
+   - Vercel Web Analytics は**有効になっている**（ダッシュボードの Analytics タブで見られる）。ただし Hobby プランでは MCP / API の集計（`count_pageviews` 等）が「Web Analytics not found」(404) になり取れない。点検では「取得不可・ダッシュボードのスクリーンショットをもらえれば読む」と書く。
 
 ## 問題があったとき
 

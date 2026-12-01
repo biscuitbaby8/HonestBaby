@@ -70,4 +70,4 @@ Amazon の価格は**載せない**。アソシエイト・プログラム・ポ
   - 商品ページのショップ行のセールバッジ、`/sale` の開催中枠、早見表ヒーローの「終了まであと◯日」。
 - 早見表の絞り込み（カテゴリ・おむつのタイプ/サイズ・キーワード）は `src/components/BuylineFilter.jsx`。一覧はサーバーで描画し（SEO）、`data-bl-section` / `data-bl-item`（`data-q`・`data-type`・`data-size`）/ `data-bl-group` を見て表示を切り替える。新しいセクションを足すときはこの属性を付ける。
 - 「まずはここから｜人気の定番」は `app/sale/amazon/page.jsx` の `PICK_STAPLES` / `PICK_MODELS` で選ぶ。
-- クリック計測：早見表のリンクには `data-cta-position`（`buyline-pick` / `buyline-row` / `buyline-big` / `buyline-shop` / `buyline-hero`）、ホームバナーは `home-sale-banner`、告知バーは `promo-bar`。Vercel Analytics の `affiliate_click` イベントで位置別に見られる。
+- クリック計測：早見表のリンクには `data-cta-position`（`buyline-pick` / `buyline-row` / `buyline-big` / `buyline-shop` / `buyline-hero`）、ホームバナーは `home-sale-banner`、告知バーは `promo-bar`。`affiliate_click` イベントは Vercel Analytics と GA4 の両方に送っている。Vercel のカスタムイベントは Pro プラン以上でないと画面に出ないため、Hobby の間は **GA4 のイベント（`affiliate_click`、パラメータ cta）** で位置別に見る。
