@@ -82,8 +82,8 @@ export const BIG_MODELS = [
   { id: 'cuboai-3', cat: 'monitor', brand: 'キューボアイ', name: 'CuboAi スマートベビーモニター 第3世代', must: [['cuboai', 'キューボ'], ['第3世代', '3rd']], not: ['スタンド', 'ブラケット', 'ケーブル'], amazonKw: 'CuboAi 第3世代 ベビーモニター' },
   { id: 'senseu-pro', cat: 'monitor', brand: 'センスユー', name: 'Sense-U Pro ベビーモニター', must: [['sense-u', 'センスユー'], ['pro']], not: ['長距離'], amazonKw: 'Sense-U Pro ベビーモニター' },
   { id: 'senseu-3', cat: 'monitor', brand: 'センスユー', name: 'Sense-U ベビーモニター3', must: [['sense-u', 'センスユー'], ['モニター3', 'monitor 3', 'モニター 3']], not: ['pro'], amazonKw: 'Sense-U ベビーモニター3' },
-  { id: 'tapo-c200', cat: 'monitor', brand: 'TP-Link', name: 'TP-Link Tapo C200', must: [['tapo'], ['c200']], not: [], amazonKw: 'TP-Link Tapo C200' },
-  { id: 'tapo-c210', cat: 'monitor', brand: 'TP-Link', name: 'TP-Link Tapo C210', must: [['tapo'], ['c210']], not: [], amazonKw: 'TP-Link Tapo C210' },
+  { id: 'tapo-c200', cat: 'monitor', brand: 'TP-Link', name: 'TP-Link Tapo C200', must: [['tapo'], ['c200']], not: ['マウント', 'ブラケット', '台座', 'クランプ', 'カメラ用', 'ホルダー'], amazonKw: 'TP-Link Tapo C200' },
+  { id: 'tapo-c210', cat: 'monitor', brand: 'TP-Link', name: 'TP-Link Tapo C210', must: [['tapo'], ['c210']], not: ['マウント', 'ブラケット', '台座', 'クランプ', 'カメラ用', 'ホルダー'], amazonKw: 'TP-Link Tapo C210' },
   // ---- 哺乳瓶（ピジョン 母乳実感。素材と容量で別モデル） ----
   { id: 'pigeon-bonyu-pp-160', cat: 'bottle', brand: 'ピジョン', name: 'ピジョン 母乳実感 哺乳びん プラスチック 160ml', must: [['母乳実感'], ['哺乳びん', '哺乳瓶'], ['プラスチック'], ['160']], not: ['乳首', 'ブラシ', 'my母乳', 'sheer', 'ガラス', '240'], amazonKw: 'ピジョン 母乳実感 哺乳びん プラスチック 160ml' },
   { id: 'pigeon-bonyu-pp-240', cat: 'bottle', brand: 'ピジョン', name: 'ピジョン 母乳実感 哺乳びん プラスチック 240ml', must: [['母乳実感'], ['哺乳びん', '哺乳瓶'], ['プラスチック'], ['240']], not: ['乳首', 'ブラシ', 'my母乳', 'sheer', 'ガラス', '160'], amazonKw: 'ピジョン 母乳実感 哺乳びん プラスチック 240ml' },
