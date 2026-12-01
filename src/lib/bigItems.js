@@ -39,7 +39,7 @@ const BRAND_KW = {
 };
 
 // 付属品・別売品・中古などを含む商品は、本体の買いラインを狂わせるので除外する
-const COMMON_NOT = ['レンタル', '中古', '並行輸入', 'アウトレット', '訳あり', 'ふるさと納税', 'カバー', 'ケープ', 'フットマフ', 'ライナー', 'パーツ', '交換用', '収納袋', 'よだれ', 'インナー', 'ストラップ', 'ポーチ', 'オプション', 'アダプター', '互換'];
+const COMMON_NOT = ['レンタル', '中古', '並行輸入', 'アウトレット', '訳あり', 'ふるさと納税', 'カバー', 'ケープ', 'フットマフ', 'ライナー', 'パーツ', '交換用', '収納袋', 'よだれ', 'インナー', 'ストラップ', 'ポーチ', 'オプション', 'アダプター', '互換', 'パッケージ不良', '箱不良', '箱潰れ', '展示品', '傷あり'];
 
 export const BIG_MODELS = [
   // ---- ベビーカー ----
@@ -64,7 +64,7 @@ export const BIG_MODELS = [
   { id: 'nuna-cudl-clik', cat: 'carrier', brand: 'ヌナ', name: 'ヌナ カドル クリック', must: [['カドル', 'cudl']], not: [], amazonKw: 'nuna カドル クリック' },
   { id: 'betta-carry-me', cat: 'carrier', brand: 'ドクターベッタ', name: 'ベッタ キャリーミー', must: [['キャリーミー', 'carry me']], not: [], amazonKw: 'ベッタ キャリーミー スリング' },
   // ---- チャイルドシート ----
-  { id: 'cybex-sirona-gi', cat: 'carseat', brand: 'サイベックス', name: 'サイベックス シローナ Gi i-Size', must: [['シローナ', 'sirona'], ['gi']], not: ['ベースt', 'シローナ t', 'sirona t'], amazonKw: 'サイベックス シローナ Gi i-Size' },
+  { id: 'cybex-sirona-gi', cat: 'carseat', brand: 'サイベックス', name: 'サイベックス シローナ Gi i-Size', must: [['シローナ', 'sirona'], ['gi']], not: ['ベースt', 'シローナ t', 'sirona t', 'セパレート', 'ベース別売'], amazonKw: 'サイベックス シローナ Gi i-Size' },
   { id: 'cybex-cloud-g', cat: 'carseat', brand: 'サイベックス', name: 'サイベックス クラウド G', must: [['クラウド g', 'クラウドg', 'cloud g']], not: [], amazonKw: 'サイベックス クラウドG' },
   { id: 'joie-i-arc360', cat: 'carseat', brand: 'ジョイー', name: 'ジョイー アイアーク360°', must: [['アイアーク', 'i-arc']], not: [], amazonKw: 'Joie アイアーク360' },
   { id: 'aprica-kururira-x-plus', cat: 'carseat', brand: 'アップリカ', name: 'アップリカ クルリラ エックス プラス', must: [['クルリラ'], ['エックス', ' x'], ['プラス', 'plus']], not: [], amazonKw: 'アップリカ クルリラ エックス プラス' },
@@ -87,7 +87,7 @@ export const BIG_MODELS = [
   // ---- 哺乳瓶（ピジョン 母乳実感。素材と容量で別モデル） ----
   { id: 'pigeon-bonyu-pp-160', cat: 'bottle', brand: 'ピジョン', name: 'ピジョン 母乳実感 哺乳びん プラスチック 160ml', must: [['母乳実感'], ['哺乳びん', '哺乳瓶'], ['プラスチック'], ['160']], not: ['乳首', 'ブラシ', 'my母乳', 'sheer', 'ガラス', '240'], amazonKw: 'ピジョン 母乳実感 哺乳びん プラスチック 160ml' },
   { id: 'pigeon-bonyu-pp-240', cat: 'bottle', brand: 'ピジョン', name: 'ピジョン 母乳実感 哺乳びん プラスチック 240ml', must: [['母乳実感'], ['哺乳びん', '哺乳瓶'], ['プラスチック'], ['240']], not: ['乳首', 'ブラシ', 'my母乳', 'sheer', 'ガラス', '160'], amazonKw: 'ピジョン 母乳実感 哺乳びん プラスチック 240ml' },
-  { id: 'pigeon-bonyu-glass', cat: 'bottle', brand: 'ピジョン', name: 'ピジョン 母乳実感 哺乳びん ガラス', must: [['母乳実感'], ['哺乳びん', '哺乳瓶'], ['ガラス']], not: ['乳首', 'ブラシ', 'プラスチック'], amazonKw: 'ピジョン 母乳実感 哺乳びん ガラス' },
+  { id: 'pigeon-bonyu-glass', cat: 'bottle', brand: 'ピジョン', name: 'ピジョン 母乳実感 哺乳びん ガラス 160ml', must: [['母乳実感'], ['哺乳びん', '哺乳瓶'], ['ガラス'], ['160']], not: ['乳首', 'ブラシ', 'プラスチック'], amazonKw: 'ピジョン 母乳実感 哺乳びん ガラス 160ml' },
   // ---- ハイチェア（本体のみ。ベビーセット・クッション等のセット品と付属品は除く） ----
   { id: 'stokke-tripp-trapp', cat: 'highchair', brand: 'ストッケ', name: 'ストッケ トリップトラップ（チェア本体）', must: [['トリップトラップ', 'tripp trapp', 'tripptrapp']], not: ['セット', 'ベビーセット', 'クッション', 'ハーネス', 'トレイ', 'トレー', 'ニューボーン', '4in1', '5in', 'テーブル'], amazonKw: 'ストッケ トリップトラップ' },
   { id: 'yamatoya-sukusuku-slim-j', cat: 'highchair', brand: '大和屋', name: '大和屋 すくすくチェア スリムJ', must: [['すくすく'], ['スリムj', 'スリム-j', 'スリム j']], not: ['セーフティ', 'yc-05', 'ベルト付', 'クッション', 'カバー付', 'マット'], amazonKw: '大和屋 すくすくチェア スリムJ' },
