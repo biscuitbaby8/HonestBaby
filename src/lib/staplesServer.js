@@ -82,7 +82,10 @@ export function canSummary(staple, offers) {
     .map((o) => ({ ...o, cans: o.qty / canQty }))
     .filter((o) => Number.isInteger(o.cans) && o.cans >= 1)
     .map((o) => ({ ...o, perCan: Math.round(o.price / o.cans) }));
-  const singles = withCans.filter((o) => o.cans === 1).sort((a, b) => a.price - b.price);
+  // 同じ値段なら送料無料 → 条件付き → 送料別 の順に並べる
+  const SHIP_RANK = { free: 0, cond: 1, paid: 2 };
+  const singles = withCans.filter((o) => o.cans === 1)
+    .sort((a, b) => a.price - b.price || (SHIP_RANK[a.shipping] ?? 3) - (SHIP_RANK[b.shipping] ?? 3));
   // bestOffer と同じく、1件しかない場合は相場外れの可能性があるので「最安」として出さない
   const single = singles.length >= 2 ? singles[0] : null;
   // 缶数ごとに、1缶あたりがいちばん安い出品
