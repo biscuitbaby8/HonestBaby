@@ -28,3 +28,14 @@ export const fmtDateJa = (iso) => {
   const d = new Date(new Date(iso).getTime() + 9 * 60 * 60 * 1000);
   return `${d.getUTCMonth() + 1}月${d.getUTCDate()}日`;
 };
+
+// 年つきの日付（「2026年12月2日」）。ISO の日時でも YYYY-MM-DD でも受ける。
+export const fmtDateJaFull = (iso) => {
+  if (!iso) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+    const [y, m, d] = iso.split('-').map(Number);
+    return `${y}年${m}月${d}日`;
+  }
+  const d = new Date(new Date(iso).getTime() + 9 * 60 * 60 * 1000);
+  return `${d.getUTCFullYear()}年${d.getUTCMonth() + 1}月${d.getUTCDate()}日`;
+};

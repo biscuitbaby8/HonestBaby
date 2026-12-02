@@ -66,3 +66,37 @@ export function bestOffer(offers) {
 
 export const groupByStaple = (offers) =>
   offers.reduce((acc, o) => { (acc[o.staple_id] ||= []).push(o); return acc; }, {});
+
+// 粉ミルクの「1缶あたり」の見方。検索では「800g 最安値」のように1缶の値段が探されるので、
+// 単価（100gあたり）とは別に、1缶だけ買うときの最安と、缶数ごとの1缶あたりの値段を出す。
+// 1缶の内容量は定番名（「… 800g缶」）から読む。読めない定番では null を返す。
+export const canQtyOf = (staple) => {
+  const m = staple?.group === 'milk' && staple.name.match(/(\d{3,4})g缶/);
+  return m ? Number(m[1]) : null;
+};
+
+export function canSummary(staple, offers) {
+  const canQty = canQtyOf(staple);
+  if (!canQty || !offers?.length) return null;
+  const withCans = offers
+    .map((o) => ({ ...o, cans: o.qty / canQty }))
+    .filter((o) => Number.isInteger(o.cans) && o.cans >= 1)
+    .map((o) => ({ ...o, perCan: Math.round(o.price / o.cans) }));
+  const singles = withCans.filter((o) => o.cans === 1).sort((a, b) => a.price - b.price);
+  // bestOffer と同じく、1件しかない場合は相場外れの可能性があるので「最安」として出さない
+  const single = singles.length >= 2 ? singles[0] : null;
+  // 缶数ごとに、1缶あたりがいちばん安い出品
+  const byCans = Object.values(
+    withCans.reduce((acc, o) => {
+      if (!acc[o.cans] || o.perCan < acc[o.cans].perCan) acc[o.cans] = o;
+      return acc;
+    }, {})
+  ).sort((a, b) => a.cans - b.cans);
+  // 送料無料で買えるいちばん少ない缶数のセット（その缶数の中で1缶あたり最安）
+  const freeSets = withCans.filter((o) => o.cans >= 2 && o.shipping === 'free');
+  const minFreeCans = freeSets.length ? Math.min(...freeSets.map((o) => o.cans)) : null;
+  const freeSet = freeSets
+    .filter((o) => o.cans === minFreeCans)
+    .sort((a, b) => a.perCan - b.perCan)[0] || null;
+  return { canQty, single, singles, byCans, freeSet };
+}
