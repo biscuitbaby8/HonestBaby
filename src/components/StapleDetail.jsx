@@ -89,7 +89,7 @@ export default async function StapleDetail({ staple }) {
   const faq = [
     ...(single ? [{
       q: `表示の値段に送料は入っていますか？`,
-      a: `入っていません。各出品に「送料無料」「条件付き送料無料」「送料別」の印を付けています。いまの1缶の最安（${fmtYen(single.price)}）は${SHIPPING_LABEL[single.shipping]}${single.shipping === 'paid' ? 'なので、送料を足すと複数缶のセットのほうが安くなることがあります' : 'です'}。`,
+      a: `送料は値段に足していません。代わりに、各出品に「送料無料」「条件付き送料無料」「送料別」の印を付けています。いまの1缶の最安（${fmtYen(single.price)}）は${SHIPPING_LABEL[single.shipping]}${single.shipping === 'paid' ? 'なので、送料を足すと複数缶のセットのほうが安くなることがあります' : 'です'}。`,
     }] : []),
     ...(content?.faq || []),
     ...(cans ? [{
