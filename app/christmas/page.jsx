@@ -1,5 +1,6 @@
 import ChristmasGiftPage, { SITE_URL } from '@/src/components/ChristmasGiftPage';
 import { fetchGiftData } from '@/src/lib/giftServer';
+import { fetchActiveSale } from '@/src/lib/salesServer';
 
 // クリスマスプレゼント特設ページ（入口）。仕組みは docs/christmas.md。
 export const revalidate = 3600;
@@ -17,6 +18,6 @@ export const metadata = {
 };
 
 export default async function Page() {
-  const data = await fetchGiftData();
-  return <ChristmasGiftPage age={null} data={data} pageUrl={PAGE_URL} />;
+  const [data, sale] = await Promise.all([fetchGiftData(), fetchActiveSale()]);
+  return <ChristmasGiftPage age={null} data={data} pageUrl={PAGE_URL} sale={sale} />;
 }

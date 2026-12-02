@@ -15,6 +15,12 @@
 | ページ | `app/christmas/page.jsx`、`app/christmas/[age]/page.jsx`（`0-6m` `6-12m` `1sai` `2sai` `3sai` `4-5sai` `6-8sai`） |
 | ホームの案内 | `src/components/ChristmasBanner.jsx`（11/20〜12/25 JST に自動表示）、画面下の告知バー `SalePromoBar.jsx`（セールが無いときだけクリスマスを案内） |
 
+## Amazon のセール（ブラックフライデー等）との連動
+
+- Amazon のセール中（`sales` に shop=amazon が開催中）は、クリスマスページ上部にセールの帯（`/sale/amazon#xmas` へ）を出し、各商品の「いまの最安」を「Amazonの買いライン（これ以下なら買い）」として見せる。
+- 買いライン早見表（`/sale/amazon`）には「クリスマスプレゼント」コーナー（`data-bl-section="xmas"`、絞り込みチップあり）を置き、人気の定番を買いライン付きで並べて `/christmas` へ案内する。出す品は `app/sale/amazon/page.jsx` の `XMAS_PICKS`（年齢がばらけるように選ぶ）。
+- セールが終われば帯は自動で消える。早見表のコーナーは価格がある限り残る。
+
 ## 守ること
 
 - Amazon の価格は載せない（検索リンクのみ）。`docs/staples.md` の「Amazon の扱い」と同じ。

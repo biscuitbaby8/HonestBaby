@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import ChristmasGiftPage, { SITE_URL } from '@/src/components/ChristmasGiftPage';
 import { fetchGiftData } from '@/src/lib/giftServer';
+import { fetchActiveSale } from '@/src/lib/salesServer';
 import { GIFT_AGES, GIFT_ITEMS, giftAgeBySlug } from '@/src/lib/giftItems';
 
 // 年齢別のクリスマスプレゼント（/christmas/1sai など）。仕組みは docs/christmas.md。
@@ -31,6 +32,6 @@ export default async function Page({ params }) {
   const { age: slug } = await params;
   const age = giftAgeBySlug(slug);
   if (!age) notFound();
-  const data = await fetchGiftData();
-  return <ChristmasGiftPage age={age} data={data} pageUrl={`${SITE_URL}/christmas/${age.slug}`} />;
+  const [data, sale] = await Promise.all([fetchGiftData(), fetchActiveSale()]);
+  return <ChristmasGiftPage age={age} data={data} pageUrl={`${SITE_URL}/christmas/${age.slug}`} sale={sale} />;
 }

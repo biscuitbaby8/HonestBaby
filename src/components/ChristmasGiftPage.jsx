@@ -37,7 +37,7 @@ const TREND = {
   down: { label: 'いつもより安い', cls: 'bg-[#E8F1F8] text-[#245A86]' },
 };
 
-function GiftCard({ x, position }) {
+function GiftCard({ x, position, saleOn }) {
   const { g, best, image, trend } = x;
   const themes = g.themes.map(giftTheme).filter(Boolean);
   const q = [g.name, g.brand, ...themes.map((t) => t.label)].join(' ').normalize('NFKC').toLowerCase().replace(/\s+/g, '');
@@ -75,11 +75,12 @@ function GiftCard({ x, position }) {
       </div>
       <div className="grid grid-cols-2 gap-2">
         <div className="bg-[#FBF9F7] rounded-xl px-3 py-2">
-          <p className="text-[10px] font-black text-[#6F6363]">いまの最安</p>
+          <p className="text-[10px] font-black text-[#6F6363]">{saleOn ? 'いまの最安＝Amazonの買いライン' : 'いまの最安'}</p>
           {best ? (
             <>
               <p className="text-lg font-black text-[#3F3434] leading-tight">{fmtYen(best.price)}</p>
               <p className="text-[10px] font-bold text-[#6F6363] truncate">{MALL_LABEL[best.mall]}{best.shipping === 'free' ? '・送料無料' : ''}</p>
+              {saleOn && <p className="text-[10px] font-black text-[#8A4B00]">Amazonでこれ以下なら買い</p>}
             </>
           ) : (
             <p className="text-xs font-black text-[#6F6363] mt-1">価格を集計中</p>
@@ -109,7 +110,10 @@ function GiftCard({ x, position }) {
   );
 }
 
-export default function ChristmasGiftPage({ age, data, pageUrl }) {
+export default function ChristmasGiftPage({ age, data, pageUrl, sale = null }) {
+  // Amazon のセール（ブラックフライデー等）中は、各商品の最安を「Amazonの買いライン」として見せる
+  const saleOn = sale?.shop === 'amazon';
+  const saleDays = saleOn ? Math.max(0, Math.ceil((Date.parse(sale.end) - Date.now()) / 86400000)) : null;
   const list = age ? data.items.filter((x) => x.g.ages.includes(age.key)) : data.items;
   const daysLeft = christmasDaysLeft();
   const themes = GIFT_THEMES.map((t) => ({ ...t, count: list.filter((x) => x.g.themes.includes(t.key)).length })).filter((t) => t.count > 0);
@@ -167,6 +171,17 @@ export default function ChristmasGiftPage({ age, data, pageUrl }) {
             </>
           ) : <span>クリスマスプレゼント</span>}
         </nav>
+
+        {saleOn && (
+          <a href="/sale/amazon#xmas" data-cta-position="xmas-sale-band" className="block bg-[#232F3E] text-white rounded-2xl px-4 py-3 mb-3">
+            <span className="flex flex-wrap items-center gap-2">
+              <span className="text-[10px] font-black bg-[#FF9F43] text-[#232F3E] px-2 py-0.5 rounded-full">{sale.shortName || sale.name} 開催中</span>
+              {saleDays != null && <span className="text-[11px] font-black text-[#FFD7A8]">{saleDays <= 1 ? 'まもなく終了' : `あと${saleDays}日`}</span>}
+            </span>
+            <span className="block mt-1 text-[13px] font-black leading-snug">プレゼントもセールで。下の「いまの最安」より安ければ、Amazonで買い時です</span>
+            <span className="block mt-1 text-[11px] font-bold text-[#FFD7A8]">おむつ・ミルクの買いライン早見表も見る →</span>
+          </a>
+        )}
 
         <section className="bg-[#2F4A2B] text-white rounded-3xl px-5 py-5 mb-4">
           <div className="flex flex-wrap gap-2 mb-2">
@@ -242,7 +257,7 @@ export default function ChristmasGiftPage({ age, data, pageUrl }) {
         <section id="gift-list" className="mt-3 mb-10" aria-label="プレゼント一覧">
           <h2 className="text-base font-black text-[#3F3434] mb-2">{age ? `${age.label}のプレゼント` : 'すべてのプレゼント'}｜{list.length}件</h2>
           <div className="space-y-3">
-            {list.map((x) => <GiftCard key={x.g.id} x={x} position="xmas-row" />)}
+            {list.map((x) => <GiftCard key={x.g.id} x={x} position="xmas-row" saleOn={saleOn} />)}
           </div>
         </section>
 

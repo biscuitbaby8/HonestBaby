@@ -12,6 +12,11 @@ import SiteHeader from '@/src/components/SiteHeader';
 import SpaBottomNav from '@/src/components/SpaBottomNav';
 import BuylineCalc from '@/src/components/BuylineCalc';
 import BuylineFilter from '@/src/components/BuylineFilter';
+import { GIFT_ITEMS, giftStapleId } from '@/src/lib/giftItems';
+import { ageRangeLabel } from '@/src/components/ChristmasGiftPage';
+
+// クリスマスプレゼントのコーナーに出す人気の定番（年齢がばらけるように選ぶ。全品は /christmas）
+const XMAS_PICKS = ['pooh-6way-merry', 'people-itazura', 'tomica-drive-pit', 'anpanman-kotoba-zukan', 'duplo-idea-box', 'plarail-basic', 'sylvanian-red-roof', 'lego-classic-yellow', 'kumon-study-shogi', 'tamagotchi-paradise'];
 
 // Amazonセールの「買いライン早見表」。
 // Amazonの価格はアソシエイト規約上、公式API以外では取得・表示できないため一切扱わない。
@@ -23,7 +28,7 @@ const PAGE_URL = `${SITE_URL}/sale/amazon`;
 export const revalidate = 3600;
 
 const TITLE = 'Amazonセールの買いライン早見表｜おむつ・ミルク・ベビーカーはいくら以下なら買い？';
-const DESC = 'Amazonのセールで、おむつ・おしりふき・粉ミルク・液体ミルク・母乳パッド・ベビーソープ・ベビーカー・抱っこ紐・チャイルドシートがいくら以下なら本当にお得かを一覧に。楽天・Yahoo!の最安値から「買いライン」を毎日計算しています。';
+const DESC = 'Amazonのセールで、おむつ・おしりふき・粉ミルク・液体ミルク・母乳パッド・ベビーソープ・ベビーカー・抱っこ紐・チャイルドシート、クリスマスプレゼントのおもちゃがいくら以下なら本当にお得かを一覧に。楽天・Yahoo!の最安値から「買いライン」を毎日計算しています。';
 
 export const metadata = {
   title: TITLE,
@@ -144,6 +149,14 @@ export default async function AmazonSaleBuylinePage() {
     }
     return dbBigItems.find((x) => x.m.id === m.id) || null;
   }).filter(Boolean);
+  // クリスマスプレゼント（ギフト辞書 gift-*）。大物と同じく今日の最安がそのまま買いライン
+  const xmasItems = XMAS_PICKS.map((id) => GIFT_ITEMS.find((g) => g.id === id)).filter(Boolean).map((g) => {
+    const best = bestOffer(byStapleAll[giftStapleId(g)] || []);
+    if (!best) return null;
+    const hist = lows[giftStapleId(g)];
+    const low = hist && hist.low < best.price && hist.low >= best.price * 0.7 ? hist.low : null;
+    return { g, today: best.price, chance: low, href: offerHref(best), mall: best.mall };
+  }).filter(Boolean);
   const byStaple = groupByStaple(offers);
   const amazonSale = sale?.shop === 'amazon' ? sale : null;
 
@@ -213,6 +226,7 @@ export default async function AmazonSaleBuylinePage() {
     .filter((c) => c.items.length > 0);
   const chips = [
     ...stapleSections.map((sec) => ({ key: sec.group, label: sec.label, count: rows.filter((r) => r.s.group === sec.group).length })),
+    ...(xmasItems.length ? [{ key: 'xmas', label: 'クリスマスプレゼント', count: xmasItems.length }] : []),
     ...bigSections.map((c) => ({ key: `big-${c.key}`, label: c.label, count: c.items.length })),
   ];
   const daysLeft = amazonSale ? Math.max(0, Math.ceil((Date.parse(amazonSale.end) - Date.now()) / 86400000)) : null;
@@ -348,6 +362,46 @@ export default async function AmazonSaleBuylinePage() {
               </div>
             </section>
           ))}
+
+          {xmasItems.length > 0 && (
+            <section id="xmas" data-bl-section="xmas" className="mb-8 scroll-mt-48">
+              <h2 className="text-lg font-black mb-1">クリスマスプレゼント</h2>
+              <p className="text-xs font-medium text-[#6F6363] mb-2">セールでプレゼントを買うなら。人気の定番おもちゃの買いラインです。</p>
+              <article data-bl-group className="bg-white border border-[#F4EFEB] rounded-2xl px-4 py-1">
+                <div className="divide-y divide-[#F4EFEB]">
+                  {xmasItems.map((x) => (
+                    <div key={x.g.id} data-bl-item data-q={qText(x.g.name, x.g.brand, 'クリスマス プレゼント おもちゃ', x.g.kw)} className="py-3 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-black text-[#2F4A2B]">{ageRangeLabel(x.g.ages)}</p>
+                          <p className="text-[13px] font-black leading-snug">{x.g.name}</p>
+                          <a href={x.href} target="_blank" rel="noopener noreferrer sponsored" data-cta-position="buyline-xmas-shop" className="text-[10px] font-bold text-[#3F5A3A] underline">
+                            {MALL_SHORT[x.mall]}の最安を見る
+                          </a>
+                        </div>
+                        <a href={getAmazonUrl(x.g.kw)} target="_blank" rel="noopener noreferrer sponsored" data-cta-position="buyline-xmas" className={amazonBtn}>
+                          Amazonで確認<span aria-hidden="true">›</span>
+                        </a>
+                      </div>
+                      <div className="grid grid-cols-[1fr_auto] items-center gap-3 bg-[#FBF9F7] rounded-xl px-3 py-2">
+                        <span>
+                          <span className="block text-[9px] font-black text-[#4D5866]">買いライン（この金額以下なら買い）</span>
+                          <span className="text-base font-black text-[#232F3E]">¥{x.today.toLocaleString()}</span>
+                        </span>
+                        <span className="text-right">
+                          <span className="block text-[9px] font-black text-[#2F4A2B]">大チャンス</span>
+                          {chanceCell(x.chance)}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </article>
+              <Link href="/christmas" data-cta-position="buyline-to-xmas" className="mt-2 flex items-center justify-center gap-1 min-h-[48px] rounded-2xl bg-[#2F4A2B] text-white text-[13px] font-black">
+                年齢別にもっと見る（0歳〜8歳・{GIFT_ITEMS.length}品）<span aria-hidden="true">→</span>
+              </Link>
+            </section>
+          )}
 
           {bigSections.map((c) => (
             <section key={c.key} id={`big-${c.key}`} data-bl-section={`big-${c.key}`} className="mb-8 scroll-mt-48">
