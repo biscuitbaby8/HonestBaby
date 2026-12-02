@@ -223,6 +223,102 @@
     {
       "path": "/api/cron/sync-staples?part=11",
       "schedule": "57 9 * * *"
+    },
+    {
+      "path": "/api/cron/sync-staples?part=0",
+      "schedule": "10 5 * * *"
+    },
+    {
+      "path": "/api/cron/sync-staples?part=1",
+      "schedule": "13 5 * * *"
+    },
+    {
+      "path": "/api/cron/sync-staples?part=2",
+      "schedule": "16 5 * * *"
+    },
+    {
+      "path": "/api/cron/sync-staples?part=3",
+      "schedule": "19 5 * * *"
+    },
+    {
+      "path": "/api/cron/sync-staples?part=4",
+      "schedule": "22 5 * * *"
+    },
+    {
+      "path": "/api/cron/sync-staples?part=5",
+      "schedule": "25 5 * * *"
+    },
+    {
+      "path": "/api/cron/sync-staples?part=6",
+      "schedule": "28 5 * * *"
+    },
+    {
+      "path": "/api/cron/sync-staples?part=7",
+      "schedule": "31 5 * * *"
+    },
+    {
+      "path": "/api/cron/sync-staples?part=8",
+      "schedule": "34 5 * * *"
+    },
+    {
+      "path": "/api/cron/sync-staples?part=9",
+      "schedule": "37 5 * * *"
+    },
+    {
+      "path": "/api/cron/sync-staples?part=10",
+      "schedule": "40 5 * * *"
+    },
+    {
+      "path": "/api/cron/sync-staples?part=11",
+      "schedule": "43 5 * * *"
+    },
+    {
+      "path": "/api/cron/sync-staples?part=0",
+      "schedule": "10 6 * * *"
+    },
+    {
+      "path": "/api/cron/sync-staples?part=1",
+      "schedule": "13 6 * * *"
+    },
+    {
+      "path": "/api/cron/sync-staples?part=2",
+      "schedule": "16 6 * * *"
+    },
+    {
+      "path": "/api/cron/sync-staples?part=3",
+      "schedule": "19 6 * * *"
+    },
+    {
+      "path": "/api/cron/sync-staples?part=4",
+      "schedule": "22 6 * * *"
+    },
+    {
+      "path": "/api/cron/sync-staples?part=5",
+      "schedule": "25 6 * * *"
+    },
+    {
+      "path": "/api/cron/sync-staples?part=6",
+      "schedule": "28 6 * * *"
+    },
+    {
+      "path": "/api/cron/sync-staples?part=7",
+      "schedule": "31 6 * * *"
+    },
+    {
+      "path": "/api/cron/sync-staples?part=8",
+      "schedule": "34 6 * * *"
+    },
+    {
+      "path": "/api/cron/sync-staples?part=9",
+      "schedule": "37 6 * * *"
+    },
+    {
+      "path": "/api/cron/sync-staples?part=10",
+      "schedule": "40 6 * * *"
+    },
+    {
+      "path": "/api/cron/sync-staples?part=11",
+      "schedule": "43 6 * * *"
     }
   ],
   "redirects": [

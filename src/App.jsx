@@ -41,6 +41,7 @@ const CategoryIcon = ({ name, className = "w-4 h-4" }) => {
 import { supabase } from './lib/supabaseClient';
 import { toVCUrl, getAmazonUrl, withAmazonTag } from './lib/affiliate';
 import SaleHeroBanner from './components/SaleHeroBanner';
+import ChristmasBanner from './components/ChristmasBanner';
 import { pickActiveSale, normalizeSaleRow, saleStatusLabel, getTodayDeals, getShopBadge, YAHOO_FIRST_DAY_SKIP } from './lib/sales';
 import ReviewHelpfulButton from './components/ReviewHelpfulButton';
 import PriceHistoryChart from './components/PriceHistoryChart';
@@ -3555,6 +3556,7 @@ ${userText}
 
         {/* ─── 開催中のセールバナー（Amazonのセール中は買いライン早見表へ直接） ─── */}
         <SaleHeroBanner sale={activeSale} className="mb-4" />
+        <ChristmasBanner className="mb-4" />
 
         {/* ─── 消耗品の単価比較（このサイトの主力。最初の画面で見せる） ─── */}
         <div className="bg-gradient-to-br from-[#F3F7F1] to-[#EAF1E8] border border-[#CFDDCC] rounded-[1.75rem] p-4 mb-4">

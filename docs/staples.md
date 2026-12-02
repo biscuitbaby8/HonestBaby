@@ -9,6 +9,7 @@ HonestBaby の「本当に安いか」を判断する仕組み。品目を追加
 | 定番（staples） | 単位で比べられる消耗品（おむつ・おしりふき・粉ミルク・液体ミルク・母乳パッド・ミルトン・ベビーソープ詰め替え・ベビーローション） | `staple_offers`（現在の出品）/ `staple_history`（日別の最安単価） | 各グループのページ（`GROUPS[*].path`）と `/sale/amazon` |
 | 大物モデル辞書 | 型番で特定できる商品（ベビーカー・抱っこ紐・チャイルドシート・寝具・バウンサー・ベビーモニター・哺乳瓶・ハイチェア/テーブルチェア・ハイローチェア・ベビーバス・鼻水吸引器・搾乳器・調乳ポット/哺乳びん除菌） | 主：モデルごとに楽天・Yahoo!を直接検索した `staple_offers` / `staple_history`（`staple_id = model-<id>`）。予備：同期データが無いモデルだけ `products` + `shops_prices` + `price_history` から照合 | `/sale/amazon` の「ベビーカー・大物・定番グッズ」 |
 | iHerb | 輸入サプリ・スキンケア | `staple_offers`（`iherb-*`） | `/iherb` |
+| ギフト辞書 | クリスマス等のプレゼント（おもちゃ） | `staple_offers` / `staple_history`（`gift-*`） | `/christmas`（`docs/christmas.md`） |
 
 - 定番のカタログと照合ルール：`src/lib/staples.js`
 - 同期（楽天・Yahoo!を検索して照合・保存）：`app/api/cron/sync-staples/route.js`（1日2回、`PARTS` 分割で `vercel.json` の cron から実行）
@@ -35,7 +36,7 @@ Amazon の価格は**載せない**。アソシエイト・プログラム・ポ
 4. **新グループならページを作る**：`app/<path>/page.jsx`（`StapleListHub`）と `app/<path>/[id]/page.jsx`（`StapleDetail`）。既存の `/oshirifuki` をコピーして GROUP・タイトル・説明・FAQ を変える。
    `/sale/amazon` の `SECTIONS` にも追加する。サイトマップは出品がある定番だけ自動で載る。
 5. **すぐに初回データを入れたいとき**：CRON_SECRET が手元に無いので、`vercel.json` に臨時の sync-staples cron を足して push する。Vercel のこのプランでは cron は指定した「時」の中のどこかで動く（分は守られない）ため、デプロイが有効になった後の時間帯（次の時と、その次の時の2回分）に12本並べ、データが入ったら必ず削除する。
-6. **同期の分割数**：対象（定番＋iHerb＋大物モデル）が増えて1回の同期が60秒に近づいたら、`sync-staples` の `PARTS` を増やし、`vercel.json` に同じ数の cron を並べる（現在12分割、UTC 17時台と9時台に5分おき）。
+6. **同期の分割数**：対象（定番＋iHerb＋大物モデル＋ギフト）が増えて1回の同期が60秒に近づいたら、`sync-staples` の `PARTS` を増やし、`vercel.json` に同じ数の cron を並べる（現在12分割、UTC 17時台と9時台に5分おき）。
 7. **反映後の確認**：次の同期のあとに `staple_offers` の件数と、各ページの「いまの最安」のリンク先が正しい商品かを実ブラウザで確認する。
 
 ## 大物モデルを追加する手順（`src/lib/bigItems.js`）

@@ -5,9 +5,10 @@ import { searchUrl, withVersionFallback } from '@/src/lib/rakutenApi';
 import { STAPLES, matchOffer, dropOutliers, GROUPS } from '@/src/lib/staples';
 import { IHERB_STAPLES } from '@/src/lib/iherbPicks';
 import { MODEL_STAPLES } from '@/src/lib/bigItems';
+import { GIFT_STAPLES } from '@/src/lib/giftItems';
 
 // おむつ・おしりふき・粉ミルクに加え、/iherb 特集の輸入品も同じ仕組みで楽天・Yahoo!を比べる
-const SYNC_TARGETS = [...STAPLES, ...IHERB_STAPLES, ...MODEL_STAPLES];
+const SYNC_TARGETS = [...STAPLES, ...IHERB_STAPLES, ...MODEL_STAPLES, ...GIFT_STAPLES];
 
 // 定番おむつ（銘柄×タイプ×サイズ）ごとに楽天・Yahooを検索し、
 // 商品名から突合できた出品を1枚あたりの単価つきで保存する。
@@ -211,6 +212,8 @@ export async function GET(request) {
   try {
     revalidatePath('/iherb');
     revalidatePath('/sale/amazon');
+    revalidatePath('/christmas');
+    revalidatePath('/christmas/[age]', 'page');
     for (const base of Object.values(GROUPS).map((g) => g.path)) {
       revalidatePath(base);
       revalidatePath(`${base}/[id]`, 'page');

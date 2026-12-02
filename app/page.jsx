@@ -13,6 +13,7 @@ import { AGE_GUIDES } from '@/src/lib/ageGuides';
 import { saleStatusLabel } from '@/src/lib/sales';
 import { fetchActiveSale } from '@/src/lib/salesServer';
 import SaleHeroBanner from '@/src/components/SaleHeroBanner';
+import ChristmasBanner from '@/src/components/ChristmasBanner';
 
 const SITE_URL = 'https://honestbaby-care.com';
 
@@ -89,7 +90,8 @@ export default async function Page() {
           </p>
 
           {/* 開催中のセールバナー（Amazonのセール中は買いライン早見表へ直接） */}
-          <SaleHeroBanner sale={activeSale} className="mb-8" />
+          <SaleHeroBanner sale={activeSale} className="mb-4" />
+          <ChristmasBanner className="mb-8" />
 
           {/* おむつ単価一覧（このサイトの主力ページへの導線） */}
           <Link

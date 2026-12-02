@@ -4,6 +4,7 @@ import { fetchBrandCounts } from '@/src/lib/brands';
 import { AGE_GUIDES } from '@/src/lib/ageGuides';
 import { STAPLES, GROUPS } from '@/src/lib/staples';
 import { fetchAllOffers, groupByStaple, bestOffer } from '@/src/lib/staplesServer';
+import { GIFT_AGES } from '@/src/lib/giftItems';
 
 const SITE_URL = 'https://honestbaby-care.com';
 
@@ -20,6 +21,9 @@ export default async function sitemap() {
     // 値下がり・底値情報（価格推移データから毎日自動更新）
     { url: `${SITE_URL}/price`, changeFrequency: 'daily', priority: 0.8 },
     { url: `${SITE_URL}/iherb`, changeFrequency: 'weekly', priority: 0.7 },
+    // クリスマスプレゼント特設（入口＋年齢別）
+    { url: `${SITE_URL}/christmas`, changeFrequency: 'daily', priority: 0.8 },
+    ...GIFT_AGES.map((a) => ({ url: `${SITE_URL}/christmas/${a.slug}`, changeFrequency: 'daily', priority: 0.7 })),
   ];
 
   const categories = CATEGORY_TREE.filter((c) => c.name !== 'すべて');
