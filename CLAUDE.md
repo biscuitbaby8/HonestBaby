@@ -7,6 +7,7 @@
 - マージ前に必ずローカルで `npm run build` が通ることを確認する。
 - 本番反映後は Vercel のデプロイが `READY` になるまで確認し、可能なら本番URLで動作検証する（外部到達が必要な検証は Vercel MCP の `web_fetch_vercel_url` を使う）。
 - 本番デプロイは Vercel が `main` への push で自動実行する。PR は明示的に依頼された場合のみ作成する。
+- 作業ブランチの push ではプレビューを作らない（`vercel.json` の `git.deploymentEnabled`。無料プランのデプロイ保存容量10GBを使い切ったため、2026-12）。出す前に見た目を確かめたいときだけ `preview/<名前>` ブランチに push してプレビューを作る（URL は Vercel MCP の `get_access_to_vercel_url` で共有リンクにする）。
 - 上記は本番反映の標準許可とする（HonestBaby の作業に限り、毎回の確認は不要）。
 
 ## コミュニケーション
