@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import {
-  Baby, Hand, Milk, CupSoda, Heart, Trash2, ShieldCheck, TrendingDown, ChevronRight, Gift, Flame, BadgeCheck,
+  Baby, Hand, Milk, CupSoda, Heart, Trash2, ShieldCheck, LayoutGrid, TrendingDown, ChevronRight, Gift, Flame, BadgeCheck,
 } from 'lucide-react';
 import HomeClient from './HomeClient';
 import SiteHeader from '@/src/components/SiteHeader';
@@ -127,6 +127,23 @@ const SectionTitle = ({ children, href, more = 'すべて見る' }) => (
 
 const chip = 'inline-flex items-center px-3.5 py-2 rounded-full text-xs font-bold bg-white border border-[#EFE8E2] text-[#5A4C4C] hover:border-[#7B8E76] whitespace-nowrap';
 
+// 2段の横スクロールのチップ。前半・後半をそれぞれ1段の flex にして、語の長さに関係なく同じ間隔で詰める
+const ChipRows = ({ items }) => {
+  const half = Math.ceil(items.length / 2);
+  const rows = [items.slice(0, half), items.slice(half)];
+  return (
+    <div className="overflow-x-auto -mx-4 px-4 pb-1 [scrollbar-width:none]">
+      <div className="flex flex-col gap-1.5 w-max">
+        {rows.map((row, i) => (
+          <ul key={i} className="flex gap-1.5">
+            {row.map((it) => <li key={it.key}><Link href={it.href} className={chip}>{it.label}</Link></li>)}
+          </ul>
+        ))}
+      </div>
+    </div>
+  );
+};
+
 export default async function Page() {
   const [today, products, articles, brands, activeSale] = await Promise.all([
     fetchTodayPicks(),
@@ -231,6 +248,15 @@ export default async function Page() {
                   </Link>
                 </li>
               ))}
+              {/* 8つ目は一覧（/tanka）。4列×2段をそろえ、ソープ・ローションもここから辿れる */}
+              <li>
+                <Link href="/tanka" className="flex flex-col items-center gap-1.5 bg-white rounded-2xl border border-dashed border-[#D8D0C9] py-3 active:scale-95 transition-transform">
+                  <span className="w-9 h-9 rounded-full bg-[#F4EFEB] flex items-center justify-center">
+                    <LayoutGrid className="w-[18px] h-[18px] text-[#8A7F7F]" aria-hidden="true" />
+                  </span>
+                  <span className="text-[11px] font-black text-[#6F6363]">すべて見る</span>
+                </Link>
+              </li>
             </ul>
           </section>
 
@@ -279,11 +305,7 @@ export default async function Page() {
           <section className="px-4 mt-8 space-y-6">
             <nav aria-label="カテゴリ">
               <SectionTitle>カテゴリから探す</SectionTitle>
-              <ul className="grid grid-rows-2 grid-flow-col auto-cols-max gap-1.5 overflow-x-auto -mx-4 px-4 pb-1 [scrollbar-width:none]">
-                {CATEGORY_NAMES.map((name) => (
-                  <li key={name}><Link href={`/category/${encodeURIComponent(name)}`} className={chip}>{name}</Link></li>
-                ))}
-              </ul>
+              <ChipRows items={CATEGORY_NAMES.map((name) => ({ key: name, href: `/category/${encodeURIComponent(name)}`, label: name }))} />
             </nav>
             <nav aria-label="月齢">
               <SectionTitle>月齢から探す</SectionTitle>
@@ -296,11 +318,7 @@ export default async function Page() {
             {topBrands.length > 0 && (
               <nav aria-label="ブランド">
                 <SectionTitle href="/brand">ブランドから探す</SectionTitle>
-                <ul className="grid grid-rows-2 grid-flow-col auto-cols-max gap-1.5 overflow-x-auto -mx-4 px-4 pb-1 [scrollbar-width:none]">
-                  {topBrands.map((b) => (
-                    <li key={b.name}><Link href={`/brand/${encodeURIComponent(b.name)}`} className={chip}>{b.name}</Link></li>
-                  ))}
-                </ul>
+                <ChipRows items={topBrands.map((b) => ({ key: b.name, href: `/brand/${encodeURIComponent(b.name)}`, label: b.name }))} />
               </nav>
             )}
           </section>
@@ -320,16 +338,20 @@ export default async function Page() {
                     </Link>
                   </li>
                 ))}
+                <li>
+                  <Link href="/iherb" className="flex items-center gap-3 px-4 py-3.5">
+                    <span className="flex-1 min-w-0">
+                      <span className="block text-[13px] font-bold leading-snug text-[#3F3434] line-clamp-2">iHerbで買えるベビー・マタニティ用品（楽天・Yahoo!との価格比較）</span>
+                    </span>
+                    <ChevronRight className="w-4 h-4 text-[#C9BFB8] flex-shrink-0" aria-hidden="true" />
+                  </Link>
+                </li>
               </ul>
             </section>
           )}
 
           {/* そのほか */}
           <section className="px-4 mt-8 space-y-2.5">
-            <Link href="/iherb" className="flex items-center justify-between bg-[#EAF4F2] rounded-2xl px-4 py-3.5">
-              <span className="text-[13px] font-black text-[#3E7F70]">iHerbの人気ベビー・マタニティ用品</span>
-              <ChevronRight className="w-4 h-4 text-[#3E7F70]" aria-hidden="true" />
-            </Link>
             <Link href="/about" className="flex items-center gap-3 bg-white rounded-2xl border border-[#EFE8E2] px-4 py-3.5">
               <BadgeCheck className="w-5 h-5 text-[#5E7259] flex-shrink-0" aria-hidden="true" />
               <span className="flex-1 min-w-0">

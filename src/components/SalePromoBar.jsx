@@ -52,9 +52,13 @@ export default function SalePromoBar() {
   const isAmazon = sale.shop === 'amazon';
 
   return (
+    <>
+    {/* バーの分だけページの最後に余白を足し、最下部の本文（注意書き・リンク）がバーの下に隠れないようにする */}
+    <div aria-hidden="true" style={{ height: 88 }} />
     <div
       className={`fixed inset-x-3 z-40 transition-all duration-500 ${show ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0 pointer-events-none'}`}
-      style={{ bottom: 'calc(76px + env(safe-area-inset-bottom))' }}
+      // 下ナビ（高さ64px）の中央の丸ボタンが上に24px飛び出すので、それより上に置く
+      style={{ bottom: 'calc(96px + env(safe-area-inset-bottom))' }}
       role="region"
       aria-label="開催中のセール"
     >
@@ -73,5 +77,6 @@ export default function SalePromoBar() {
         <button type="button" onClick={close} aria-label="閉じる" className="flex-shrink-0 w-9 h-9 rounded-full text-[#C4CAD2] hover:text-white text-lg leading-none">×</button>
       </div>
     </div>
+    </>
   );
 }

@@ -342,6 +342,8 @@ export function matchOffer(staple, rawName, price) {
 
   const sizes = detectSizes(name);
   if (sizes.length !== 1 || sizes[0] !== staple.size) return null;
+  // 新生児用は「お誕生〜5000g」が定番。「お誕生〜3000g」（小さめ・低出生体重児向け）は別の規格なので混ぜない
+  if (staple.size === 'nb' && /3000\s*g|3000ｇ|3\s*kg|小さめ|低出生/.test(name)) return null;
 
   const qty = parseTotalSheets(name);
   if (!qty || qty < 10 || qty > 800) return null;
@@ -414,10 +416,11 @@ function matchSimple(staple, rawName, price, rule) {
   return { qty: parsed.total, unitPrice: Math.round(unitPrice * 10000) / 10000 };
 }
 
-// 同じ定番の中で、中央値から大きく外れて安い出品は解析ミスの可能性が高いので落とす
+// 同じ定番の中で、中央値から大きく外れた出品は解析ミス（入数の読み違い）や転売価格の可能性が高いので落とす。
+// 安すぎる側は中央値の55%未満、高すぎる側は2倍超（例：ゲンキ パンツM 中央値26.5円/枚に対し86.5円/枚）
 export function dropOutliers(offers) {
   if (offers.length < 3) return offers;
   const sorted = [...offers].sort((a, b) => a.unit_price - b.unit_price);
   const median = sorted[Math.floor(sorted.length / 2)].unit_price;
-  return offers.filter((o) => o.unit_price >= median * 0.55);
+  return offers.filter((o) => o.unit_price >= median * 0.55 && o.unit_price <= median * 2);
 }

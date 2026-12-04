@@ -24,15 +24,16 @@ export const metadata = {
   twitter: { card: 'summary_large_image', title: TITLE, description: DESC },
 };
 
-// cheapest: 銘柄どうしの単価を比べて意味がある品目だけ「いまの最安」を出す（おむつ・防臭袋はサイズで単価が違う）
+// 件数は「比べている銘柄（おむつ・防臭袋は銘柄×サイズ）」の数で、価格が取れていない銘柄も数える（記事の「7銘柄」と合わせる）。
+// sizes: サイズで単価が違う品目。最安は「〜」付きの下限として出す
 const MAIN = [
-  { group: 'omutsu', label: 'おむつ', note: 'テープ・パンツをサイズ別に', Icon: Baby },
-  { group: 'oshirifuki', label: 'おしりふき', note: '1枚あたり', Icon: Hand, cheapest: true },
-  { group: 'milk', label: '粉ミルク', note: '100gあたり・1缶の値段も', Icon: Milk, cheapest: true },
-  { group: 'ekitai', label: '液体ミルク', note: '100mlあたり', Icon: CupSoda, cheapest: true },
-  { group: 'bonyupad', label: '母乳パッド', note: '1枚あたり', Icon: Heart, cheapest: true },
-  { group: 'boshu', label: 'おむつ防臭袋', note: 'BOS をサイズ別に', Icon: Trash2 },
-  { group: 'shodoku', label: 'ミルトン', note: '1錠あたり', Icon: ShieldCheck, cheapest: true },
+  { group: 'omutsu', label: 'おむつ', note: 'テープ・パンツをサイズ別に', unit: 'タイプ（銘柄×サイズ）', Icon: Baby, sizes: true },
+  { group: 'oshirifuki', unit: '銘柄', label: 'おしりふき', note: '1枚あたり', Icon: Hand },
+  { group: 'milk', unit: '銘柄', label: '粉ミルク', note: '100gあたり・1缶の値段も', Icon: Milk },
+  { group: 'ekitai', unit: '銘柄', label: '液体ミルク', note: '100mlあたり', Icon: CupSoda },
+  { group: 'bonyupad', unit: '銘柄', label: '母乳パッド', note: '1枚あたり', Icon: Heart },
+  { group: 'boshu', label: 'おむつ防臭袋', note: 'BOS をサイズ別に', unit: 'サイズ', Icon: Trash2, sizes: true },
+  { group: 'shodoku', label: 'ミルトン', note: '1錠あたり・36錠/60錠/まとめ買いを比較', unit: null, Icon: ShieldCheck },
 ];
 const OTHER = [
   { group: 'soap', label: 'ベビーソープ（詰め替え）', Icon: Bath },
@@ -53,7 +54,6 @@ async function fetchSummary() {
       const best = bestOffer(by[s.id] || []);
       if (!best) continue;
       const g = (out[s.group] ||= { count: 0, low: null });
-      g.count += 1;
       if (!g.low || best.unit_price < g.low.unit) g.low = { unit: best.unit_price, s };
     }
     return out;
@@ -64,6 +64,7 @@ async function fetchSummary() {
 
 export default async function TankaPage() {
   const sum = await fetchSummary();
+  const defined = (group) => STAPLES.filter((x) => x.group === group).length;
   const jsonLd = [
     {
       '@context': 'https://schema.org', '@type': 'BreadcrumbList',
@@ -90,7 +91,7 @@ export default async function TankaPage() {
         </p>
 
         <ul className="mt-5 space-y-2.5">
-          {MAIN.map(({ group, label, note, Icon, cheapest }) => {
+          {MAIN.map(({ group, label, note, unit, Icon, sizes }) => {
             const g = sum[group];
             return (
               <li key={group}>
@@ -100,10 +101,11 @@ export default async function TankaPage() {
                   </span>
                   <span className="flex-1 min-w-0">
                     <span className="block text-[15px] font-black text-[#2F3A2D]">{label}</span>
-                    <span className="block text-[11px] font-bold text-[#8A7F7F]">{note}{g ? ` ・ ${g.count}件を比較` : ''}</span>
-                    {cheapest && g?.low && (
-                      <span className="block mt-1 text-[11px] font-bold text-[#5A4C4C] truncate">
-                        いまの最安 <b className="text-[14px] font-black text-[#2F3A2D]">{fmtUnit(g.low.unit, group)}</b>/{perLabel(group)}　{g.low.s.name}
+                    <span className="block text-[11px] font-bold text-[#8A7F7F]">{note}{unit ? ` ・ ${defined(group)}${unit}を比較` : ''}</span>
+                    {g?.low && (
+                      <span className="block mt-1.5 text-[11px] font-bold text-[#5A4C4C] leading-snug">
+                        <span className="block">いまの最安 <b className="text-[15px] font-black text-[#2F3A2D]">{fmtUnit(g.low.unit, group)}</b>/{perLabel(group)}{sizes ? '〜' : ''}</span>
+                        <span className="block text-[#8A7F7F] line-clamp-2">{g.low.s.name}{sizes ? '（サイズにより異なります）' : ''}</span>
                       </span>
                     )}
                   </span>
