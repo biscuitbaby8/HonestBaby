@@ -10,7 +10,8 @@ import {
   Store, Gift, ChevronLeft, ShieldCheck, Baby, BellRing, Edit3,
   FileText, Shield, Info, Edit2, Camera, Mail,
   LayoutGrid, Shirt, Utensils, Moon, Puzzle, Waves, Car, Leaf, Wind, Trash2, Repeat,
-  ShoppingBag, Calendar, Trophy
+  ShoppingBag, Calendar, Trophy,
+  Tag,
 } from 'lucide-react';
 // カテゴリ定義は src/lib/products.js を単一の真実の源とする（SSRページと共有）
 import { CATEGORY_TREE, CATEGORIES, DIAPER_SIZE_BY_AGE, CATEGORY_AGE_SUGGESTIONS, getProxiedImage, getHighResImage, categorizeByName, parseQuantity, rankForPickup, bayesianRating, sanitizeShops, productMatchesSubSub } from './lib/products';
@@ -41,7 +42,7 @@ const CategoryIcon = ({ name, className = "w-4 h-4" }) => {
 import { supabase } from './lib/supabaseClient';
 import { toVCUrl, getAmazonUrl, withAmazonTag } from './lib/affiliate';
 import SaleHeroBanner from './components/SaleHeroBanner';
-import ChristmasBanner from './components/ChristmasBanner';
+import ChristmasBanner, { isChristmasSeason } from './components/ChristmasBanner';
 import { pickActiveSale, normalizeSaleRow, saleStatusLabel, getTodayDeals, getShopBadge, YAHOO_FIRST_DAY_SKIP } from './lib/sales';
 import ReviewHelpfulButton from './components/ReviewHelpfulButton';
 import PriceHistoryChart from './components/PriceHistoryChart';
@@ -4463,16 +4464,16 @@ ${userText}
         {/* タブナビ */}
         <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
           {[
-            { id: 'home',   label: 'ホーム',   icon: <Home className="w-5 h-5" /> },
+            { id: 'home',   label: 'ホーム',   icon: <Home className="w-5 h-5" />, href: '/' },
             { id: 'search', label: '検索',     icon: <Search className="w-5 h-5" /> },
-            { id: 'ai',     label: 'AIコンサル', icon: <Bot className="w-5 h-5" /> },
-            { id: 'gift',   label: 'ギフト',   icon: <Gift className="w-5 h-5" /> },
+            { id: 'unit',   label: '単価で比べる', icon: <Tag className="w-5 h-5" />, href: '/omutsu' },
+            { id: 'feature', label: isChristmasSeason() ? 'クリスマス特集' : 'セール', icon: <Sparkles className="w-5 h-5" />, href: isChristmasSeason() ? '/christmas' : '/sale' },
             { id: 'articles', label: '記事・コラム', icon: <FileText className="w-5 h-5" /> },
             { id: 'user',   label: 'マイページ', icon: <User className="w-5 h-5" /> },
           ].map(tab => (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => { if (tab.href) { window.location.href = tab.href; return; } setActiveTab(tab.id); }}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-black transition-all ${
                 activeTab === tab.id
                   ? 'bg-[#7B8E76]/10 text-[#7B8E76]'
@@ -6179,21 +6180,22 @@ AI分析: ${selectedProduct.aiAnalysis || ''}
         </div>
       )}
 
+      {/* 下のナビ：HonestBaby の中心（単価の比較）を真ん中に。ホーム・単価・特集はSSRのページへ移動する（docs/site-quality.md） */}
       <nav className="fixed bottom-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-xl border-t border-[#F4EFEB] px-8 pt-4 flex justify-between items-center rounded-t-[3rem] shadow-[0_-10px_40px_rgb(0,0,0,0.03)] lg:hidden" style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 1rem)' }}>
-        <button onClick={() => setActiveTab('home')} className={`flex flex-col items-center gap-1.5 transition-all ${activeTab === 'home' ? 'text-[#7B8E76] scale-110' : 'text-[#D4CDC7] hover:text-[#A5A19E]'}`}>
-          <Home className={`w-6 h-6 ${activeTab === 'home' ? 'fill-current' : ''}`} /><span className="text-[9px] font-black uppercase tracking-tighter">ホーム</span>
-        </button>
+        <a href="/" className="flex flex-col items-center gap-1.5 transition-all text-[#D4CDC7] hover:text-[#A5A19E]">
+          <Home className="w-6 h-6" /><span className="text-[9px] font-black uppercase tracking-tighter">ホーム</span>
+        </a>
         <button onClick={() => setActiveTab('search')} className={`flex flex-col items-center gap-1.5 transition-all ${activeTab === 'search' ? 'text-[#7B8E76] scale-110' : 'text-[#D4CDC7] hover:text-[#A5A19E]'}`}>
           <Search className={`w-6 h-6 ${activeTab === 'search' ? 'fill-current' : ''}`} /><span className="text-[9px] font-black uppercase tracking-tighter">検索</span>
         </button>
         <div className="relative -mt-16">
-          <button onClick={() => setActiveTab('ai')} className={`p-5 rounded-full shadow-lg transition-all active:scale-90 border-[4px] border-[#FFFDFB] ${activeTab === 'ai' ? 'bg-[#F2ABAC] text-white shadow-[#F2ABAC]/30' : 'bg-[#7B8E76] text-white shadow-[#7B8E76]/20'}`}>
-            <Bot className="w-7 h-7" />
-          </button>
+          <a href="/omutsu" aria-label="おむつ1枚あたりの最安値" className="flex flex-col items-center justify-center w-[4.5rem] h-[4.5rem] rounded-full shadow-lg transition-all active:scale-90 border-[4px] border-[#FFFDFB] bg-[#7B8E76] text-white shadow-[#7B8E76]/20">
+            <Tag className="w-6 h-6" /><span className="text-[9px] font-black leading-none mt-0.5">単価</span>
+          </a>
         </div>
-        <button onClick={() => setActiveTab('gift')} className={`flex flex-col items-center gap-1.5 transition-all ${activeTab === 'gift' ? 'text-[#7B8E76] scale-110' : 'text-[#D4CDC7] hover:text-[#A5A19E]'}`}>
-          <Gift className={`w-6 h-6 ${activeTab === 'gift' ? 'fill-current' : ''}`} /><span className="text-[9px] font-black uppercase tracking-tighter">ギフト</span>
-        </button>
+        <a href={isChristmasSeason() ? '/christmas' : '/sale'} className="flex flex-col items-center gap-1.5 transition-all text-[#D4CDC7] hover:text-[#A5A19E]">
+          <Sparkles className="w-6 h-6" /><span className="text-[9px] font-black uppercase tracking-tighter">{isChristmasSeason() ? 'クリスマス' : 'セール'}</span>
+        </a>
         <button onClick={() => setActiveTab('user')} className={`flex flex-col items-center gap-1.5 transition-all ${activeTab === 'user' ? 'text-[#7B8E76] scale-110' : 'text-[#D4CDC7] hover:text-[#A5A19E]'}`}>
           <User className={`w-6 h-6 ${activeTab === 'user' ? 'fill-current' : ''}`} /><span className="text-[9px] font-black uppercase tracking-tighter">マイ</span>
         </button>

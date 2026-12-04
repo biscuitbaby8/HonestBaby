@@ -23,6 +23,7 @@
 - `docs/promo.md` … SNS宣伝画像（Instagram・ストーリーズ・X）の作り方・サイズ・守ること・UTM のルール（作例 `marketing/2026-black-friday/`）
 - `docs/christmas.md` … クリスマスプレゼント特設ページ（/christmas）の仕組み・ギフト辞書の品目追加手順・ホームの案内
 - `docs/site-quality.md` … 一覧のノイズ除外・商品名の販促文除去・検索に出す商品ページの基準・サービス名の表記・運営者ページ（/about）のルール
+- `docs/products.md` … 商品データ（products）の入り方・価格の取り直し・検索に出す基準・販売終了の自動退場と復活
 - Amazon の価格は載せない（アソシエイト規約 参加要件2(b)）。詳細は `docs/staples.md`
 
 ## SEO（修正・機能追加時は必ず配慮）

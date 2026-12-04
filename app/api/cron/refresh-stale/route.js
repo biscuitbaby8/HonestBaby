@@ -18,6 +18,10 @@ import { request as httpsRequest } from 'node:https';
 // =============================================
 
 export const maxDuration = 60;
+
+// 何日価格を取れなければ販売終了とみなすか（docs/products.md）。1回の実行で確かめ直す非表示商品の数。
+const RETIRE_AFTER_DAYS = 45;
+const REVIVE_LIMIT = 3;
 export const dynamic = 'force-dynamic';
 
 const supabase = createClient(
@@ -189,13 +193,17 @@ async function saveSeller(p, seller, isYahoo) {
 }
 
 // 1モールぶんの順番待ちを処理する。楽天とYahooは別APIなので並行して回す。
-async function runQueue({ isYahoo, limit, deadline, stats }) {
+// retired=true のときは、販売終了とみなして非表示にした商品を少しずつ確かめ直し、また売られていれば戻す。
+async function runQueue({ isYahoo, limit, deadline, stats, retired = false }) {
   let query = supabase
     .from('products')
     .select('id, name, rakuten_item_code')
     .not('rakuten_item_code', 'is', null)
-    .or('is_blocked.is.null,is_blocked.eq.false')
-    .is('canonical_id', null)
+    .is('canonical_id', null);
+  query = retired
+    ? query.eq('is_blocked', true).not('retired_at', 'is', null)
+    : query.or('is_blocked.is.null,is_blocked.eq.false');
+  query = query
     // 試した時刻の古い順（未試行が先頭）。成否にかかわらず更新するので列が必ず進む
     .order('refresh_checked_at', { ascending: true, nullsFirst: true })
     .limit(limit);
@@ -227,8 +235,13 @@ async function runQueue({ isYahoo, limit, deadline, stats }) {
     const now = new Date().toISOString();
     if (seller) {
       const shopName = await saveSeller(p, seller, isYahoo);
-      await supabase.from('products').update({ last_synced_at: now, refresh_checked_at: now }).eq('id', p.id);
+      await supabase.from('products').update({
+        last_synced_at: now, refresh_checked_at: now,
+        // 販売終了扱いだった商品がまた買えるようになっていれば、表示に戻す
+        ...(retired ? { is_blocked: false, retired_at: null } : {}),
+      }).eq('id', p.id);
       stats.updated++;
+      if (retired) stats.revived = (stats.revived || 0) + 1;
       if (stats.samples.length < 6) stats.samples.push({ name: p.name.slice(0, 34), shop: shopName, price: seller.price });
     } else {
       // 商品コードが一致しない・在庫切れ等。既存の価格は残し（推測で上書きしない）、
@@ -259,8 +272,39 @@ export async function GET(request) {
     runQueue({ isYahoo: true, limit, deadline, stats: yahoo }),
   ]);
 
+  // 販売終了の自動判定（docs/products.md）：
+  // 45日以上価格を取れず、この7日のうちに商品コードで取り直しても見つからなかった商品は、販売終了とみなして非表示にする。
+  // 手動の非表示と区別するため retired_at を付ける。上の runQueue(retired) が少しずつ確かめ直し、また売られていれば戻す。
+  const retireStats = { retired: 0, revivedChecked: 0 };
+  try {
+    const iso = (days) => new Date(Date.now() - days * 86400000).toISOString();
+    const { data: retiredRows } = await supabase
+      .from('products')
+      .update({ is_blocked: true, retired_at: new Date().toISOString() })
+      .or('is_blocked.is.null,is_blocked.eq.false')
+      .is('canonical_id', null)
+      .lt('last_synced_at', iso(RETIRE_AFTER_DAYS))
+      .gt('refresh_checked_at', iso(7))
+      .not('rakuten_item_code', 'is', null)
+      .not('rakuten_item_code', 'like', 'iherb-%')
+      .not('rakuten_item_code', 'like', 'amazon-%')
+      .select('id');
+    retireStats.retired = retiredRows?.length || 0;
+  } catch (e) { retireStats.error = e.message; }
+
+  // 非表示にした商品の確かめ直し（1回あたり楽天・Yahoo!それぞれ少しだけ。通常の更新を優先する）
+  if (Date.now() < deadline - 5000) {
+    const revive = { checked: 0, updated: 0, notFound: 0, rateLimited: 0, samples: [], errors: [] };
+    await Promise.all([
+      runQueue({ isYahoo: false, limit: REVIVE_LIMIT, deadline, stats: revive, retired: true }),
+      runQueue({ isYahoo: true, limit: REVIVE_LIMIT, deadline, stats: revive, retired: true }),
+    ]);
+    retireStats.revivedChecked = revive.checked;
+    retireStats.revived = revive.revived || 0;
+  }
+
   return Response.json({
-    ok: true, rakuten, yahoo,
+    ok: true, rakuten, yahoo, retire: retireStats,
     note: '商品コード直接指定で再取得（キーワード検索を使わないため別バリアント混入なし）',
   }, { headers: { 'Cache-Control': 'no-store' } });
 }

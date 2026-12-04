@@ -1,58 +1,42 @@
 'use client';
 import dynamic from 'next/dynamic';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 
 const App = dynamic(() => import('../src/App'), { ssr: false });
 
-// SSR(children)はクローラー＆初期表示用。アプリ(App)はクライアントでのみ起動する。
+// ホーム `/` はサーバーで描画した「底値チェッカー」のページ（children）をそのまま使う。
 //
-// ホーム（children あり）：アプリは全商品（約5,000件・1.7MB）を読み込むまで「LOADING」しか出せず、
-// スマホの4G回線では約16秒かかっていた（2026-12 実測）。外部の評価でも「トップがLoadingのまま」と指摘された。
-// そこで、アプリが商品を読み終えるまではSSRのホーム（本文・リンク入り）をそのまま見せ、アプリは裏で隠して起動する。
-// 読み終えた時点でまだ画面の上の方にいれば、アプリの表示に切り替える。下までスクロールして読んでいる最中なら
-// 切り替えない（読んでいる画面が突然入れ替わらないように）。SSRのホームもリンクで全ページに行ける。
+// 以前はアプリ（src/App.jsx）が起動すると、全商品（約5,000件・1.7MB）を読み終えるまで「LOADING」になり、
+// スマホの4Gで約16秒かかっていた（2026-12 実測。外部の評価でも指摘）。HonestBaby の中心を単価・買いラインの
+// 比較に絞る方針（docs/site-quality.md）に合わせ、ホームではアプリを起動しない。
+// アプリは「検索」「マイページ」などアプリの画面を指定して来たとき（?tab= / ?q=）だけ起動する。
 //
-// 法的ページなど（children なし）：これまで通り、起動までスプラッシュを見せてアプリを表示する。
-const SWAP_MAX_SCROLL = 150;
+// 法的ページなど（children なし）は、これまで通りアプリで表示する。
+const APP_TABS = ['search', 'ai', 'gift', 'user', 'articles', 'heart'];
 
 export default function HomeClient({ children }) {
   const hasSSR = children != null;
   const [mounted, setMounted] = useState(false);
-  const [showApp, setShowApp] = useState(false);
+  const [useApp, setUseApp] = useState(!hasSSR);
+
   useEffect(() => {
     setMounted(true);
-    // ?tab=search などアプリの画面を指定して来たときは、SSRではなくすぐアプリを出す
+    if (!hasSSR) return;
     const params = new URLSearchParams(window.location.search);
     const tab = params.get('tab');
-    if ((tab && tab !== 'home') || params.get('q')) setShowApp(true);
-  }, []);
+    if ((tab && APP_TABS.includes(tab)) || params.get('q')) setUseApp(true);
+  }, [hasSSR]);
 
-  const onReady = useCallback(() => {
-    if (typeof window === 'undefined') return;
-    if (window.scrollY <= SWAP_MAX_SCROLL) setShowApp(true);
-  }, []);
-
-  if (!hasSSR) {
-    return (
-      <>
-        {!mounted && (
-          <div className="fixed inset-0 z-50 bg-[#FFFDFB] flex items-center justify-center">
-            <div className="w-10 h-10 border-4 border-[#F2ABAC]/20 border-t-[#F2ABAC] rounded-full animate-spin"></div>
-          </div>
-        )}
-        <App />
-      </>
-    );
-  }
+  if (!useApp) return children;
 
   return (
     <>
-      {!showApp && children}
-      {mounted && (
-        <div style={showApp ? undefined : { display: 'none' }} aria-hidden={showApp ? undefined : true}>
-          <App onReady={onReady} />
+      {!mounted && (
+        <div className="fixed inset-0 z-50 bg-[#FFFDFB] flex items-center justify-center">
+          <div className="w-10 h-10 border-4 border-[#F2ABAC]/20 border-t-[#F2ABAC] rounded-full animate-spin"></div>
         </div>
       )}
+      {mounted && <App />}
     </>
   );
 }

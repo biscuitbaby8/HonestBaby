@@ -12,6 +12,7 @@ Vercel は team `team_ifcAiqHjmcBJXqUZr48047Wq` / project `prj_8IWCsOvCLDQXh4o5S
    - 直近7日の `price_history` を日別・ショップ別（shop_name に yahoo を含むか）に件数集計。
      楽天が1日300件未満、Yahoo!が1日50件未満の日が続いていたら異常。
    - `products.refresh_checked_at` が過去7日に進んだ件数（ブロック済みを除く）。
+   - 商品データの鮮度と退場：代表商品のうち7日以内に更新された割合（目安90%以上）と、`retired_at` の付いた商品数の増え方（急増なら楽天・Yahoo! の API 不調を疑う）。手順と基準は `docs/products.md`。
 2. **単価データ（おむつ・おしりふき・粉ミルク・iHerb）**
    - `staple_offers` の定番ごとの件数と最終取得時刻。`fetched_at` が36時間以上前の定番、出品が2件未満の定番を列挙。
      （`iherb-carlson-baby-d3` は iHerb 楽天公式店のみの出品なので1件で正常）
