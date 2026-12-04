@@ -8,6 +8,7 @@ import {
   getProxiedImage,
   cleanProductName, isListNoise } from '@/src/lib/products';
 import SiteHeader from '@/src/components/SiteHeader';
+import { dedupeSameModel } from '@/src/lib/bigItems';
 import SpaBottomNav from '@/src/components/SpaBottomNav';
 import GuideContent from '@/src/components/GuideContent';
 import { CATEGORY_GUIDES, buildFaqLd } from '@/src/lib/categoryGuides';
@@ -69,9 +70,9 @@ export default async function RankingPage({ params }) {
       // 重複商品（非代表）は 301 で代表ページへ飛ぶため、ランキングに出さない
       .is('canonical_id', null)
       .order('popularity_rank', { ascending: true })
-      .limit(RANK_LIMIT * 3);
+      .limit(RANK_LIMIT * 8);
     // ゴミ箱・防臭袋・おしりふき（おむつの場合）やおむつケーキなど、ランキングの趣旨と違う商品を外してから上位を取る
-    products = (data || []).filter((p) => !isListNoise(p, cat)).slice(0, RANK_LIMIT).map(formatDbProduct);
+    products = dedupeSameModel((data || []).filter((p) => !isListNoise(p, cat))).slice(0, RANK_LIMIT).map(formatDbProduct);
   } catch {
     // Supabase接続失敗時は空リストで表示
   }

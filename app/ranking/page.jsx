@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-react';
 import { supabaseServer } from '@/src/lib/supabaseServer';
 import { CATEGORY_TREE, formatDbProduct, getLowestPrice, getProxiedImage, cleanProductName, isListNoise } from '@/src/lib/products';
 import SiteHeader from '@/src/components/SiteHeader';
+import { dedupeSameModel } from '@/src/lib/bigItems';
 import SpaBottomNav from '@/src/components/SpaBottomNav';
 
 // カテゴリ別ランキングの入口。ホームの「人気のベビー用品 › ランキング」から来る（docs/site-quality.md）。
@@ -34,8 +35,8 @@ async function fetchTop(cat) {
       .or('is_blocked.is.null,is_blocked.eq.false')
       .is('canonical_id', null)
       .order('popularity_rank', { ascending: true })
-      .limit(TOP * 4);
-    return (data || []).filter((p) => !isListNoise(p, cat)).slice(0, TOP).map(formatDbProduct);
+      .limit(TOP * 15);
+    return dedupeSameModel((data || []).filter((p) => !isListNoise(p, cat))).slice(0, TOP).map(formatDbProduct);
   } catch {
     return [];
   }

@@ -4466,7 +4466,7 @@ ${userText}
           {[
             { id: 'home',   label: 'ホーム',   icon: <Home className="w-5 h-5" />, href: '/' },
             { id: 'search', label: '検索',     icon: <Search className="w-5 h-5" /> },
-            { id: 'unit',   label: '単価で比べる', icon: <Tag className="w-5 h-5" />, href: '/omutsu' },
+            { id: 'unit',   label: '単価で比べる', icon: <Tag className="w-5 h-5" />, href: '/tanka' },
             { id: 'feature', label: isChristmasSeason() ? 'クリスマス特集' : 'セール', icon: <Sparkles className="w-5 h-5" />, href: isChristmasSeason() ? '/christmas' : '/sale' },
             { id: 'articles', label: '記事・コラム', icon: <FileText className="w-5 h-5" /> },
             { id: 'user',   label: 'マイページ', icon: <User className="w-5 h-5" /> },
@@ -6189,7 +6189,7 @@ AI分析: ${selectedProduct.aiAnalysis || ''}
           <Search className={`w-6 h-6 ${activeTab === 'search' ? 'fill-current' : ''}`} /><span className="text-[9px] font-black uppercase tracking-tighter">検索</span>
         </button>
         <div className="relative -mt-16">
-          <a href="/omutsu" aria-label="おむつ1枚あたりの最安値" className="flex flex-col items-center justify-center w-[4.5rem] h-[4.5rem] rounded-full shadow-lg transition-all active:scale-90 border-[4px] border-[#FFFDFB] bg-[#7B8E76] text-white shadow-[#7B8E76]/20">
+          <a href="/tanka" aria-label="単価で比べる" className="flex flex-col items-center justify-center w-[4.5rem] h-[4.5rem] rounded-full shadow-lg transition-all active:scale-90 border-[4px] border-[#FFFDFB] bg-[#7B8E76] text-white shadow-[#7B8E76]/20">
             <Tag className="w-6 h-6" /><span className="text-[9px] font-black leading-none mt-0.5">単価</span>
           </a>
         </div>

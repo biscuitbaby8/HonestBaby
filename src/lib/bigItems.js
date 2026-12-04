@@ -162,6 +162,29 @@ export function matchesModel(model, product, price) {
   return nameMatches(model, product.name);
 }
 
+// 商品名が大物モデル辞書のどのモデルか（当たらなければ null）。価格は見ない。
+// ランキングで「同じモデルの色違い・別ショップの出品」が何度も並ぶのを1つにまとめるのに使う。
+export function modelIdOfName(name) {
+  const n = norm(name);
+  for (const m of BIG_MODELS) {
+    const kws = BRAND_KW[m.brand] || [m.brand];
+    if (kws.some((w) => n.includes(norm(w))) && nameMatches(m, name)) return m.id;
+  }
+  return null;
+}
+
+// 一覧から同じモデル（辞書で同じモデルに当たるもの、または商品名が同じもの）の2件目以降を外す
+export function dedupeSameModel(list, nameOf = (p) => p.name) {
+  const seen = new Set();
+  return list.filter((p) => {
+    const name = String(nameOf(p) || '');
+    const key = modelIdOfName(name) || `name:${norm(name).replace(/\s+/g, '')}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 // 楽天・Yahoo!の出品名がモデルに当たれば { qty: 1, unitPrice: 価格 } を返す（sync-staples 用）
 export function matchModelListing(model, name, price) {
   const p = Number(price);

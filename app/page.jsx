@@ -4,6 +4,7 @@ import {
 } from 'lucide-react';
 import HomeClient from './HomeClient';
 import SiteHeader from '@/src/components/SiteHeader';
+import { dedupeSameModel } from '@/src/lib/bigItems';
 import SiteSearchBar from '@/src/components/SiteSearchBar';
 import SpaBottomNav from '@/src/components/SpaBottomNav';
 import { supabaseServer } from '@/src/lib/supabaseServer';
@@ -107,7 +108,7 @@ async function fetchTopProducts() {
       .order('home_rank', { ascending: true, nullsFirst: false })
       .order('popularity_rank', { ascending: true })
       .limit(36);
-    return (data || []).filter((p) => !isListNoise(p, p.category)).slice(0, 12).map(formatDbProduct);
+    return dedupeSameModel((data || []).filter((p) => !isListNoise(p, p.category))).slice(0, 12).map(formatDbProduct);
   } catch {
     return [];
   }
@@ -218,7 +219,7 @@ export default async function Page() {
 
           {/* 単価で比べる（定番のグループ） */}
           <section className="px-4 mt-7">
-            <SectionTitle>単価で比べる</SectionTitle>
+            <SectionTitle href="/tanka" more="一覧">単価で比べる</SectionTitle>
             <ul className="grid grid-cols-4 gap-2">
               {UNIT_LINKS.filter((u) => GROUPS[u.group]).map(({ group, label, Icon }) => (
                 <li key={group}>
