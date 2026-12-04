@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import SiteSearchBar from './SiteSearchBar';
+import BackButton from './BackButton';
 
 // SSRページ共通のシンプルなヘッダー（ロゴ → ホームSPAへ／検索バー常設）
 export default function SiteHeader({ home = false }) {
@@ -12,14 +13,7 @@ export default function SiteHeader({ home = false }) {
         <div className="flex-1 max-w-xs hidden sm:block">
           <SiteSearchBar />
         </div>
-        {!home && (
-          <Link
-            href="/"
-            className="text-xs font-bold text-white bg-[#7B8E76] px-4 py-2 rounded-full active:scale-95 transition-transform flex-shrink-0"
-          >
-            ホームに戻る
-          </Link>
-        )}
+        {!home && <BackButton />}
       </div>
       {/* ホームは本文の最初に検索窓があるので、ヘッダーの2段目は出さない（高さを抑える） */}
       {!home && (

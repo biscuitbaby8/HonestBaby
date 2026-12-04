@@ -279,7 +279,7 @@ export default async function Page() {
           <section className="px-4 mt-8 space-y-6">
             <nav aria-label="カテゴリ">
               <SectionTitle>カテゴリから探す</SectionTitle>
-              <ul className="flex flex-wrap gap-1.5">
+              <ul className="grid grid-rows-2 grid-flow-col auto-cols-max gap-1.5 overflow-x-auto -mx-4 px-4 pb-1 [scrollbar-width:none]">
                 {CATEGORY_NAMES.map((name) => (
                   <li key={name}><Link href={`/category/${encodeURIComponent(name)}`} className={chip}>{name}</Link></li>
                 ))}
@@ -296,7 +296,7 @@ export default async function Page() {
             {topBrands.length > 0 && (
               <nav aria-label="ブランド">
                 <SectionTitle href="/brand">ブランドから探す</SectionTitle>
-                <ul className="flex flex-wrap gap-1.5">
+                <ul className="grid grid-rows-2 grid-flow-col auto-cols-max gap-1.5 overflow-x-auto -mx-4 px-4 pb-1 [scrollbar-width:none]">
                   {topBrands.map((b) => (
                     <li key={b.name}><Link href={`/brand/${encodeURIComponent(b.name)}`} className={chip}>{b.name}</Link></li>
                   ))}
