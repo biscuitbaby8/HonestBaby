@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import {
-  Baby, Hand, Milk, CupSoda, Heart, Bath, Droplet, ShieldCheck, TrendingDown, ChevronRight, Gift, Flame, BadgeCheck,
+  Baby, Hand, Milk, CupSoda, Heart, Trash2, ShieldCheck, TrendingDown, ChevronRight, Gift, Flame, BadgeCheck,
 } from 'lucide-react';
 import HomeClient from './HomeClient';
 import SiteHeader from '@/src/components/SiteHeader';
@@ -48,8 +48,7 @@ const UNIT_LINKS = [
   { group: 'milk', label: '粉ミルク', Icon: Milk },
   { group: 'ekitai', label: '液体ミルク', Icon: CupSoda },
   { group: 'bonyupad', label: '母乳パッド', Icon: Heart },
-  { group: 'soap', label: 'ソープ', Icon: Bath },
-  { group: 'hoshitsu', label: 'ローション', Icon: Droplet },
+  { group: 'boshu', label: '防臭袋', Icon: Trash2 },
   { group: 'shodoku', label: 'ミルトン', Icon: ShieldCheck },
 ];
 
@@ -251,7 +250,7 @@ export default async function Page() {
           {/* 人気のベビー用品 */}
           {products.length > 0 && (
             <section className="mt-8">
-              <div className="px-4"><SectionTitle href="/ranking/%E3%81%8A%E3%82%80%E3%81%A4" more="ランキング">人気のベビー用品</SectionTitle></div>
+              <div className="px-4"><SectionTitle href="/ranking" more="ランキング">人気のベビー用品</SectionTitle></div>
               <ul className="flex gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
                 {products.map((p) => {
                   const price = getLowestPrice(p.shops);

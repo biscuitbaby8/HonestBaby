@@ -50,6 +50,7 @@ const SECTIONS = [
   { group: 'soap', label: 'ベビーソープ' },
   { group: 'hoshitsu', label: '保湿ローション' },
   { group: 'shodoku', label: 'ミルトン' },
+  { group: 'boshu', label: 'おむつ防臭袋' },
 ];
 
 // 過去90日の最安単価と記録日数（定番・モデルごと）。行数が増えるので件数を数えてから並列に読む。

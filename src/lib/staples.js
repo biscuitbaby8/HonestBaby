@@ -188,7 +188,17 @@ const LOTION_STAPLES = simple('hoshitsu', [
   { id: 'lotion-minon', brand: 'ミノン', maker: '第一三共ヘルスケア', name: 'ミノン ベビー全身保湿ミルク', keyword: 'ミノン ベビー 全身保湿ミルク', must: [['ミノン', 'MINON', 'Minon'], ['ベビー'], ['保湿ミルク']], not: [] },
 ]);
 
-export const STAPLES = [...DIAPER_STAPLES, ...WIPE_STAPLES, ...MILK_STAPLES, ...PAD_STAPLES, ...EKITAI_STAPLES, ...SHODOKU_STAPLES, ...SOAP_STAPLES, ...LOTION_STAPLES];
+// ---- おむつの防臭袋（1枚あたり） ----
+// BOS はサイズ（SS/S/M）で単価が違うので別の定番にする。「BOS Sサイズ」は空白を除くと「BOSSサイズ」になり
+// SS と区別できないため、サイズは空白ありの名前を正規表現（sizeRe）で見る。大人用は別物なので外す。
+const BOS = ['BOS', 'ボス'];
+const BAG_STAPLES = simple('boshu', [
+  { id: 'bag-bos-baby-ss', brand: 'BOS', maker: 'クリロン化成', name: 'おむつが臭わない袋 BOS ベビー用 SSサイズ', keyword: 'おむつが臭わない袋 BOS ベビー SSサイズ', must: [BOS, ['ベビー']], not: ['大人用', 'ペット', 'うんちが臭わない', 'ストッカー', 'ネコ用', 'イヌ用'], sizeRe: /(?<![A-Za-z])SS\s*(?:サイズ|\(|（|\d)/ },
+  { id: 'bag-bos-baby-s', brand: 'BOS', maker: 'クリロン化成', name: 'おむつが臭わない袋 BOS ベビー用 Sサイズ', keyword: 'おむつが臭わない袋 BOS ベビー Sサイズ', must: [BOS, ['ベビー']], not: ['大人用', 'ペット', 'うんちが臭わない', 'ストッカー', 'ネコ用', 'イヌ用'], sizeRe: /(?<![A-Za-z])S\s*(?:サイズ|\(|（)/ },
+  { id: 'bag-bos-baby-m', brand: 'BOS', maker: 'クリロン化成', name: 'おむつが臭わない袋 BOS ベビー用 Mサイズ', keyword: 'おむつが臭わない袋 BOS ベビー Mサイズ', must: [BOS, ['ベビー']], not: ['大人用', 'ペット', 'うんちが臭わない', 'ストッカー', 'ネコ用', 'イヌ用'], sizeRe: /(?<![A-Za-z])M\s*(?:サイズ|\(|（)/ },
+]);
+
+export const STAPLES = [...DIAPER_STAPLES, ...WIPE_STAPLES, ...MILK_STAPLES, ...PAD_STAPLES, ...EKITAI_STAPLES, ...SHODOKU_STAPLES, ...SOAP_STAPLES, ...LOTION_STAPLES, ...BAG_STAPLES];
 
 // グループごとの表示設定。unitPrice は「1枚」「1g」あたりで保存し、
 // 粉ミルクは表示のときだけ100gあたりに直す。
@@ -200,6 +210,7 @@ export const GROUPS = {
   ekitai: { path: '/ekitai-milk', hub: '液体ミルク100mlあたりの最安値', perLabel: '100ml', scale: 100, decimals: 0, qtyUnit: 'ml' },
   shodoku: { path: '/milton', hub: 'ミルトン1錠あたりの最安値', perLabel: '錠', scale: 1, decimals: 1, qtyUnit: '錠' },
   hoshitsu: { path: '/baby-lotion', hub: 'ベビーローション・保湿ミルク100mlあたりの最安値', perLabel: '100ml', scale: 100, decimals: 0, qtyUnit: 'ml' },
+  boshu: { path: '/boshu-bukuro', hub: 'おむつの防臭袋 1枚あたりの最安値', perLabel: '枚', scale: 1, decimals: 1, qtyUnit: '枚' },
   soap: { path: '/baby-soap', hub: 'ベビーソープ詰め替え100mlあたりの最安値', perLabel: '100ml', scale: 100, decimals: 0, qtyUnit: 'ml' },
 };
 export const staplesOf = (group) => STAPLES.filter((s) => s.group === group);
@@ -360,6 +371,8 @@ const MILK_RULE = {
 // unitMin/unitMax は1単位あたりの価格の妥当範囲（円/枚・円/ml・円/錠）。範囲外は解析ミスとして捨てる。
 const BASIC_NG = 'サンプル|お試し|試供|トライアル|中古|訳あり|わけあり|アウトレット|福袋|ギフトセット|選べる|よりどり|ふるさと納税|期限間近';
 const EXTRA_RULES = {
+  // 防臭袋：箱は200枚・袋は90枚が多い。15枚の持ち歩き用やおむつとのセットは perMin で外す
+  boshu: { unit: '枚', ng: new RegExp(`${BASIC_NG}|持ち歩き|圧縮|おむつポット|ゴミ箱本体|互換`), perMin: 60, perMax: 300, totalMin: 60, totalMax: 3000, unitMin: 2.5, unitMax: 30 },
   bonyupad: { unit: '枚', ng: new RegExp(`${BASIC_NG}|布|洗える|出産準備セット`), perMin: 60, perMax: 200, totalMin: 60, totalMax: 2000, unitMin: 3, unitMax: 20 },
   ekitai: { unit: 'ml', ng: new RegExp(`${BASIC_NG}|アタッチメント|ステップ|フォローアップ|キューブ|粉ミルク`), perMin: 100, perMax: 250, totalMin: 100, totalMax: 20000, unitMin: 0.8, unitMax: 4 },
   shodoku: { unit: '粒', ng: new RegExp(`${BASIC_NG}|容器|ケース付|シート`), perMin: 36, perMax: 60, totalMin: 12, totalMax: 600, unitMin: 15, unitMax: 90 },
@@ -381,7 +394,15 @@ function matchSimple(staple, rawName, price, rule) {
   }
   if (staple.not.some((w) => compact.includes(w))) return null;
 
-  const name = full.split(/[|｜]/)[0];
+  // 区切り（|）の後ろは検索用の語の羅列が多いので見ない。ただし防臭袋は「BOS ベビー | SSサイズ 200枚」のように
+  // サイズと枚数を区切りの後ろに書く店が多いので、全体を見る
+  const name = staple.sizeRe ? full.replace(/[|｜]/g, ' ') : full.split(/[|｜]/)[0];
+  // サイズ違いを同じ出品名で区別する定番（防臭袋のSS/S/M）。複数サイズをまとめた出品は外す
+  if (staple.sizeRe) {
+    if (!staple.sizeRe.test(name)) return null;
+    const sizeHits = ['SS', 'S', 'M', 'L'].filter((z) => new RegExp(`(?<![A-Za-z])${z}\\s*(?:サイズ|\\(|（)`).test(name));
+    if (sizeHits.length !== 1) return null;
+  }
   const parsed = parseTotal(name, rule.unit);
   if (!parsed) return null;
   if (parsed.per < rule.perMin || parsed.per > rule.perMax) return null;

@@ -22,6 +22,7 @@ export default async function sitemap() {
     { url: `${SITE_URL}/price`, changeFrequency: 'daily', priority: 0.8 },
     { url: `${SITE_URL}/iherb`, changeFrequency: 'weekly', priority: 0.7 },
     { url: `${SITE_URL}/about`, changeFrequency: 'monthly', priority: 0.5 },
+    { url: `${SITE_URL}/ranking`, changeFrequency: 'daily', priority: 0.7 },
     // クリスマスプレゼント特設（入口＋年齢別）
     { url: `${SITE_URL}/christmas`, changeFrequency: 'daily', priority: 0.8 },
     ...GIFT_AGES.map((a) => ({ url: `${SITE_URL}/christmas/${a.slug}`, changeFrequency: 'daily', priority: 0.7 })),
