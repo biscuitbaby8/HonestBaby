@@ -1,26 +1,30 @@
 import Link from 'next/link';
+import {
+  Baby, Hand, Milk, CupSoda, Heart, Bath, Droplet, ShieldCheck, TrendingDown, ChevronRight, Gift, Flame, BadgeCheck,
+} from 'lucide-react';
 import HomeClient from './HomeClient';
 import SiteHeader from '@/src/components/SiteHeader';
+import SiteSearchBar from '@/src/components/SiteSearchBar';
 import SpaBottomNav from '@/src/components/SpaBottomNav';
 import { supabaseServer } from '@/src/lib/supabaseServer';
 import {
   CATEGORY_TREE,
-  CAT_META,
   formatDbProduct,
   getLowestPrice,
   getProxiedImage,
+  cleanProductName,
+  isListNoise,
 } from '@/src/lib/products';
 import { fetchBrandCounts } from '@/src/lib/brands';
 import { AGE_GUIDES } from '@/src/lib/ageGuides';
-import { saleStatusLabel } from '@/src/lib/sales';
 import { fetchActiveSale } from '@/src/lib/salesServer';
-import SaleHeroBanner from '@/src/components/SaleHeroBanner';
-import ChristmasBanner from '@/src/components/ChristmasBanner';
+import { isChristmasSeason } from '@/src/components/ChristmasBanner';
+import { STAPLES, GROUPS } from '@/src/lib/staples';
+import { bestOffer } from '@/src/lib/staplesServer';
+import { fmtUnit, perLabel, fmtDateJa } from '@/src/lib/staplesFormat';
 
-const SITE_URL = 'https://honestbaby-care.com';
-
-// トップページもISRでサーバー描画（1時間ごとに再生成）。
-// クローラーには下記のSSRコンテンツが届き、ユーザーには起動後アプリが表示される。
+// ホーム（底値チェッカー）。アプリは起動せず、このSSRページをそのまま表示する（app/HomeClient.jsx、docs/site-quality.md）。
+// 一番上に「今日の底値」（楽天・Yahoo!の実データ）を出し、HonestBaby が何をしてくれるサイトかを一目で伝える。
 export const revalidate = 3600;
 
 export const metadata = {
@@ -28,6 +32,54 @@ export const metadata = {
 };
 
 const CATEGORY_NAMES = CATEGORY_TREE.map((c) => c.name).filter((n) => n !== 'すべて');
+
+// 「今日の底値」に出す定番。先頭から順に、価格が取れているものを使う（規格変更や品切れで欠けたときの代わりを並べる）
+const TODAY_PICKS = [
+  { label: 'おむつ', ids: ['pampers-sarasara-pants-l', 'merries-airthrough-pants-l', 'moony-moonyman-pants-l'] },
+  { label: '粉ミルク', ids: ['milk-hohoemi', 'milk-hagukumi', 'milk-icreo'] },
+  { label: 'おしりふき', ids: ['wipes-moony-soft', 'wipes-pigeon-thick', 'wipes-goon'] },
+  { label: '液体ミルク', ids: ['ekitai-hohoemi', 'ekitai-icreo', 'ekitai-sukoyaka'] },
+];
+
+// 単価で比べられるもの（定番のグループ）とアイコン
+const UNIT_LINKS = [
+  { group: 'omutsu', label: 'おむつ', Icon: Baby },
+  { group: 'oshirifuki', label: 'おしりふき', Icon: Hand },
+  { group: 'milk', label: '粉ミルク', Icon: Milk },
+  { group: 'ekitai', label: '液体ミルク', Icon: CupSoda },
+  { group: 'bonyupad', label: '母乳パッド', Icon: Heart },
+  { group: 'soap', label: 'ソープ', Icon: Bath },
+  { group: 'hoshitsu', label: 'ローション', Icon: Droplet },
+  { group: 'shodoku', label: 'ミルトン', Icon: ShieldCheck },
+];
+
+async function fetchTodayPicks() {
+  try {
+    const ids = TODAY_PICKS.flatMap((p) => p.ids);
+    const { data } = await supabaseServer
+      .from('staple_offers')
+      .select('staple_id, mall, unit_price, price, qty, shipping, fetched_at')
+      .in('staple_id', ids)
+      .limit(1000);
+    const by = {};
+    for (const o of data || []) (by[o.staple_id] ||= []).push(o);
+    let updated = null;
+    const picks = TODAY_PICKS.map((p) => {
+      for (const id of p.ids) {
+        const best = bestOffer(by[id] || []);
+        const s = STAPLES.find((x) => x.id === id);
+        if (best && s) {
+          if (!updated || best.fetched_at > updated) updated = best.fetched_at;
+          return { label: p.label, s, best };
+        }
+      }
+      return null;
+    }).filter(Boolean);
+    return { picks, updated };
+  } catch {
+    return { picks: [], updated: null };
+  }
+}
 
 async function fetchLatestArticles() {
   try {
@@ -51,177 +103,169 @@ async function fetchTopProducts() {
       .or('is_blocked.is.null,is_blocked.eq.false')
       // 重複商品（非代表）は 301 で代表ページへ飛ぶため、内部リンクには出さない
       .is('canonical_id', null)
-      // ギフトセット・レンタルは専用コーナーがあり、SPAのホームでも除外している。
-      // SSRだけに出すとユーザーが見る画面とクローラーが読むHTMLがずれる。
       .not('category', 'in', '("ギフトセット","レンタル")')
-      // home_rank は /api/cron/rebuild-home-score が日次で更新する需要スコア順。
-      // 以前は popularity_rank（モールの検索順位）だけで並べていたため、
-      // クローラーが最初に読むHTMLの先頭に、レビューの少ない商品が並んでいた。
-      // 未計算（NULL）の商品は後ろへ回し、popularity_rank で補助的に並べる。
+      // home_rank は /api/cron/rebuild-home-score が日次で更新する需要スコア順
       .order('home_rank', { ascending: true, nullsFirst: false })
       .order('popularity_rank', { ascending: true })
-      .limit(24);
-    return (data || []).map(formatDbProduct);
+      .limit(36);
+    return (data || []).filter((p) => !isListNoise(p, p.category)).slice(0, 12).map(formatDbProduct);
   } catch {
     return [];
   }
 }
 
+const SectionTitle = ({ children, href, more = 'すべて見る' }) => (
+  <div className="flex items-end justify-between mb-3">
+    <h2 className="text-[17px] font-black tracking-tight text-[#2F3A2D]">{children}</h2>
+    {href && (
+      <Link href={href} className="text-[11px] font-black text-[#5E7259] flex items-center gap-0.5">
+        {more}<ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+      </Link>
+    )}
+  </div>
+);
+
+const chip = 'inline-flex items-center px-3.5 py-2 rounded-full text-xs font-bold bg-white border border-[#EFE8E2] text-[#5A4C4C] hover:border-[#7B8E76] whitespace-nowrap';
+
 export default async function Page() {
-  const [products, articles, brands, activeSale] = await Promise.all([
+  const [today, products, articles, brands, activeSale] = await Promise.all([
+    fetchTodayPicks(),
     fetchTopProducts(),
     fetchLatestArticles(),
     fetchBrandCounts(),
     fetchActiveSale(),
   ]);
   const topBrands = brands.slice(0, 12);
+  const amazonSale = activeSale?.shop === 'amazon' ? activeSale : null;
+  const saleDays = activeSale ? Math.max(0, Math.ceil((Date.parse(activeSale.end) - Date.now()) / 86400000)) : null;
+  const xmas = isChristmasSeason();
 
   return (
     <HomeClient>
-      {/* SSR(サーバー描画)コンテンツ: クローラー向けの読めるHTML。
-          アプリ(SPA)起動後はクライアント側で非表示にし、従来通りの表示に切り替わる。 */}
-      <div className="min-h-screen bg-[#FFFDFB] text-[#5A4C4C]">
-        {/* アプリの読み込み中もこのページをそのまま使えるよう、ヘッダーと下のナビを付ける（app/HomeClient.jsx） */}
+      <div className="min-h-screen bg-[#FBF9F7] text-[#5A4C4C]">
         <SiteHeader home />
-        <main className="max-w-5xl mx-auto px-4 pt-6 pb-32">
-          <h1 className="text-2xl font-black leading-snug mb-3">
-            ベビー用品の最安値と買い時がわかる価格比較サイト HonestBaby
-          </h1>
-          <p className="text-sm text-[#8E8282] font-bold leading-relaxed mb-6">
-            楽天・Yahoo!ショッピングの価格を毎日チェック。おむつ・おしりふきは1枚あたりの単価で、
-            ベビーカー・抱っこ紐・チャイルドシートは価格推移で「今が買い時か」がわかります。
-            パンパース・メリーズ・エルゴ・コンビ・アップリカなど主要ブランドを網羅。
-          </p>
+        <main className="max-w-3xl mx-auto pb-32">
 
-          {/* 開催中のセールバナー（Amazonのセール中は買いライン早見表へ直接） */}
-          <SaleHeroBanner sale={activeSale} className="mb-4" />
-          <ChristmasBanner className="mb-8" />
+          {/* ヒーロー：何のサイトかを一文で。検索窓をすぐ下に */}
+          <section className="px-4 pt-5 pb-5 bg-gradient-to-b from-[#EEF3EC] to-[#FBF9F7]">
+            <p className="inline-flex items-center gap-1.5 text-[11px] font-black text-[#3F5A3A] bg-white/80 border border-[#DCE6D8] px-2.5 py-1 rounded-full">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#5E9E57]" aria-hidden="true" />
+              毎日更新・楽天とYahoo!の実データ
+            </p>
+            <h1 className="mt-3 text-[26px] leading-[1.3] font-black tracking-tight text-[#2F3A2D]">
+              おむつもミルクも、<br /><span className="text-[#5E7259]">底値</span>がひと目でわかる。
+            </h1>
+            <p className="mt-2 text-[13px] leading-relaxed font-medium text-[#6F6363]">
+              ベビー用品の最安値を、1枚・100gあたりの単価で毎日比較。「今が買い時か」もデータで確かめられます。
+            </p>
+            <div className="mt-4">
+              <SiteSearchBar />
+            </div>
+          </section>
 
-          {/* おむつ単価一覧（このサイトの主力ページへの導線） */}
-          <Link
-            href="/omutsu"
-            className="flex items-center justify-between bg-gradient-to-br from-[#F3F7F1] to-[#EAF1E8] border border-[#CFDDCC] rounded-2xl px-5 py-4 mb-3"
-          >
-            <span className="text-sm font-black text-[#5A4C4C]">
-              <span className="bg-[#7B8E76] text-white text-[10px] font-black px-2 py-0.5 rounded-full mr-2">毎日更新</span>
-              おむつ1枚あたりの最安値を銘柄・サイズ別に比較
-            </span>
-            <span className="text-xs font-black text-[#5F7359] whitespace-nowrap ml-2">見る →</span>
-          </Link>
-
-          <div className="flex gap-2 mb-3">
-            <Link href="/oshirifuki" className="flex-1 text-center bg-white border border-[#CFDDCC] rounded-2xl px-3 py-3 text-xs font-black text-[#5F7359]">おしりふきの最安値 →</Link>
-            <Link href="/milk" className="flex-1 text-center bg-white border border-[#CFDDCC] rounded-2xl px-3 py-3 text-xs font-black text-[#5F7359]">粉ミルクの最安値 →</Link>
-          </div>
-
-          {/* 値下げ速報バナー（内部リンク・回遊/再訪の起点） */}
-          <Link
-            href="/deals"
-            className="flex items-center justify-between bg-gradient-to-br from-[#FFF3E8] to-[#FFE9D6] border border-[#F5D5B8] rounded-2xl px-5 py-4 mb-8"
-          >
-            <span className="text-sm font-black text-[#5A4C4C]">
-              <span className="bg-[#E8894A] text-white text-[10px] font-black px-2 py-0.5 rounded-full mr-2">値下げ速報</span>
-              価格推移から「今が買い時」の商品をチェック
-            </span>
-            <span className="text-xs font-black text-[#E8894A] whitespace-nowrap ml-2">見る →</span>
-          </Link>
-
-          {/* カテゴリ一覧（内部リンク） */}
-          <nav aria-label="カテゴリ" className="mb-8">
-            <h2 className="text-lg font-black mb-3">カテゴリから探す</h2>
-            <ul className="flex flex-wrap gap-2">
-              {CATEGORY_NAMES.map((name) => (
-                <li key={name}>
-                  <Link
-                    href={`/category/${encodeURIComponent(name)}`}
-                    className="inline-block px-4 py-2 rounded-full text-xs font-bold bg-[#F4EFEB] text-[#5A4C4C] hover:bg-[#E8E1DC]"
-                  >
-                    {name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-
-          {/* 月齢別ガイド（内部リンク） */}
-          <nav aria-label="月齢" className="mb-8">
-            <h2 className="text-lg font-black mb-3">月齢から探す</h2>
-            <ul className="flex flex-wrap gap-2">
-              {AGE_GUIDES.map((g) => (
-                <li key={g.slug}>
-                  <Link
-                    href={`/age/${g.slug}`}
-                    className="inline-block px-4 py-2 rounded-full text-xs font-bold bg-[#F4EFEB] text-[#5A4C4C] hover:bg-[#E8E1DC]"
-                  >
-                    {g.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-
-          {/* ブランド一覧（内部リンク） */}
-          {topBrands.length > 0 && (
-            <nav aria-label="ブランド" className="mb-8">
-              <h2 className="text-lg font-black mb-3">ブランドから探す</h2>
-              <ul className="flex flex-wrap gap-2">
-                {topBrands.map((b) => (
-                  <li key={b.name}>
-                    <Link
-                      href={`/brand/${encodeURIComponent(b.name)}`}
-                      className="inline-block px-4 py-2 rounded-full text-xs font-bold bg-[#F4EFEB] text-[#5A4C4C] hover:bg-[#E8E1DC]"
-                    >
-                      {b.name}
+          {/* 今日の底値（このサイトの中心） */}
+          {today.picks.length > 0 && (
+            <section className="px-4 mt-1">
+              <div className="flex items-end justify-between mb-3">
+                <h2 className="text-[17px] font-black tracking-tight text-[#2F3A2D]">今日の底値</h2>
+                {today.updated && <span className="text-[10px] font-bold text-[#8A7F7F]">{fmtDateJa(today.updated)}更新</span>}
+              </div>
+              <ul className="grid grid-cols-2 gap-2.5">
+                {today.picks.map(({ label, s, best }) => (
+                  <li key={s.id}>
+                    <Link href={`${GROUPS[s.group].path}/${s.id}`} data-cta-position="home-today"
+                      className="block h-full bg-white rounded-2xl border border-[#EFE8E2] p-3.5 shadow-[0_2px_10px_rgba(90,76,76,0.04)] active:scale-[0.98] transition-transform">
+                      <span className="text-[10px] font-black text-[#5E7259] bg-[#EEF3EC] px-2 py-0.5 rounded-full">{label}</span>
+                      <p className="mt-2 text-[12px] font-bold leading-snug text-[#3F3434] line-clamp-2 min-h-[2.6em]">{s.name}</p>
+                      <p className="mt-1.5 text-[22px] font-black leading-none text-[#2F3A2D]">
+                        {fmtUnit(best.unit_price, s.group)}
+                        <span className="text-[11px] font-bold text-[#8A7F7F]"> /{perLabel(s.group)}</span>
+                      </p>
+                      <p className="mt-1.5 text-[10px] font-bold text-[#8A7F7F]">{best.mall === 'yahoo' ? 'Yahoo!' : '楽天'}{best.shipping === 'free' ? '・送料無料' : ''}</p>
                     </Link>
                   </li>
                 ))}
-                <li>
-                  <Link
-                    href="/brand"
-                    className="inline-block px-4 py-2 rounded-full text-xs font-black text-[#7B8E76] border border-[#7B8E76]/30 hover:bg-[#7B8E76]/5"
-                  >
-                    すべてのブランドを見る →
-                  </Link>
-                </li>
               </ul>
-            </nav>
+            </section>
           )}
 
-          {/* 人気商品（内部リンク + 構造化テキスト） */}
+          {/* 開催中の特集（セール・季節）：小さめのカードを横に並べる */}
+          {(activeSale || xmas) && (
+            <section className="px-4 mt-6">
+              <div className={`grid gap-2.5 ${activeSale && xmas ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                {activeSale && (
+                  <Link href={amazonSale ? '/sale/amazon' : '/sale'} data-cta-position="home-sale-banner"
+                    className="block rounded-2xl bg-[#232F3E] text-white p-3.5 active:scale-[0.98] transition-transform">
+                    <span className="inline-flex items-center gap-1 text-[10px] font-black text-[#232F3E] bg-[#FF9F43] px-2 py-0.5 rounded-full">
+                      <Flame className="w-3 h-3" aria-hidden="true" />{saleDays != null && saleDays <= 1 ? 'まもなく終了' : `あと${saleDays}日`}
+                    </span>
+                    <p className="mt-2 text-[13px] font-black leading-snug">{activeSale.shortName || activeSale.name}</p>
+                    <p className="mt-1 text-[11px] font-bold text-[#C9D0D8] leading-snug">{amazonSale ? 'いくら以下なら買い？早見表' : 'セールの狙い目'}</p>
+                  </Link>
+                )}
+                {xmas && (
+                  <Link href="/christmas" data-cta-position="home-xmas-banner"
+                    className="block rounded-2xl bg-[#2F4A2B] text-white p-3.5 active:scale-[0.98] transition-transform">
+                    <span className="inline-flex items-center gap-1 text-[10px] font-black text-[#2F4A2B] bg-white px-2 py-0.5 rounded-full">
+                      <Gift className="w-3 h-3" aria-hidden="true" />クリスマス
+                    </span>
+                    <p className="mt-2 text-[13px] font-black leading-snug">年齢で選ぶプレゼント</p>
+                    <p className="mt-1 text-[11px] font-bold text-[#C9D6C6] leading-snug">0〜8歳の定番を最安値で</p>
+                  </Link>
+                )}
+              </div>
+            </section>
+          )}
+
+          {/* 単価で比べる（定番のグループ） */}
+          <section className="px-4 mt-7">
+            <SectionTitle>単価で比べる</SectionTitle>
+            <ul className="grid grid-cols-4 gap-2">
+              {UNIT_LINKS.filter((u) => GROUPS[u.group]).map(({ group, label, Icon }) => (
+                <li key={group}>
+                  <Link href={GROUPS[group].path} className="flex flex-col items-center gap-1.5 bg-white rounded-2xl border border-[#EFE8E2] py-3 active:scale-95 transition-transform">
+                    <span className="w-9 h-9 rounded-full bg-[#EEF3EC] flex items-center justify-center">
+                      <Icon className="w-[18px] h-[18px] text-[#5E7259]" aria-hidden="true" />
+                    </span>
+                    <span className="text-[11px] font-black text-[#3F3434]">{label}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          {/* 値下げ速報 */}
+          <section className="px-4 mt-6">
+            <Link href="/deals" className="flex items-center gap-3 bg-white rounded-2xl border border-[#F5DDC8] px-4 py-3.5 active:scale-[0.99] transition-transform">
+              <span className="w-10 h-10 rounded-full bg-[#FFF1E6] flex items-center justify-center flex-shrink-0">
+                <TrendingDown className="w-5 h-5 text-[#D9773A]" aria-hidden="true" />
+              </span>
+              <span className="flex-1 min-w-0">
+                <span className="block text-[13px] font-black text-[#3F3434]">値下げ速報</span>
+                <span className="block text-[11px] font-bold text-[#8A7F7F]">価格推移から「今が買い時」の商品</span>
+              </span>
+              <ChevronRight className="w-4 h-4 text-[#C9BFB8]" aria-hidden="true" />
+            </Link>
+          </section>
+
+          {/* 人気のベビー用品 */}
           {products.length > 0 && (
-            <section>
-              <h2 className="text-lg font-black mb-4">人気のベビー用品ランキング</h2>
-              <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+            <section className="mt-8">
+              <div className="px-4"><SectionTitle href="/ranking/%E3%81%8A%E3%82%80%E3%81%A4" more="ランキング">人気のベビー用品</SectionTitle></div>
+              <ul className="flex gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
                 {products.map((p) => {
                   const price = getLowestPrice(p.shops);
                   return (
-                    <li key={p.id}>
-                      <Link
-                        href={`/product/${encodeURIComponent(p.id)}`}
-                        className="block bg-white rounded-2xl border border-[#F4EFEB] overflow-hidden hover:shadow-sm"
-                      >
-                        <div className="aspect-square bg-[#F9F6F3] p-3">
+                    <li key={p.id} className="flex-shrink-0 w-[148px]">
+                      <Link href={`/product/${encodeURIComponent(p.id)}`} className="block bg-white rounded-2xl border border-[#EFE8E2] overflow-hidden h-full">
+                        <div className="aspect-square bg-white p-2.5 border-b border-[#F4EFEB]">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={getProxiedImage(p.image, 'card')}
-                            alt={p.name}
-                            loading="lazy"
-                            className="w-full h-full object-contain"
-                          />
+                          <img src={getProxiedImage(p.image, 'card')} alt={cleanProductName(p.name, 40)} loading="lazy" width={140} height={140} className="w-full h-full object-contain" />
                         </div>
-                        <div className="p-3">
-                          {p.category && (
-                            <span className="text-[10px] text-[#A5A19E] font-bold">{p.category}</span>
-                          )}
-                          <h3 className="text-xs font-bold leading-snug line-clamp-2 mb-1">{p.name}</h3>
-                          <div className="flex items-center justify-between">
-                            <span className="text-sm font-black text-[#7B8E76]">
-                              {price > 0 ? `¥${price.toLocaleString()}〜` : '価格をチェック'}
-                            </span>
-                            {p.rating > 0 && (
-                              <span className="text-[10px] font-black text-[#D4AF37]">★ {p.rating}</span>
-                            )}
-                          </div>
+                        <div className="p-2.5">
+                          {p.category && <span className="text-[10px] text-[#8A7F7F] font-bold">{p.category}</span>}
+                          <h3 className="text-[11px] font-bold leading-snug line-clamp-2 min-h-[2.7em] text-[#3F3434]">{cleanProductName(p.name, 40)}</h3>
+                          <p className="mt-1 text-[13px] font-black text-[#2F3A2D]">{price > 0 ? `¥${price.toLocaleString()}〜` : '価格をチェック'}</p>
                         </div>
                       </Link>
                     </li>
@@ -231,46 +275,73 @@ export default async function Page() {
             </section>
           )}
 
-          {/* 選び方ガイド・記事（内部リンク） */}
+          {/* さがす：カテゴリ・月齢・ブランド */}
+          <section className="px-4 mt-8 space-y-6">
+            <nav aria-label="カテゴリ">
+              <SectionTitle>カテゴリから探す</SectionTitle>
+              <ul className="flex flex-wrap gap-1.5">
+                {CATEGORY_NAMES.map((name) => (
+                  <li key={name}><Link href={`/category/${encodeURIComponent(name)}`} className={chip}>{name}</Link></li>
+                ))}
+              </ul>
+            </nav>
+            <nav aria-label="月齢">
+              <SectionTitle>月齢から探す</SectionTitle>
+              <ul className="flex gap-1.5 overflow-x-auto -mx-4 px-4 pb-1 [scrollbar-width:none]">
+                {AGE_GUIDES.map((g) => (
+                  <li key={g.slug} className="flex-shrink-0"><Link href={`/age/${g.slug}`} className={chip}>{g.label}</Link></li>
+                ))}
+              </ul>
+            </nav>
+            {topBrands.length > 0 && (
+              <nav aria-label="ブランド">
+                <SectionTitle href="/brand">ブランドから探す</SectionTitle>
+                <ul className="flex flex-wrap gap-1.5">
+                  {topBrands.map((b) => (
+                    <li key={b.name}><Link href={`/brand/${encodeURIComponent(b.name)}`} className={chip}>{b.name}</Link></li>
+                  ))}
+                </ul>
+              </nav>
+            )}
+          </section>
+
+          {/* 選び方ガイド・記事 */}
           {articles.length > 0 && (
-            <section className="mt-10">
-              <h2 className="text-lg font-black mb-4">選び方ガイド・記事</h2>
-              <ul className="space-y-3">
+            <section className="px-4 mt-8">
+              <SectionTitle href="/article">選び方ガイド・記事</SectionTitle>
+              <ul className="bg-white rounded-2xl border border-[#EFE8E2] divide-y divide-[#F4EFEB]">
                 {articles.map((a) => (
                   <li key={a.slug}>
-                    <Link
-                      href={`/article/${encodeURIComponent(a.slug)}`}
-                      className="block bg-white rounded-2xl border border-[#F4EFEB] p-4 hover:shadow-sm"
-                    >
-                      <p className="text-sm font-bold leading-snug mb-1">{a.title}</p>
-                      {a.meta_description && (
-                        <p className="text-xs text-[#8E8282] leading-relaxed line-clamp-2">
-                          {a.meta_description}
-                        </p>
-                      )}
+                    <Link href={`/article/${encodeURIComponent(a.slug)}`} className="flex items-center gap-3 px-4 py-3.5">
+                      <span className="flex-1 min-w-0">
+                        <span className="block text-[13px] font-bold leading-snug text-[#3F3434] line-clamp-2">{a.title}</span>
+                      </span>
+                      <ChevronRight className="w-4 h-4 text-[#C9BFB8] flex-shrink-0" aria-hidden="true" />
                     </Link>
                   </li>
                 ))}
               </ul>
-              <Link href="/article" className="inline-block mt-3 text-xs font-black text-[#7B8E76] hover:underline">
-                記事・ガイドをすべて見る →
-              </Link>
             </section>
           )}
 
-          {/* iHerb特集（内部リンク） */}
-          <Link
-            href="/iherb"
-            className="flex items-center justify-between bg-[#EAF4F2] border border-[#CDE6E0] rounded-2xl px-5 py-4 mt-10"
-          >
-            <span className="text-sm font-black text-[#4C9A87]">iHerbで買える海外の人気ベビー・マタニティ用品</span>
-            <span className="text-xs font-black text-[#4C9A87]">→</span>
-          </Link>
-
-          {/* 運営者・価格の出し方（信頼の根拠） */}
-          <Link href="/about" className="block text-center text-xs font-bold text-[#6F6363] underline mt-6">
-            HonestBabyについて｜運営者・価格の出し方とルール
-          </Link>
+          {/* そのほか */}
+          <section className="px-4 mt-8 space-y-2.5">
+            <Link href="/iherb" className="flex items-center justify-between bg-[#EAF4F2] rounded-2xl px-4 py-3.5">
+              <span className="text-[13px] font-black text-[#3E7F70]">iHerbの人気ベビー・マタニティ用品</span>
+              <ChevronRight className="w-4 h-4 text-[#3E7F70]" aria-hidden="true" />
+            </Link>
+            <Link href="/about" className="flex items-center gap-3 bg-white rounded-2xl border border-[#EFE8E2] px-4 py-3.5">
+              <BadgeCheck className="w-5 h-5 text-[#5E7259] flex-shrink-0" aria-hidden="true" />
+              <span className="flex-1 min-w-0">
+                <span className="block text-[13px] font-black text-[#3F3434]">HonestBabyについて</span>
+                <span className="block text-[11px] font-bold text-[#8A7F7F]">運営者・価格の出し方とルール</span>
+              </span>
+              <ChevronRight className="w-4 h-4 text-[#C9BFB8]" aria-hidden="true" />
+            </Link>
+            <p className="pt-2 text-[10px] leading-relaxed text-[#8A7F7F]">
+              価格は楽天市場・Yahoo!ショッピングの取得時点のものです。Amazonの価格は掲載していません。当サイトはアフィリエイトプログラムに参加しています。
+            </p>
+          </section>
         </main>
         <SpaBottomNav />
       </div>
