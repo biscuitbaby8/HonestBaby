@@ -262,6 +262,11 @@ export default async function Page() {
             <span className="text-sm font-black text-[#4C9A87]">iHerbで買える海外の人気ベビー・マタニティ用品</span>
             <span className="text-xs font-black text-[#4C9A87]">→</span>
           </Link>
+
+          {/* 運営者・価格の出し方（信頼の根拠） */}
+          <Link href="/about" className="block text-center text-xs font-bold text-[#6F6363] underline mt-6">
+            HonestBabyについて｜運営者・価格の出し方とルール
+          </Link>
         </main>
       </div>
     </HomeClient>

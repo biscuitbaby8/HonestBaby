@@ -12,6 +12,7 @@ import SiteHeader from '@/src/components/SiteHeader';
 import SpaBottomNav from '@/src/components/SpaBottomNav';
 import BuylineCalc from '@/src/components/BuylineCalc';
 import BuylineFilter from '@/src/components/BuylineFilter';
+import BuylineRebate from '@/src/components/BuylineRebate';
 import { GIFT_ITEMS, giftStapleId } from '@/src/lib/giftItems';
 import { ageRangeLabel } from '@/src/components/ChristmasGiftPage';
 
@@ -258,7 +259,7 @@ export default async function AmazonSaleBuylinePage() {
 
   const amazonBtn = 'flex-shrink-0 inline-flex items-center gap-1 text-xs font-black bg-[#FF9F43] text-[#232F3E] px-3.5 py-2.5 rounded-xl shadow-sm active:scale-95 transition-transform';
   const chanceCell = (v) => (v
-    ? <span className="text-sm font-black text-[#2F4A2B]">¥{v.toLocaleString()}</span>
+    ? <span className="text-sm font-black text-[#2F4A2B]" data-buy={v}>¥{v.toLocaleString()}</span>
     : <span className="inline-block text-[10px] font-black text-white bg-[#5E7259] px-2 py-0.5 rounded-full">今が最安</span>);
 
   return (
@@ -311,7 +312,7 @@ export default async function AmazonSaleBuylinePage() {
                   <p className="text-[11px] font-black leading-snug line-clamp-2 min-h-[2.6em]">{p.name}</p>
                   <p className="text-[10px] font-bold text-[#6F6363] mt-0.5">{p.sub}</p>
                   <p className="mt-1.5 text-[9px] font-black text-[#4D5866]">この金額以下なら買い</p>
-                  <p className="text-lg font-black text-[#232F3E] leading-tight">¥{p.buy.toLocaleString()}</p>
+                  <p className="text-lg font-black text-[#232F3E] leading-tight" data-buy={p.buy}>¥{p.buy.toLocaleString()}</p>
                   <a href={p.amazon} target="_blank" rel="noopener noreferrer sponsored" data-cta-position="buyline-pick"
                     className="mt-2 text-center text-[11px] font-black bg-[#FF9F43] text-[#232F3E] rounded-xl py-2">Amazonで価格を見る</a>
                 </div>
@@ -320,6 +321,7 @@ export default async function AmazonSaleBuylinePage() {
           </section>
         )}
 
+        <BuylineRebate />
         <BuylineFilter chips={chips} />
 
         <div id="bl-list" className="pt-3">
@@ -361,7 +363,7 @@ export default async function AmazonSaleBuylinePage() {
                               </span>
                               <span className="text-right">
                                 <span className="block text-[9px] font-black text-[#4D5866]">買いライン</span>
-                                <span className="text-base font-black text-[#232F3E]">¥{p.buy.toLocaleString()}</span>
+                                <span className="text-base font-black text-[#232F3E]" data-buy={p.buy}>¥{p.buy.toLocaleString()}</span>
                               </span>
                               <span className="text-right min-w-[64px]">
                                 <span className="block text-[9px] font-black text-[#2F4A2B]">大チャンス（記録{maxDays}日）</span>
@@ -401,7 +403,7 @@ export default async function AmazonSaleBuylinePage() {
                       <div className="grid grid-cols-[1fr_auto] items-center gap-3 bg-[#FBF9F7] rounded-xl px-3 py-2">
                         <span>
                           <span className="block text-[9px] font-black text-[#4D5866]">買いライン（この金額以下なら買い）</span>
-                          <span className="text-base font-black text-[#232F3E]">¥{x.today.toLocaleString()}</span>
+                          <span className="text-base font-black text-[#232F3E]" data-buy={x.today}>¥{x.today.toLocaleString()}</span>
                         </span>
                         <span className="text-right">
                           <span className="block text-[9px] font-black text-[#2F4A2B]">大チャンス（記録{maxDays}日）</span>
@@ -443,7 +445,7 @@ export default async function AmazonSaleBuylinePage() {
                       <div className="grid grid-cols-[1fr_auto] items-center gap-3 bg-[#FBF9F7] rounded-xl px-3 py-2">
                         <span>
                           <span className="block text-[9px] font-black text-[#4D5866]">買いライン（この金額以下なら買い）</span>
-                          <span className="text-base font-black text-[#232F3E]">¥{x.today.toLocaleString()}</span>
+                          <span className="text-base font-black text-[#232F3E]" data-buy={x.today}>¥{x.today.toLocaleString()}</span>
                         </span>
                         <span className="text-right">
                           <span className="block text-[9px] font-black text-[#2F4A2B]">大チャンス（記録{maxDays}日）</span>

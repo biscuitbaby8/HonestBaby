@@ -22,6 +22,7 @@
 - `docs/staples.md` … 単価比較（定番）・買いライン早見表（/sale/amazon）・大物モデル辞書の仕組みと品目を追加する手順、セールの導線（ホームバナー・告知バー・セール登録）
 - `docs/promo.md` … SNS宣伝画像（Instagram・ストーリーズ・X）の作り方・サイズ・守ること・UTM のルール（作例 `marketing/2026-black-friday/`）
 - `docs/christmas.md` … クリスマスプレゼント特設ページ（/christmas）の仕組み・ギフト辞書の品目追加手順・ホームの案内
+- `docs/site-quality.md` … 一覧のノイズ除外・商品名の販促文除去・検索に出す商品ページの基準・サービス名の表記・運営者ページ（/about）のルール
 - Amazon の価格は載せない（アソシエイト規約 参加要件2(b)）。詳細は `docs/staples.md`
 
 ## SEO（修正・機能追加時は必ず配慮）

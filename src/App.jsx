@@ -87,7 +87,7 @@ const generateId = () =>
 const LEGAL_PAGES = {
   terms: {
     title: "利用規約",
-    content: "本利用規約は、Honest Baby（以下「本サービス」）の提供条件及び運営者とユーザーの皆様との間の権利義務関係を定めるものです。本サービスは、各ECサイトの商品情報を収集・比較するプラットフォームであり、商品の販売自体は行っておりません。ユーザーは、リンク先の各ショップの利用規約やプライバシーポリシーに同意の上、自己責任で商品を購入するものとします。"
+    content: "本利用規約は、HonestBaby（以下「本サービス」）の提供条件及び運営者とユーザーの皆様との間の権利義務関係を定めるものです。本サービスは、各ECサイトの商品情報を収集・比較するプラットフォームであり、商品の販売自体は行っておりません。ユーザーは、リンク先の各ショップの利用規約やプライバシーポリシーに同意の上、自己責任で商品を購入するものとします。"
   },
   privacy: {
     title: "プライバシーポリシー",
@@ -1173,7 +1173,7 @@ const App = () => {
 
   // AI Chat States
   const [chatMessages, setChatMessages] = useState([
-    { role: 'assistant', text: 'こんにちは！Honest BabyのAIコンサルタントです。ご自宅用からギフトまで、何でも相談してください。' }
+    { role: 'assistant', text: 'こんにちは！HonestBabyのAIコンサルタントです。ご自宅用からギフトまで、何でも相談してください。' }
   ]);
   const [userInput, setUserInput] = useState("");
   const [isAiTyping, setIsAiTyping] = useState(false);
@@ -2660,7 +2660,7 @@ const App = () => {
 【ユーザーからの相談】
 ${userText}`;
       } else if (isDiagnosis) {
-        prompt = `${babyContext}あなたはベビー用品比較アプリ「Honest Baby」のAIコンサルタントです。
+        prompt = `${babyContext}あなたはベビー用品比較アプリ「HonestBaby」のAIコンサルタントです。
 ユーザーは「5秒診断」を希望しています。以下の手順で厳格に進めてください。
 1. まず明るく挨拶し、「どんなアイテム（ベビーカー、抱っこ紐など）をお探しですか？」と1つだけ質問してください。
 2. その後、ライフスタイルや予算について1つずつ質問を投げてください。
@@ -2674,7 +2674,7 @@ ${userText}`;
           const price = p.shops?.[0]?.lowest_price ?? p.price;
           return `${i + 1}. ${p.name}（${price ? price.toLocaleString() + '円' : '価格不明'}）`;
         }).join('\n');
-        prompt = `${babyContext}あなたはベビー用品比較アプリ「Honest Baby」のAIコンサルタントです。
+        prompt = `${babyContext}あなたはベビー用品比較アプリ「HonestBaby」のAIコンサルタントです。
 
 【絶対ルール】
 - 必ず以下の【商品リスト】にある商品名だけを使ってください
@@ -3433,8 +3433,8 @@ ${userText}
     if (!selectedProduct) return;
     const shareUrl = getShareUrl();
     const shareData = {
-      title: `Honest Baby | ${selectedProduct.name}`,
-      text: `${selectedProduct.name}をHonest Babyでチェック！`,
+      title: `HonestBaby | ${selectedProduct.name}`,
+      text: `${selectedProduct.name}をHonestBabyでチェック！`,
       url: shareUrl
     };
 
@@ -4437,6 +4437,7 @@ ${userText}
             <button onClick={() => { setShowContactModal(true); setContactSent(false); setContactContent(''); setContactCategory('商品について'); }} className="flex items-center text-xs font-bold text-[#A5A19E] hover:text-[#5A4C4C] transition-colors"><Mail className="w-4 h-4 mr-2" /> お問い合わせ</button>
             <button onClick={() => setActiveLegalPage('terms')} className="flex items-center text-xs font-bold text-[#A5A19E] hover:text-[#5A4C4C] transition-colors"><FileText className="w-4 h-4 mr-2" /> 利用規約</button>
             <button onClick={() => setActiveLegalPage('privacy')} className="flex items-center text-xs font-bold text-[#A5A19E] hover:text-[#5A4C4C] transition-colors"><Shield className="w-4 h-4 mr-2" /> プライバシーポリシー</button>
+            <a href="/about" className="flex items-center text-xs font-bold text-[#A5A19E] hover:text-[#5A4C4C] transition-colors"><Info className="w-4 h-4 mr-2" /> HonestBabyについて（価格の出し方）</a>
             <button onClick={() => setActiveLegalPage('disclaimer')} className="flex items-center text-xs font-bold text-[#A5A19E] hover:text-[#5A4C4C] transition-colors text-left leading-relaxed"><Info className="w-4 h-4 mr-2 flex-shrink-0" /> 運営者情報・免責事項<br />(アフィリエイトについて)</button>
             <button onClick={() => setActiveLegalPage('tokushoho')} className="flex items-center text-xs font-bold text-[#A5A19E] hover:text-[#5A4C4C] transition-colors"><FileText className="w-4 h-4 mr-2" /> 特定商取引法に基づく表記</button>
           </div>
@@ -6143,9 +6144,9 @@ AI分析: ${selectedProduct.aiAnalysis || ''}
                   <h4 className="font-black text-[#5A4C4C]">アフィリエイトプログラムについて</h4>
                 </div>
                 <p className="text-xs text-[#8E8282] leading-relaxed">
-                  Honest Babyは、Amazon.co.jp、楽天市場、Yahoo!ショッピング、iHerb（Partnerize経由）、その他各公式ストア等を宣伝しリンクすることによって紹介料を獲得できるアフィリエイトプログラムの参加者です。
+                  HonestBabyは、Amazon.co.jp、楽天市場、Yahoo!ショッピング、iHerb（Partnerize経由）、その他各公式ストア等を宣伝しリンクすることによって紹介料を獲得できるアフィリエイトプログラムの参加者です。
                   <br /><br />
-                  Amazon.co.jpのアソシエイトとして、Honest Babyは適格販売により収入を得ています。
+                  Amazon.co.jpのアソシエイトとして、HonestBabyは適格販売により収入を得ています。
                 </p>
               </div>
             )}

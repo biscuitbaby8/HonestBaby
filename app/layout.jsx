@@ -5,7 +5,7 @@ import SalePromoBar from '../src/components/SalePromoBar';
 import '../src/index.css';
 
 const SITE_URL = 'https://honestbaby-care.com';
-const TITLE = 'HonestBaby - ベビー用品の最安値と買い時がわかる価格比較';
+const TITLE = 'HonestBaby（オネストベビー）｜ベビー用品の底値と買い時がわかる価格比較';
 const DESCRIPTION =
   '楽天・Yahoo!ショッピングの価格を毎日チェックし、おむつ・おしりふきは1枚あたりの単価で比較。価格推移から「今が買い時か」もわかる、ベビー用品の価格比較サイト。';
 

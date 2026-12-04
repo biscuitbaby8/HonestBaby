@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/src/lib/supabaseServer';
-import { formatDbProduct } from '@/src/lib/products';
+import { formatDbProduct, isListNoise } from '@/src/lib/products';
 import { AGE_GUIDES, getAgeGuide } from '@/src/lib/ageGuides';
 import SiteHeader from '@/src/components/SiteHeader';
 import ProductCardLink from '@/src/components/ProductCardLink';
@@ -40,8 +40,9 @@ async function fetchAgeProducts(categories) {
       // 重複商品（非代表）は 301 で代表ページへ飛ぶため、内部リンクには出さない
       .is('canonical_id', null)
       .order('popularity_rank', { ascending: true })
-      .limit(12);
-    return (data || []).map(formatDbProduct);
+      .limit(36);
+    // おむつケーキ・豆乳メーカー・おむつ用ゴミ箱など、月齢の人気アイテムとして不自然な商品は外す
+    return (data || []).filter((p) => !isListNoise(p, p.category)).slice(0, 12).map(formatDbProduct);
   } catch {
     return [];
   }

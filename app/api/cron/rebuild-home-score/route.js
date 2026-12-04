@@ -129,7 +129,7 @@ export async function GET(request) {
     for (let from = 0; ; from += PAGE) {
       const { data, error } = await supabase
         .from('products')
-        .select('id, name, brand, category, rating, reviews_count, popularity_rank, image_url, home_score, home_rank, is_indexable, shops:shops_prices(lowest_price)')
+        .select('id, name, brand, category, rating, reviews_count, popularity_rank, image_url, home_score, home_rank, is_indexable, last_synced_at, shops:shops_prices(lowest_price)')
         .or('is_blocked.is.null,is_blocked.eq.false')
         .is('canonical_id', null)
         .range(from, from + PAGE - 1);
@@ -175,6 +175,7 @@ export async function GET(request) {
       const indexable = isProductIndexable(shaped, {
         historyDays: sig?.days || 0,
         hasPrice,
+        lastSyncedAt: p.last_synced_at,
       });
       if (indexable) indexableCount++;
 

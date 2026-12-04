@@ -20,13 +20,21 @@ export const INDEXABLE_MIN_REVIEWS = 200;
 // 7日あれば価格推移グラフとして意味のある線が引ける。
 export const INDEXABLE_MIN_HISTORY_DAYS = 7;
 
+// 価格を最後に取れた日からの日数の上限。これを超えると「最後に価格を記録できたのは◯日前」の
+// 古い価格しか出せず、外部の評価でも「更新が止まったページ」と指摘された。戻れば翌晩に自動で再び見せる。
+export const INDEXABLE_MAX_STALE_DAYS = 14;
+
 /**
  * この商品ページを検索エンジンに見せてよいか。
  * @param {{reviewsCount?:number, reviews_count?:number, image?:string, image_url?:string}} product
  * @param {{historyDays?:number, hasPrice?:boolean}} signals
  */
-export function isProductIndexable(product, { historyDays = 0, hasPrice = false } = {}) {
+export function isProductIndexable(product, { historyDays = 0, hasPrice = false, lastSyncedAt = null } = {}) {
   if (!product) return false;
+  if (lastSyncedAt) {
+    const staleDays = (Date.now() - Date.parse(lastSyncedAt)) / 86400000;
+    if (!(staleDays <= INDEXABLE_MAX_STALE_DAYS)) return false;
+  }
   const reviews = Number(product.reviewsCount ?? product.reviews_count ?? 0);
   if (!(reviews >= INDEXABLE_MIN_REVIEWS)) return false;
   if (!(historyDays >= INDEXABLE_MIN_HISTORY_DAYS)) return false;
