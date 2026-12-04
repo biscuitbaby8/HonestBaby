@@ -35,6 +35,7 @@ Vercel は team `team_ifcAiqHjmcBJXqUZr48047Wq` / project `prj_8IWCsOvCLDQXh4o5S
 6. **利用状況**
    - `product_events` の直近7日の件数（event_type・shop別）と前週比。
    - Vercel Web Analytics は**有効になっている**（ダッシュボードの Analytics タブで見られる）。ただし Hobby プランでは MCP / API の集計（`count_pageviews` 等）が「Web Analytics not found」(404) になり取れない。点検では「取得不可・ダッシュボードのスクリーンショットをもらえれば読む」と書く。
+   - **GA4 は Windsor.ai の MCP で読める**（コネクタ `googleanalytics4`、アカウント `537924517` = HonestBaby）。直近7日のページ別閲覧（`page_path`・`screen_page_views`・`active_users`）、流入元（`landing_page`・`source`・`sessions`）、`affiliate_click` のページ別件数（`event_name`・`page_path`・`event_count`）を取り、特設ページ（`/sale/amazon`・`/christmas`）の閲覧とクリックを報告する。ボタン位置別は GA4 にカスタムディメンション `cta` が登録されていれば取れる。Search Console は Windsor に HonestBaby が追加されていれば `searchconsole` で読む。
 
 ## 問題があったとき
 

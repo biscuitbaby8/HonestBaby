@@ -173,55 +173,21 @@ export default function ChristmasGiftPage({ age, data, pageUrl, sale = null }) {
         </nav>
 
         {saleOn && (
-          <a href="/sale/amazon#xmas" data-cta-position="xmas-sale-band" className="block bg-[#232F3E] text-white rounded-2xl px-4 py-3 mb-3">
+          <a href="/sale/amazon#xmas" data-cta-position="xmas-sale-band" className="block bg-[#232F3E] text-white rounded-2xl px-4 py-2.5 mb-3">
             <span className="flex flex-wrap items-center gap-2">
               <span className="text-[10px] font-black bg-[#FF9F43] text-[#232F3E] px-2 py-0.5 rounded-full">{sale.shortName || sale.name} 開催中</span>
               {saleDays != null && <span className="text-[11px] font-black text-[#FFD7A8]">{saleDays <= 1 ? 'まもなく終了' : `あと${saleDays}日`}</span>}
             </span>
-            <span className="block mt-1 text-[13px] font-black leading-snug">プレゼントもセールで。下の「いまの最安」より安ければ、Amazonで買い時です</span>
-            <span className="block mt-1 text-[11px] font-bold text-[#FFD7A8]">おむつ・ミルクの買いライン早見表も見る →</span>
+            <span className="block mt-0.5 text-[12px] font-black leading-snug">「いまの最安」より安ければAmazonで買い時。早見表も見る →</span>
           </a>
         )}
 
-        <section className="bg-[#2F4A2B] text-white rounded-3xl px-5 py-5 mb-4">
-          <div className="flex flex-wrap gap-2 mb-2">
-            {daysLeft > 0 && <span className="text-[11px] font-black bg-white text-[#2F4A2B] px-2.5 py-1 rounded-full">クリスマスまで あと{daysLeft}日</span>}
-            <span className="text-[11px] font-bold bg-white/15 px-2.5 py-1 rounded-full">注文前に各ショップのお届け予定日を確認</span>
-          </div>
-          <h1 className="text-[22px] font-black leading-snug">{title}</h1>
-          <p className="mt-2 text-[13px] leading-relaxed text-[#EAF0E8]">
-            対象年齢・安全・<b className="text-white">12月の値上がり</b>まで、楽天・Yahoo!の実データで確かめた定番・人気のおもちゃだけを集めました。
+        <section className="bg-[#2F4A2B] text-white rounded-3xl px-5 py-4 mb-4">
+          {daysLeft > 0 && <span className="inline-block text-[11px] font-black bg-white text-[#2F4A2B] px-2.5 py-1 rounded-full mb-1.5">クリスマスまで あと{daysLeft}日</span>}
+          <h1 className="text-xl font-black leading-snug">{title}</h1>
+          <p className="mt-1 text-[12px] leading-relaxed text-[#EAF0E8]">
+            定番・人気のおもちゃを、楽天・Yahoo!の最安値と<b className="text-white">12月の値上がり</b>つきで。{data.updated ? `（更新：${fmtDateJa(data.updated)}）` : ''}
           </p>
-          {data.updated && <p className="mt-2 text-[10px] font-bold text-[#C9D6C6]">価格の更新：{fmtDateJa(data.updated)}</p>}
-        </section>
-
-        <section className="mb-4" aria-labelledby="age-pick">
-          <h2 id="age-pick" className="text-base font-black text-[#3F3434] mb-2">何歳の子に贈りますか？</h2>
-          <div className="grid grid-cols-4 gap-1.5">
-            {GIFT_AGES.map((a) => {
-              const on = age?.key === a.key;
-              return (
-                <Link
-                  key={a.key}
-                  href={`/christmas/${a.slug}`}
-                  aria-current={on ? 'page' : undefined}
-                  data-cta-position="xmas-age"
-                  className={`min-h-[56px] rounded-2xl flex flex-col items-center justify-center gap-0.5 border ${on ? 'bg-[#2F4A2B] text-white border-[#2F4A2B]' : 'bg-white text-[#3F3434] border-[#E8E1DC]'}`}
-                >
-                  <span className="text-[13px] font-black">{a.short}</span>
-                  <span className={`text-[9px] font-bold ${on ? 'text-[#D9E4D5]' : 'text-[#6F6363]'}`}>{a.hint}</span>
-                </Link>
-              );
-            })}
-            <Link
-              href="/christmas"
-              aria-current={!age ? 'page' : undefined}
-              className={`min-h-[56px] rounded-2xl flex flex-col items-center justify-center gap-0.5 border ${!age ? 'bg-[#2F4A2B] text-white border-[#2F4A2B]' : 'bg-white text-[#3F3434] border-[#E8E1DC]'}`}
-            >
-              <span className="text-[13px] font-black">すべて</span>
-              <span className={`text-[9px] font-bold ${!age ? 'text-[#D9E4D5]' : 'text-[#6F6363]'}`}>年齢を問わず</span>
-            </Link>
-          </div>
         </section>
 
         {picks.length > 0 && (
@@ -241,7 +207,7 @@ export default function ChristmasGiftPage({ age, data, pageUrl, sale = null }) {
                   className="flex-shrink-0 w-40 bg-white border border-[#F4EFEB] rounded-2xl p-2.5 space-y-1.5"
                 >
                   {x.image ? (
-                    <img src={getProxiedImage(x.image, 'card')} alt={x.g.name} width={140} height={110} loading="lazy" className="w-full h-28 rounded-xl object-contain bg-[#F9F6F3]" />
+                    <img src={getProxiedImage(x.image, 'card')} alt={x.g.name} width={140} height={110} className="w-full h-28 rounded-xl object-contain bg-[#F9F6F3]" />
                   ) : <div className="w-full h-28 rounded-xl bg-[#F4EFEB]" aria-hidden="true" />}
                   <span className="block text-[10px] font-black text-[#2F4A2B]">{giftTheme(x.g.themes[0])?.label}</span>
                   <span className="block text-xs font-black leading-snug text-[#3F3434] line-clamp-2">{x.g.name}</span>
@@ -251,6 +217,35 @@ export default function ChristmasGiftPage({ age, data, pageUrl, sale = null }) {
             </div>
           </section>
         )}
+
+        <section className="mb-4" aria-labelledby="age-pick">
+          <h2 id="age-pick" className="text-base font-black text-[#3F3434] mb-2">何歳の子に贈りますか？</h2>
+          <div className="grid grid-cols-4 gap-1.5">
+            {GIFT_AGES.map((a) => {
+              const on = age?.key === a.key;
+              return (
+                <Link
+                  key={a.key}
+                  href={`/christmas/${a.slug}`}
+                  aria-current={on ? 'page' : undefined}
+                  data-cta-position="xmas-age"
+                  className={`min-h-[50px] rounded-2xl flex flex-col items-center justify-center gap-0.5 border ${on ? 'bg-[#2F4A2B] text-white border-[#2F4A2B]' : 'bg-white text-[#3F3434] border-[#E8E1DC]'}`}
+                >
+                  <span className="text-[13px] font-black">{a.short}</span>
+                  <span className={`text-[9px] font-bold ${on ? 'text-[#D9E4D5]' : 'text-[#6F6363]'}`}>{a.hint}</span>
+                </Link>
+              );
+            })}
+            <Link
+              href="/christmas"
+              aria-current={!age ? 'page' : undefined}
+              className={`min-h-[50px] rounded-2xl flex flex-col items-center justify-center gap-0.5 border ${!age ? 'bg-[#2F4A2B] text-white border-[#2F4A2B]' : 'bg-white text-[#3F3434] border-[#E8E1DC]'}`}
+            >
+              <span className="text-[13px] font-black">すべて</span>
+              <span className={`text-[9px] font-bold ${!age ? 'text-[#D9E4D5]' : 'text-[#6F6363]'}`}>年齢を問わず</span>
+            </Link>
+          </div>
+        </section>
 
         <GiftFilter themes={themes} budgets={GIFT_BUDGETS} ages={age ? null : GIFT_AGES} />
 
