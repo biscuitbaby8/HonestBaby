@@ -538,12 +538,14 @@ const POPULAR_SEARCH_KEYWORDS = [
   'エルゴ アダプト', 'ニオイポイ', 'ネムリラ', '抱っこ紐 新生児', 'チャイルドシート i-Size',
 ];
 
-const App = () => {
+const App = ({ onReady } = {}) => {
   const router = useRouter();
   const pathname = usePathname();
 
   const [dbProducts, setDbProducts] = useState([]);
   const [dbLoading, setDbLoading] = useState(true);
+  // 商品データを読み終えたら知らせる（SSRホームを表示したまま待ち、読み終えてから切り替えるため。app/HomeClient.jsx）
+  useEffect(() => { if (!dbLoading) onReady?.(); }, [dbLoading, onReady]);
   const [dbError, setDbError] = useState(null);
 
   // Auth state
@@ -4497,8 +4499,8 @@ ${userText}
               </div>
             </div>
           ) : (
-            <button onClick={signInWithGoogle} className="w-full flex items-center justify-center gap-2 py-2.5 bg-[#F2ABAC] text-white rounded-2xl text-xs font-black hover:bg-[#e89899] transition-colors">
-              Googleでログイン
+            <button onClick={signInWithGoogle} className="w-full flex items-center justify-center gap-1.5 py-2 rounded-2xl text-[11px] font-bold text-[#A5A19E] hover:text-[#5A4C4C] hover:bg-[#F9F6F3] transition-colors" title="お気に入りや価格アラートを別の端末と同期できます">
+              ログイン（お気に入りを同期）
             </button>
           )}
           {favorites.length > 0 && (

@@ -3,7 +3,7 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import { Trophy, Flame, Lightbulb } from 'lucide-react';
 import { supabaseServer } from '@/src/lib/supabaseServer';
 import { formatDbProduct, getLowestPrice, sanitizeShops, CAT_META, getProxiedImage, cleanProductName } from '@/src/lib/products';
-import { toVCUrl, getAmazonUrl, withAmazonTag } from '@/src/lib/affiliate';
+import { toVCUrl, getAmazonUrl, withAmazonTag, getYahooSearchUrl } from '@/src/lib/affiliate';
 import { searchAmazonItems, selectAmazonItem } from '@/lib/amazonApi';
 import { saleBadgeLabel, saleMatchesShop, getTodayDeals, getShopBadge } from '@/src/lib/sales';
 import { NOINDEX_ROBOTS } from '@/src/lib/seo';
@@ -463,6 +463,23 @@ export default async function ProductPage({ params }) {
                     </li>
                   );
                 })}
+                {/* Yahoo!の価格が取れていない商品でも、比べる先がページごとにばらつかないよう検索リンクを出す（docs/site-quality.md） */}
+                {!shops.some((s) => /yahoo/i.test(s.name || '')) && (
+                  <li>
+                    <a
+                      href={getYahooSearchUrl(cleanProductName(product.name, 40))}
+                      target="_blank"
+                      rel="noopener noreferrer sponsored"
+                      data-cta-position="product-shoplist-yahoo-search"
+                      className="block rounded-2xl px-4 py-3 border bg-[#FBF9F7] border-[#F4EFEB] active:bg-[#F4EFEB] transition-colors"
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-xs font-bold text-[#5A4C4C]">Yahoo!ショッピング<span className="ml-1.5 text-[10px] text-[#8E8282]">価格は未取得</span></span>
+                        <span className="text-[11px] font-black text-white px-3 py-1.5 rounded-full whitespace-nowrap bg-[#F2ABAC]">Yahoo!で探す</span>
+                      </div>
+                    </a>
+                  </li>
+                )}
                 {/* Amazon: Creators APIで実価格が取れれば直リンク、未開通時はタグ付き検索リンク */}
                 {(() => {
                   const amazonCheapest = amazonPrice > 0 && amazonPrice === lowestAll;

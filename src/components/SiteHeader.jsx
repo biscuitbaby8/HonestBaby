@@ -2,7 +2,7 @@ import Link from 'next/link';
 import SiteSearchBar from './SiteSearchBar';
 
 // SSRページ共通のシンプルなヘッダー（ロゴ → ホームSPAへ／検索バー常設）
-export default function SiteHeader() {
+export default function SiteHeader({ home = false }) {
   return (
     <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-[#F4EFEB]">
       <div className="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between gap-4">
@@ -12,12 +12,14 @@ export default function SiteHeader() {
         <div className="flex-1 max-w-xs hidden sm:block">
           <SiteSearchBar />
         </div>
-        <Link
-          href="/"
-          className="text-xs font-bold text-white bg-[#7B8E76] px-4 py-2 rounded-full active:scale-95 transition-transform flex-shrink-0"
-        >
-          ホームに戻る
-        </Link>
+        {!home && (
+          <Link
+            href="/"
+            className="text-xs font-bold text-white bg-[#7B8E76] px-4 py-2 rounded-full active:scale-95 transition-transform flex-shrink-0"
+          >
+            ホームに戻る
+          </Link>
+        )}
       </div>
       <div className="max-w-5xl mx-auto px-4 pb-3 sm:hidden">
         <SiteSearchBar />

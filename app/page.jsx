@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import HomeClient from './HomeClient';
+import SiteHeader from '@/src/components/SiteHeader';
+import SpaBottomNav from '@/src/components/SpaBottomNav';
 import { supabaseServer } from '@/src/lib/supabaseServer';
 import {
   CATEGORY_TREE,
@@ -79,7 +81,9 @@ export default async function Page() {
       {/* SSR(サーバー描画)コンテンツ: クローラー向けの読めるHTML。
           アプリ(SPA)起動後はクライアント側で非表示にし、従来通りの表示に切り替わる。 */}
       <div className="min-h-screen bg-[#FFFDFB] text-[#5A4C4C]">
-        <main className="max-w-5xl mx-auto px-4 py-8">
+        {/* アプリの読み込み中もこのページをそのまま使えるよう、ヘッダーと下のナビを付ける（app/HomeClient.jsx） */}
+        <SiteHeader home />
+        <main className="max-w-5xl mx-auto px-4 pt-6 pb-32">
           <h1 className="text-2xl font-black leading-snug mb-3">
             ベビー用品の最安値と買い時がわかる価格比較サイト HonestBaby
           </h1>
@@ -268,6 +272,7 @@ export default async function Page() {
             HonestBabyについて｜運営者・価格の出し方とルール
           </Link>
         </main>
+        <SpaBottomNav />
       </div>
     </HomeClient>
   );

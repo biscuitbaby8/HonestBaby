@@ -12,7 +12,10 @@ export default function SiteSearchBar() {
 
   const submit = () => {
     const q = value.trim();
-    router.push(q ? `/?q=${encodeURIComponent(q)}` : '/?tab=search');
+    const url = q ? `/?q=${encodeURIComponent(q)}` : '/?tab=search';
+    // ホーム（SSR表示中・アプリは裏で読み込み中）ではアプリを ?q= 付きで起動し直す（app/HomeClient.jsx）
+    if (typeof window !== 'undefined' && window.location.pathname === '/') { window.location.href = url; return; }
+    router.push(url);
   };
 
   return (
