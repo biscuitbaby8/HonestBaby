@@ -88,7 +88,7 @@ export default async function RankingPage({ params }) {
       itemListElement: products.map((p, i) => ({
         '@type': 'ListItem',
         position: i + 1,
-        name: p.name,
+        name: cleanProductName(p.name, 80),
         url: `${SITE_URL}/product/${encodeURIComponent(p.id)}`,
       })),
     },
