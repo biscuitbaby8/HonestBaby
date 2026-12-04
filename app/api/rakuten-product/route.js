@@ -19,6 +19,8 @@ function nodeHttpsGet(url) {
       },
     }, (res) => {
       let data = '';
+      // 細切れの受信データを1つずつ文字にすると、切れ目にかかった日本語が「���」に化ける。UTF-8 として受け取る
+      res.setEncoding('utf8');
       res.on('data', chunk => { data += chunk; });
       res.on('end', () => resolve({ statusCode: res.statusCode, text: data }));
     });

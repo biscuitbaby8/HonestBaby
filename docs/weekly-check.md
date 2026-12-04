@@ -32,9 +32,11 @@ Vercel は team `team_ifcAiqHjmcBJXqUZr48047Wq` / project `prj_8IWCsOvCLDQXh4o5S
      メーカー公式で終売・容量変更（例：ほほえみ 800g→780g、マミーポコ テープの終売）を確認し、辞書を直すか外す（`docs/staples.md`「終売品・規格変更」）。
    - Amazonの価格は載せない（アソシエイト規約 参加要件2(b)。公式API導入までは買いラインのみ）。
 5. **表示**
-   - 主要ページ（/、/omutsu、/oshirifuki、/milk、/sale、/sale/amazon、/category/おむつ、/iherb）が200で返り、
+   - 主要ページ（/、/tanka、/ranking、/omutsu、/oshirifuki、/milk、/sale、/sale/amazon、/category/おむつ、/iherb）が200で返り、
      実ブラウザ（スマホ幅）で横はみ出しやJSエラーが無いか（Playwright は `/opt/pw-browsers/chromium`、networkidle は待たず load 後に数秒待つ）。
    - Vercel のランタイムエラー（直近7日）が増えていないか。
+   - /ranking と各カテゴリのランキング（/ranking/<カテゴリ>）の上位に、付属品・カテゴリ違い・同じモデルの重複が入っていないか。見つけたら `CATEGORY_NOISE`（docs/site-quality.md）に足す。
+   - 商品名の文字化け（`select count(*) from products where name like '%'||chr(65533)||'%'`）が減っているか（docs/products.md）。
 6. **利用状況**
    - `product_events` の直近7日の件数（event_type・shop別）と前週比。
    - Vercel Web Analytics は**有効になっている**（ダッシュボードの Analytics タブで見られる）。ただし Hobby プランでは MCP / API の集計（`count_pageviews` 等）が「Web Analytics not found」(404) になり取れない。点検では「取得不可・ダッシュボードのスクリーンショットをもらえれば読む」と書く。

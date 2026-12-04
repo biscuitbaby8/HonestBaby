@@ -31,3 +31,9 @@
 
 - 楽天・Yahoo! の API が長く止まると、45日を超えたところで大量の商品が非表示になりうる。`refresh-stale` の応答の `retire.retired` が普段（1回あたり数件）より大きく跳ねたら、API の状態を確認する。
 - 退場は削除ではない。データ（価格履歴など）は残り、復活すればそのまま使える。
+
+## 商品名の文字化け（「���」）
+- 楽天APIの応答を `res.on('data', c => data += c)` で受け取ると、細切れのデータを1つずつ文字にするため、切れ目にかかった日本語1文字が「���」（U+FFFD）に化ける。2026-12 に約60件見つかった。
+- 受信する所（`app/api/cron/sync-products` `sync-staples` `refresh-stale`、`app/api/rakuten` `rakuten-product` `admin-diag`）はすべて `res.setEncoding('utf8')` を付けた。**新しく https で受信する処理を書くときも必ず付ける**（`fetch` なら不要）。
+- すでに化けた名前は、次に sync-products でその商品が見つかったときに正しい名前で上書きされる。それまでは表示時に `cleanProductName` が「���」を取り除く（1文字欠けた表示になる）。
+- 確認：`select count(*) from products where name like '%'||chr(65533)||'%'` が減っていくこと（週次点検で見る）。
