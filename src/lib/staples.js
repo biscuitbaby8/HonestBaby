@@ -87,7 +87,8 @@ const LINES = [
     line: 'マミーポコ', lineSlug: 'mamypoko',
     must: [['マミーポコ']],
     not: ['おやすみ', '夜用', '水あそび'],
-    tape: ['nb', 's', 'm', 'l'], pants: ['m', 'l', 'big', 'xbig'],
+    // テープは店頭から消え、残る出品は転売価格だけになったため外した（2026-12。docs/staples.md「終売品」）
+    tape: [], pants: ['m', 'l', 'big', 'xbig'],
   },
   {
     brand: 'ゲンキ', brandSlug: 'genki', maker: 'ネピア',
@@ -145,7 +146,8 @@ const WIPE_STAPLES = simple('oshirifuki', [
 ]);
 
 const MILK_STAPLES = simple('milk', [
-  { id: 'milk-hohoemi', brand: 'ほほえみ', maker: '明治', name: '明治 ほほえみ 800g缶', keyword: '明治 ほほえみ 800g', must: [['ほほえみ']], not: ['キューブ', 'らくらくミルク', 'ステップ'] },
+  // ほほえみの大缶は 800g が2025年11月で製造終了し、780g が現行品（明治公式）。800g の残り在庫は割高なので拾わない
+  { id: 'milk-hohoemi', brand: 'ほほえみ', maker: '明治', name: '明治 ほほえみ 780g缶', keyword: '明治 ほほえみ 780g', must: [['ほほえみ'], ['780']], not: ['キューブ', 'らくらくミルク', 'ステップ', '800g', '800ｇ'] },
   { id: 'milk-haihai', brand: 'はいはい', maker: '和光堂', name: '和光堂 レーベンスミルク はいはい 810g缶', keyword: '和光堂 はいはい 810g', must: [['はいはい'], ['和光堂', 'レーベンス', 'アサヒ']], not: ['ぐんぐん'] },
   { id: 'milk-icreo', brand: 'アイクレオ', maker: 'グリコ', name: 'アイクレオ バランスミルク 800g缶', keyword: 'アイクレオ バランスミルク 800g', must: [['アイクレオ'], ['バランスミルク']], not: ['グローアップ'] },
   { id: 'milk-hagukumi', brand: 'はぐくみ', maker: '森永乳業', name: '森永 はぐくみ 800g缶', keyword: '森永 はぐくみ 800g', must: [['はぐくみ']], not: ['チルミル', 'エコらく', 'E赤ちゃん'] },

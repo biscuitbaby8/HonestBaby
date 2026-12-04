@@ -16,6 +16,8 @@ import { GIFT_ITEMS, giftStapleId } from '@/src/lib/giftItems';
 import { ageRangeLabel } from '@/src/components/ChristmasGiftPage';
 
 // クリスマスプレゼントのコーナーに出す人気の定番（年齢がばらけるように選ぶ。全品は /christmas）
+const OUTLIER_RATIO = 1.6;
+const OUTLIER_GROUPS = ['omutsu', 'milk'];
 const XMAS_PICKS = ['pooh-6way-merry', 'people-itazura', 'tomica-drive-pit', 'anpanman-kotoba-zukan', 'duplo-idea-box', 'plarail-basic', 'sylvanian-red-roof', 'lego-classic-yellow', 'kumon-study-shogi', 'tamagotchi-paradise'];
 
 // Amazonセールの「買いライン早見表」。
@@ -174,7 +176,17 @@ export default async function AmazonSaleBuylinePage() {
       chance: low ? buyPrice(low, q) : null,
     }));
     return { s, best, low, days: hist?.days || 0, packs };
-  }).filter(Boolean);
+  }).filter(Boolean).filter((r, _, all) => {
+    // 相場外れの安全装置：同じ仲間（おむつは同じサイズ、粉ミルクは全銘柄）の他銘柄の単価の中央値より
+    // 1.6倍超も高い品目は、転売・品薄・旧規格の残り在庫の価格とみなして買いラインに出さない。
+    // ローションやおしりふきは銘柄ごとの価格差がもともと大きいので対象外
+    if (!OUTLIER_GROUPS.includes(r.s.group)) return true;
+    const peers = all.filter((x) => x !== r && x.s.group === r.s.group && (r.s.group !== 'omutsu' || x.s.size === r.s.size))
+      .map((x) => x.best.unit_price).sort((a, b) => a - b);
+    if (peers.length < 3) return true;
+    const median = peers[Math.floor(peers.length / 2)];
+    return r.best.unit_price <= median * OUTLIER_RATIO;
+  });
 
   // おむつは「銘柄×タイプ」ごとにまとめ、サイズを行にする
   const groupRows = (group) => {
@@ -275,6 +287,9 @@ export default async function AmazonSaleBuylinePage() {
           <p className="mt-1.5 text-[13px] leading-relaxed text-[#E6E9ED]">
             Amazonの価格が<b className="text-[#FFD7A8]">この金額以下なら買い</b>。楽天・Yahoo!の最安から毎日計算しています。
           </p>
+          <p className="mt-1.5 text-[11px] leading-relaxed text-[#C4CAD2]">
+            ※表示価格（送料無料の出品を優先）での計算で、ポイント還元・クーポン・Amazon定期おトク便の割引は含みません。還元が大きい日は楽天・Yahoo!の方が実質お得なこともあります。
+          </p>
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-bold text-[#D5DAE0]">
             <span><span className="text-[10px] font-black bg-white text-[#232F3E] px-1.5 py-0.5 rounded mr-1">買いライン</span>楽天・Yahoo!最安</span>
             <span><span className="text-[10px] font-black bg-[#5E7259] text-white px-1.5 py-0.5 rounded mr-1">大チャンス</span>記録上の最安（{maxDays}日間）</span>
@@ -349,7 +364,7 @@ export default async function AmazonSaleBuylinePage() {
                                 <span className="text-base font-black text-[#232F3E]">¥{p.buy.toLocaleString()}</span>
                               </span>
                               <span className="text-right min-w-[64px]">
-                                <span className="block text-[9px] font-black text-[#2F4A2B]">大チャンス</span>
+                                <span className="block text-[9px] font-black text-[#2F4A2B]">大チャンス（記録{maxDays}日）</span>
                                 {chanceCell(p.chance)}
                               </span>
                             </div>
@@ -389,7 +404,7 @@ export default async function AmazonSaleBuylinePage() {
                           <span className="text-base font-black text-[#232F3E]">¥{x.today.toLocaleString()}</span>
                         </span>
                         <span className="text-right">
-                          <span className="block text-[9px] font-black text-[#2F4A2B]">大チャンス</span>
+                          <span className="block text-[9px] font-black text-[#2F4A2B]">大チャンス（記録{maxDays}日）</span>
                           {chanceCell(x.chance)}
                         </span>
                       </div>
@@ -431,7 +446,7 @@ export default async function AmazonSaleBuylinePage() {
                           <span className="text-base font-black text-[#232F3E]">¥{x.today.toLocaleString()}</span>
                         </span>
                         <span className="text-right">
-                          <span className="block text-[9px] font-black text-[#2F4A2B]">大チャンス</span>
+                          <span className="block text-[9px] font-black text-[#2F4A2B]">大チャンス（記録{maxDays}日）</span>
                           {chanceCell(x.chance)}
                         </span>
                       </div>
