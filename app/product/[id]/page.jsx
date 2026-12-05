@@ -11,7 +11,6 @@ import { fetchActiveSale } from '@/src/lib/salesServer';
 import SiteHeader from '@/src/components/SiteHeader';
 import SpaBottomNav from '@/src/components/SpaBottomNav';
 import ProductCardLink from '@/src/components/ProductCardLink';
-import ProductAppGate from '@/src/components/ProductAppGate';
 import ShareButtons from '@/src/components/ShareButtons';
 import ReviewHelpfulButton from '@/src/components/ReviewHelpfulButton';
 import PriceHistoryChart from '@/src/components/PriceHistoryChart';
@@ -342,7 +341,9 @@ export default async function ProductPage({ params }) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       {/* アプリ利用経験者はその場でアプリ起動（従来の商品モーダル表示）、
           検索エンジン・初訪問者にはこのSSRページをそのまま表示する。 */}
-      <ProductAppGate productId={product.id}>
+      {/* 以前はアプリを使ったことのある端末でここからアプリ（全商品の読み込み）を起動し、商品モーダルで開いていた。
+          閉じると古いアプリのホームに戻ってしまうため、2026-12 から全員このSSRページで表示する（docs/site-quality.md） */}
+      <>
         <div className="min-h-screen bg-[#FFFDFB] text-[#5A4C4C]">
           <SiteHeader />
           <main className="max-w-3xl mx-auto px-4 py-8">
@@ -597,7 +598,7 @@ export default async function ProductPage({ params }) {
 
           <SpaBottomNav />
         </div>
-      </ProductAppGate>
+      </>
     </>
   );
 }

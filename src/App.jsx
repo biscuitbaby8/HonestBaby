@@ -3459,6 +3459,8 @@ ${userText}
     setReviewTab('honest');
     try { sessionStorage.removeItem('honestBabyOpenProduct'); } catch { }
     if (typeof window !== 'undefined') window.history.replaceState(null, '', '/');
+    // アプリのホーム画面は使っていない（ホームはSSRの「底値チェッカー」）。ホームの上で商品を閉じたら新しいホームへ
+    if (activeTab === 'home' && typeof window !== 'undefined') window.location.href = '/';
   };
 
   // --- 各画面レンダリング ---

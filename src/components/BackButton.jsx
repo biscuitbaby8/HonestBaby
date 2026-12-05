@@ -9,6 +9,8 @@ export default function BackButton() {
   const onClick = () => {
     let fromSite = false;
     try { fromSite = !!document.referrer && new URL(document.referrer).origin === window.location.origin; } catch { /* noop */ }
+    // サイト内のリンクで移ってきた場合（referrer は変わらないので NavDepth が数えている）
+    try { if ((Number(sessionStorage.getItem('hb_nav_depth')) || 0) > 0) fromSite = true; } catch { /* noop */ }
     if (fromSite && window.history.length > 1) router.back();
     else router.push('/');
   };
