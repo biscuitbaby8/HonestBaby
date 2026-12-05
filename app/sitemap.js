@@ -50,13 +50,6 @@ export default async function sitemap() {
     priority: 0.8,
   }));
 
-  // 1枚あたり単価ページ（/unit-price/[category]）。内容量が「枚」で数えられる
-  // カテゴリのみ（src/lib/products.js の UNIT_PRICE_CATEGORIES）。
-  const unitPriceEntries = UNIT_PRICE_CATEGORIES.map((c) => ({
-    url: `${SITE_URL}/unit-price/${encodeURIComponent(c)}`,
-    changeFrequency: 'daily',
-    priority: 0.8,
-  }));
 
   // 定番おむつの単価ページ（/omutsu と /omutsu/[id]）。毎日更新される。
   // 出品が1件も無い定番は noindex にしているので、サイトマップにも載せない。
@@ -141,7 +134,6 @@ export default async function sitemap() {
     ...categoryEntries,
     ...ageEntries,
     ...rankingEntries,
-    ...unitPriceEntries,
     ...stapleEntries,
     ...subCategoryEntries,
     ...brandEntries,

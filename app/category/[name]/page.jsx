@@ -146,10 +146,10 @@ export default async function CategoryPage({ params }) {
           >
             人気ランキングTOP20 →
           </Link>
-          {/* 内容量が「枚」で数えられるカテゴリだけ、単価比較ページへ導線を出す */}
+          {/* 単価で比べられるカテゴリは「単価で比べる」へ（銘柄・サイズごとに照合した正確な単価） */}
           {UNIT_PRICE_CATEGORIES.includes(cat) && (
             <Link
-              href={`/unit-price/${encodeURIComponent(cat)}`}
+              href={cat === 'おむつ' ? '/omutsu' : '/oshirifuki'}
               className="inline-flex items-center gap-1.5 bg-[#EFF4EE] border border-[#CFDDCC] text-[#5F7359] text-xs font-black px-4 py-2 rounded-full active:scale-95 transition-transform"
             >
               1枚あたり単価で比較 →

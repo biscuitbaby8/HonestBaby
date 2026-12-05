@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { supabaseServer } from '@/src/lib/supabaseServer';
-import { getProxiedImage, cleanProductName, UNIT_PRICE_CATEGORIES } from '@/src/lib/products';
+import { getProxiedImage, cleanProductName } from '@/src/lib/products';
+import { filterRealDrops, isVariantListing } from '@/src/lib/deals';
 import { buildFaqLd } from '@/src/lib/categoryGuides';
 import SiteHeader from '@/src/components/SiteHeader';
 import SpaBottomNav from '@/src/components/SpaBottomNav';
@@ -34,7 +35,10 @@ async function fetchMovers() {
     supabaseServer.rpc('price_drops', { window_days: DROP_DAYS, lim: LIMIT }),
     supabaseServer.rpc('price_lows', { window_days: LOW_DAYS, lim: LIMIT }),
   ]);
-  return { drops: drops?.data || [], lows: lows?.data || [] };
+  // 値下がりページ（/deals）と同じ基準で、入数を選ぶ出品と「いつもの値段に戻っただけ」の商品を外す（docs/site-quality.md）
+  const rawDrops = (drops?.data || []).filter((d) => !isVariantListing(d.name));
+  const kept = await filterRealDrops(rawDrops.map((d) => ({ ...d, shop: d.shop_name, current_price: d.new_price })));
+  return { drops: kept, lows: (lows?.data || []).filter((d) => !isVariantListing(d.name)) };
 }
 
 function ProductRow({ item, rank, badge, sub }) {
@@ -77,7 +81,7 @@ export default async function PricePage() {
   const faq = [
     {
       q: '値下がり情報はどうやって集めていますか？',
-      a: 'HonestBabyが毎日、楽天市場・Yahoo!ショッピング・Amazonの価格を記録しています。その履歴を突き合わせて、同じショップで実際に価格が下がった商品だけを抽出しています。ショップが入れ替わっただけのものは値下がりとして扱いません。',
+      a: 'HonestBabyが毎日、楽天市場・Yahoo!ショッピングの価格を記録しています（Amazonの価格は規約により記録・掲載していません）。その履歴を突き合わせて、同じショップで実際に価格が下がった商品だけを抽出しています。ショップが入れ替わっただけのもの、入数やサイズを選んで買う出品、いつもの値段に戻っただけのもの（直前30日の3割以上の日がその値段以下）は値下がりとして扱いません。',
     },
     {
       q: '「最安値圏」とはどういう意味ですか？',
@@ -203,15 +207,12 @@ export default async function PricePage() {
             >
               セール・買い時カレンダー
             </Link>
-            {UNIT_PRICE_CATEGORIES.map((c) => (
-              <Link
-                key={c}
-                href={`/unit-price/${encodeURIComponent(c)}`}
-                className="inline-block px-4 py-2 rounded-full text-xs font-bold bg-[#F4EFEB] text-[#5A4C4C] hover:bg-[#E8E1DC]"
-              >
-                {c}の1枚あたり単価
-              </Link>
-            ))}
+            <Link
+              href="/tanka"
+              className="inline-block px-4 py-2 rounded-full text-xs font-bold bg-[#F4EFEB] text-[#5A4C4C] hover:bg-[#E8E1DC]"
+            >
+              単価で比べる（おむつ・おしりふき・ミルク）
+            </Link>
           </div>
         </section>
       </main>

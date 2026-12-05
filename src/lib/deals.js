@@ -19,7 +19,7 @@ export function isVariantListing(name) {
 
 // 「いつもの値段の1つ」に戻っただけの商品を外す：直前30日（今日から3日より前）の記録のうち、
 // 今の値段以下だった日が3割以上あれば、値下げではなく行ったり来たりしている値段とみなす（2026-12 精度点検）。
-async function filterRealDrops(drops) {
+export async function filterRealDrops(drops) {
   const ids = [...new Set(drops.map((d) => d.product_id))];
   if (ids.length === 0) return drops;
   const since = new Date(Date.now() - 33 * 86400000).toISOString().slice(0, 10);

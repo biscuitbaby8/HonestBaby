@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/src/lib/supabaseServer';
 import { markdownToHtml, extractFaq } from '@/src/lib/markdown';
+import { fillLiveData } from '@/src/lib/articleLive';
 import { buildFaqLd } from '@/src/lib/categoryGuides';
 import SiteHeader from '@/src/components/SiteHeader';
 import SpaBottomNav from '@/src/components/SpaBottomNav';
@@ -78,7 +79,9 @@ export default async function ArticlePage({ params }) {
 
   const others = await fetchLatestOthers(article.slug);
   const url = `${SITE_URL}/article/${encodeURIComponent(article.slug)}`;
-  const bodyHtml = markdownToHtml(article.content);
+  // 本文の {{u:…}} などの目印を、その日の最新の単価で埋める（src/lib/articleLive.js）
+  const content = await fillLiveData(article.content);
+  const bodyHtml = markdownToHtml(content);
   const published = article.created_at ? new Date(article.created_at) : null;
 
   const jsonLd = [
@@ -110,7 +113,7 @@ export default async function ArticlePage({ params }) {
 
   // 本文に「よくある質問」があればFAQPageも出力する（FAQリッチリザルト狙い）。
   // カテゴリ/ランキングページと同じ buildFaqLd を再利用する。
-  const faqLd = buildFaqLd(extractFaq(article.content));
+  const faqLd = buildFaqLd(extractFaq(content));
   if (faqLd) jsonLd.push(faqLd);
 
   return (
