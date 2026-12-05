@@ -67,7 +67,7 @@ export const BIG_MODELS = [
   { id: 'cybex-sirona-gi', cat: 'carseat', brand: 'サイベックス', name: 'サイベックス シローナ Gi i-Size', must: [['シローナ', 'sirona'], ['gi']], not: ['ベースt', 'シローナ t', 'sirona t', 'セパレート', 'ベース別売'], amazonKw: 'サイベックス シローナ Gi i-Size' },
   { id: 'cybex-cloud-g', cat: 'carseat', brand: 'サイベックス', name: 'サイベックス クラウド G', must: [['クラウド g', 'クラウドg', 'cloud g']], not: [], amazonKw: 'サイベックス クラウドG' },
   { id: 'joie-i-arc360', cat: 'carseat', brand: 'ジョイー', name: 'ジョイー アイアーク360°', must: [['アイアーク', 'i-arc']], not: [], amazonKw: 'Joie アイアーク360' },
-  { id: 'aprica-kururira-x-plus', cat: 'carseat', brand: 'アップリカ', name: 'アップリカ クルリラ エックス プラス', must: [['クルリラ'], ['エックス', ' x'], ['プラス', 'plus']], not: [], amazonKw: 'アップリカ クルリラ エックス プラス' },
+  { id: 'aprica-kururira-x-plus', cat: 'carseat', brand: 'アップリカ', name: 'アップリカ クルリラ エックス プラス', must: [['クルリラ'], ['エックス', ' x'], ['プラス', 'plus']], not: ['シェル AC', 'シェルAC', 'シェル AB', 'シェルAB', 'ベースなし', 'shellac', 'shell ac'], amazonKw: 'アップリカ クルリラ エックス プラス' },
   // ---- ベビーベッド・寝具 ----
   { id: 'farska-compactbed-free', cat: 'bed', brand: 'ファルスカ', name: 'ファルスカ コンパクトベッド フリー', must: [['コンパクトベッド'], ['free', 'フリー']], not: [], amazonKw: 'ファルスカ コンパクトベッド フリー' },
   { id: 'farska-compactbed-fit', cat: 'bed', brand: 'ファルスカ', name: 'ファルスカ コンパクトベッド フィット', must: [['コンパクトベッド'], ['フィット', 'fit']], not: ['フィットl', 'フィット l', 'fit l', 'fitl'], amazonKw: 'ファルスカ コンパクトベッド フィット' },
