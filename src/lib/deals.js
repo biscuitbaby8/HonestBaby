@@ -6,14 +6,47 @@ import { formatDbProduct, cleanProductName } from '@/src/lib/products';
 
 // price_drops ビュー: product_id / shop / current_price / usual_price / off_pct / at_low / is_recent_drop
 // （鮮度7日・過去60日で5%以上変動・「30日中央比7%以上安い」or「60日底値」を満たす商品のみ）
+// 入数・サイズを選んで買う出品（「80枚×12個 20枚×20個」のように入数が2通り以上書いてある等）。
+// 価格の変化が「値下げ」ではなく「表示される選択肢が変わった」だけのことがあるので値下がり一覧に出さない。
+const VARIANT_WORDS = /選べる|選択|よりどり|サイズ展開|カラー展開|バリエーション/;
+export function isVariantListing(name) {
+  const n = String(name || '').normalize('NFKC');
+  if (VARIANT_WORDS.test(n)) return true;
+  const counts = new Set([...n.matchAll(/(\d{1,4})\s*(?:枚|g|ml|個入|本入)/g)].map((m) => m[1]));
+  const sets = [...n.matchAll(/(\d{1,4})\s*枚\s*[x×*]\s*(\d{1,2})/g)].map((m) => `${m[1]}x${m[2]}`);
+  return new Set(sets).size >= 2 || (counts.size >= 3);
+}
+
+// 「いつもの値段の1つ」に戻っただけの商品を外す：直前30日（今日から3日より前）の記録のうち、
+// 今の値段以下だった日が3割以上あれば、値下げではなく行ったり来たりしている値段とみなす（2026-12 精度点検）。
+async function filterRealDrops(drops) {
+  const ids = [...new Set(drops.map((d) => d.product_id))];
+  if (ids.length === 0) return drops;
+  const since = new Date(Date.now() - 33 * 86400000).toISOString().slice(0, 10);
+  const until = new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10);
+  const { data } = await supabaseServer.from('price_history')
+    .select('product_id, shop_name, price, recorded_on')
+    .in('product_id', ids).gte('recorded_on', since).lt('recorded_on', until).limit(5000);
+  const by = {};
+  for (const r of data || []) (by[`${r.product_id}|${r.shop_name}`] ||= []).push(Number(r.price));
+  return drops.filter((d) => {
+    const prior = by[`${d.product_id}|${d.shop}`] || [];
+    if (prior.length < 10) return true; // 記録が少ない商品は判断しない（ビューの条件に任せる）
+    const cur = Number(d.current_price);
+    const sameOrLower = prior.filter((v) => v <= cur * 1.02).length;
+    return sameOrLower / prior.length < 0.3;
+  });
+}
+
 export async function fetchPriceDrops(limit = 40) {
   try {
-    const { data: drops, error } = await supabaseServer
+    const { data: rawDrops, error } = await supabaseServer
       .from('price_drops')
       .select('*')
       .order('off_pct', { ascending: false })
-      .limit(limit);
-    if (error || !drops || drops.length === 0) return [];
+      .limit(limit * 2);
+    if (error || !rawDrops || rawDrops.length === 0) return [];
+    const drops = (await filterRealDrops(rawDrops)).slice(0, limit * 2);
 
     const ids = drops.map((d) => d.product_id);
     const { data: prods } = await supabaseServer
@@ -38,7 +71,9 @@ export async function fetchPriceDrops(limit = 40) {
           isRecentDrop: !!d.is_recent_drop,
         };
       })
-      .filter(Boolean);
+      .filter(Boolean)
+      .filter((d) => !isVariantListing(d.product.name))
+      .slice(0, limit);
   } catch {
     return [];
   }
