@@ -8,13 +8,15 @@ export default function StoreCompare({ unit, scale = 1, decimals = 1, per, qtyUn
   const [qty, setQty] = useState('');
   const p = Number(price);
   const q = Number(qty);
-  const store = p > 0 && q > 0 ? p / q : null;
+  // 差は表示の桁に丸めた単価どうしで出す（見た目の引き算と合わせる）
+  const round = (v) => Number((v * scale).toFixed(decimals)) / scale;
+  const store = p > 0 && q > 0 ? round(p / q) : null;
   const fmt = (v) => `¥${(v * scale).toFixed(decimals)}`;
   const input = 'w-full rounded-xl border border-[#E8E1DC] bg-white px-3 py-2.5 text-right text-[15px] font-black text-[#3F3434]';
   let result = null;
   if (store) {
-    const diff = store - unit;
-    const pct = Math.abs(diff) / unit * 100;
+    const diff = store - round(unit);
+    const pct = Math.abs(diff) / round(unit) * 100;
     result = Math.abs(pct) < 2
       ? { tone: 'text-[#5A4C4C]', text: `ほぼ同じです（店頭 ${fmt(store)}/${per}・ネット ${fmt(unit)}/${per}）。近くで買えるなら店頭で十分です。` }
       : diff < 0

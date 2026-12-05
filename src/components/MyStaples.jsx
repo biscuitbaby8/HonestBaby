@@ -108,8 +108,10 @@ function StoreSheet({ items, onClose }) {
   const q = Number(qty);
   let result = null;
   if (x && p > 0 && q > 0) {
-    const store = p / q;
-    const unit = x.best.unit;
+    // 差は「表示している桁に丸めた単価どうし」で出す（29.3 と 31.4 なら 2.1。丸める前で引くと 2.2 になり、見た目の計算と合わない）
+    const round = (v) => Number((v * x.scale).toFixed(x.decimals)) / x.scale;
+    const store = round(p / q);
+    const unit = round(x.best.unit);
     const fmt = (v) => `¥${(v * x.scale).toFixed(x.decimals)}`;
     const diff = store - unit;
     const pct = (Math.abs(diff) / unit) * 100;
