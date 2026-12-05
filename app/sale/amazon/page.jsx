@@ -54,16 +54,20 @@ const SECTIONS = [
 ];
 
 // 過去90日の最安単価と記録日数（定番・モデルごと）。行数が増えるので件数を数えてから並列に読む。
+// 消耗品（定番）は送料無料の出品の記録だけを使う（見出しの「いまの最安」と同じ基準。送料区分は 2026-12-05 から記録）。
+// 以前の記録には送料別の安値や、別規格（新生児3000g用・大判おしりふき）の値が混ざっていたため使わない（docs/staples.md）。
+// 大物モデル・ギフトは1台の値段なので、これまでの記録も使う。
 async function fetchLows() {
   try {
     const since = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
+    const keep = 'shipping.eq.free,staple_id.like.model-%,staple_id.like.gift-%';
     const { count } = await supabaseServer.from('staple_history')
-      .select('staple_id', { count: 'exact', head: true }).gte('recorded_on', since);
+      .select('staple_id', { count: 'exact', head: true }).gte('recorded_on', since).or(keep);
     const pages = Math.min(Math.ceil((count || 0) / 1000), 40);
     const results = await Promise.all(
       Array.from({ length: pages }, (_, i) =>
         supabaseServer.from('staple_history').select('staple_id, unit_price, recorded_on')
-          .gte('recorded_on', since)
+          .gte('recorded_on', since).or(keep)
           .order('recorded_on', { ascending: true }).order('staple_id', { ascending: true }).order('mall', { ascending: true })
           .range(i * 1000, i * 1000 + 999)
       )
@@ -128,7 +132,9 @@ async function fetchBigItems() {
       // 付属品の取り違えで極端に安い履歴が混ざるのを防ぐため、今日の最安の70%未満は使わない
       const lows = x.ids.map((id) => lowById[id]).filter((v) => v >= x.today * 0.7);
       const low = lows.length ? Math.min(...lows) : null;
-      return { ...x, chance: low && low < x.today ? low : null, href: `/product/${x.bestId}`, internal: true };
+      // 予備の経路（商品DBの価格履歴）。履歴が1件も無いモデルは「記録中」にする
+      const hasHist = x.ids.some((id) => lowById[id]);
+      return { ...x, chance: low && low < x.today ? low : null, days: hasHist ? 90 : 0, href: `/product/${x.bestId}`, internal: true };
     });
   } catch {
     return [];
@@ -149,7 +155,7 @@ export default async function AmazonSaleBuylinePage() {
     if (best) {
       const hist = lows[modelStapleId(m)];
       const low = hist && hist.low < best.price && hist.low >= best.price * 0.7 ? hist.low : null;
-      return { m, today: best.price, chance: low, href: offerHref(best), mall: best.mall, internal: false };
+      return { m, today: best.price, chance: low, days: hist?.days || 0, href: offerHref(best), mall: best.mall, internal: false };
     }
     return dbBigItems.find((x) => x.m.id === m.id) || null;
   }).filter(Boolean);
@@ -159,7 +165,7 @@ export default async function AmazonSaleBuylinePage() {
     if (!best) return null;
     const hist = lows[giftStapleId(g)];
     const low = hist && hist.low < best.price && hist.low >= best.price * 0.7 ? hist.low : null;
-    return { g, today: best.price, chance: low, href: offerHref(best), mall: best.mall };
+    return { g, today: best.price, chance: low, days: hist?.days || 0, href: offerHref(best), mall: best.mall };
   }).filter(Boolean);
   const byStaple = groupByStaple(offers);
   const amazonSale = sale?.shop === 'amazon' ? sale : null;
@@ -176,6 +182,7 @@ export default async function AmazonSaleBuylinePage() {
       label: packLabelFor(list, q),
       buy: buyPrice(best.unit_price, q),
       chance: low ? buyPrice(low, q) : null,
+      days: hist?.days || 0,
     }));
     return { s, best, low, days: hist?.days || 0, packs };
   }).filter(Boolean).filter((r, _, all) => {
@@ -202,6 +209,8 @@ export default async function AmazonSaleBuylinePage() {
   };
   const latest = rows.reduce((m, r) => (r.best.fetched_at > m ? r.best.fetched_at : m), '');
   const maxDays = rows.reduce((m, r) => Math.max(m, r.days), 0);
+  // 送料無料の記録は 2026-12-05 から。7日分そろうまでは日数ではなく「記録中」と出す
+  const daysTag = maxDays >= 7 ? `記録${maxDays}日` : '記録中';
   const calcItems = rows.map((r) => ({
     id: r.s.id,
     name: r.s.name,
@@ -212,7 +221,7 @@ export default async function AmazonSaleBuylinePage() {
 
   const faq = [
     { q: '買いラインとは？', a: '楽天市場・Yahoo!ショッピングで今日いちばん安い単価（送料無料の出品を優先）に、パックの総数をかけた金額です。Amazonの価格がこれより安ければ、楽天・Yahoo!より安く買えます。' },
-    { q: '大チャンスとは？', a: `HonestBabyが価格の記録を始めてから（最長${maxDays}日間）の最安単価で計算した金額です。これより安ければ、記録上いちばん安い水準です。「今が最安」は、楽天・Yahoo!の今日の価格がすでに記録上の最安という意味です。` },
+    { q: '大チャンスとは？', a: `HonestBabyが価格の記録を始めてから（最長${maxDays}日間）の最安単価で計算した金額です。おむつ・ミルクなどの消耗品は、上の「いまの最安」と同じく送料無料の出品の記録だけを使います（送料の区別を記録し始めたのは2026年12月5日）。記録が7日分そろうまでは「記録中」と表示します。これより安ければ、記録上いちばん安い水準です。「今が最安」は、楽天・Yahoo!の今日の価格がすでに記録上の最安という意味です。` },
     { q: 'Amazonの価格は載っていないの？', a: 'Amazonの価格は各商品ページでご確認ください。このページは楽天・Yahoo!の価格から目安を計算しています。' },
   ];
 
@@ -259,9 +268,13 @@ export default async function AmazonSaleBuylinePage() {
   ].filter((p) => p.buy);
 
   const amazonBtn = 'flex-shrink-0 inline-flex items-center gap-1 text-xs font-black bg-[#FF9F43] text-[#232F3E] px-3.5 py-2.5 rounded-xl shadow-sm active:scale-95 transition-transform';
-  const chanceCell = (v) => (v
+  // 記録が7日分に満たない品目は「今が最安」と言えないので「記録中」にする（記録が無いのに最安と出さない）
+  const MIN_DAYS = 7;
+  const chanceCell = (v, days) => (v
     ? <span className="text-sm font-black text-[#2F4A2B]" data-buy={v}>¥{v.toLocaleString()}</span>
-    : <span className="inline-block text-[10px] font-black text-white bg-[#5E7259] px-2 py-0.5 rounded-full">今が最安</span>);
+    : (days || 0) < MIN_DAYS
+      ? <span className="inline-block text-[10px] font-black text-[#8E8282] bg-[#F4EFEB] px-2 py-0.5 rounded-full">記録中</span>
+      : <span className="inline-block text-[10px] font-black text-white bg-[#5E7259] px-2 py-0.5 rounded-full">今が最安</span>);
 
   return (
     <div className="min-h-screen bg-[#FBF9F7] text-[#5A4C4C]">
@@ -294,7 +307,7 @@ export default async function AmazonSaleBuylinePage() {
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-bold text-[#D5DAE0]">
             <span><span className="text-[10px] font-black bg-white text-[#232F3E] px-1.5 py-0.5 rounded mr-1">買いライン</span>楽天・Yahoo!最安</span>
-            <span><span className="text-[10px] font-black bg-[#5E7259] text-white px-1.5 py-0.5 rounded mr-1">大チャンス</span>記録上の最安（{maxDays}日間）</span>
+            <span><span className="text-[10px] font-black bg-[#5E7259] text-white px-1.5 py-0.5 rounded mr-1">大チャンス</span>{maxDays >= 7 ? `記録上の最安（${maxDays}日間）` : '記録上の最安（送料無料の記録が7日分たまると出ます）'}</span>
           </div>
           <div className="mt-3 flex items-center justify-between gap-2">
             {latest && <span className="text-[10px] text-[#C4CAD2]">{fmtDateJa(latest)}更新</span>}
@@ -367,8 +380,8 @@ export default async function AmazonSaleBuylinePage() {
                                 <span className="text-base font-black text-[#232F3E]" data-buy={p.buy}>¥{p.buy.toLocaleString()}</span>
                               </span>
                               <span className="text-right min-w-[64px]">
-                                <span className="block text-[9px] font-black text-[#2F4A2B]">大チャンス（記録{maxDays}日）</span>
-                                {chanceCell(p.chance)}
+                                <span className="block text-[9px] font-black text-[#2F4A2B]">大チャンス（{daysTag}）</span>
+                                {chanceCell(p.chance, p.days)}
                               </span>
                             </div>
                           ))}
@@ -407,8 +420,8 @@ export default async function AmazonSaleBuylinePage() {
                           <span className="text-base font-black text-[#232F3E]" data-buy={x.today}>¥{x.today.toLocaleString()}</span>
                         </span>
                         <span className="text-right">
-                          <span className="block text-[9px] font-black text-[#2F4A2B]">大チャンス（記録{maxDays}日）</span>
-                          {chanceCell(x.chance)}
+                          <span className="block text-[9px] font-black text-[#2F4A2B]">大チャンス（{x.days >= 7 ? `記録${x.days}日` : '記録中'}）</span>
+                          {chanceCell(x.chance, x.days)}
                         </span>
                       </div>
                     </div>
@@ -449,8 +462,8 @@ export default async function AmazonSaleBuylinePage() {
                           <span className="text-base font-black text-[#232F3E]" data-buy={x.today}>¥{x.today.toLocaleString()}</span>
                         </span>
                         <span className="text-right">
-                          <span className="block text-[9px] font-black text-[#2F4A2B]">大チャンス（記録{maxDays}日）</span>
-                          {chanceCell(x.chance)}
+                          <span className="block text-[9px] font-black text-[#2F4A2B]">大チャンス（{x.days >= 7 ? `記録${x.days}日` : '記録中'}）</span>
+                          {chanceCell(x.chance, x.days)}
                         </span>
                       </div>
                     </div>

@@ -142,7 +142,7 @@ const WIPE_STAPLES = simple('oshirifuki', [
   { id: 'wipes-goon', brand: 'グーン', maker: '大王製紙', name: 'グーン おしりふき', keyword: 'グーン おしりふき', must: [['グーン', 'GOO.N', 'Goo.N'], ['おしりふき']], not: ['流せる'] },
   { id: 'wipes-pigeon-thick', brand: 'ピジョン', maker: 'ピジョン', name: 'ピジョン おしりナップ やわらか厚手仕上げ', keyword: 'ピジョン おしりナップ やわらか厚手仕上げ', must: [['おしりナップ'], ['厚手仕上げ', 'やわらか厚手']], not: ['流せる', 'ふんわり'] },
   { id: 'wipes-pigeon-nagaseru', brand: 'ピジョン', maker: 'ピジョン', name: 'ピジョン トイレに流せるおしりナップ ふんわり厚手', keyword: 'ピジョン 流せる おしりナップ ふんわり厚手', must: [['おしりナップ'], ['流せる'], ['ふんわり']], not: [] },
-  { id: 'wipes-lec-999', brand: 'レック', maker: 'レック', name: 'レック 水99.9% おしりふき', keyword: 'レック 水99.9 おしりふき', must: [['レック', 'LEC', 'lec'], ['99.9'], ['おしりふき']], not: ['流せる', '手口'] },
+  { id: 'wipes-lec-999', brand: 'レック', maker: 'レック', name: 'レック 水99.9% ふんわりおしりふき', keyword: 'レック 水99.9 ふんわり おしりふき', must: [['レック', 'LEC', 'lec'], ['99.9'], ['おしりふき'], ['ふんわり']], not: ['流せる', '手口', 'プラス', '大判'] },
 ]);
 
 const MILK_STAPLES = simple('milk', [
@@ -178,11 +178,11 @@ const SHODOKU_STAPLES = simple('shodoku', [
 const SOAP_STAPLES = simple('soap', [
   { id: 'soap-pigeon-awa-refill', brand: 'ピジョン', maker: 'ピジョン', name: 'ピジョン 全身泡ソープ 詰めかえ用', keyword: 'ピジョン 全身泡ソープ 詰めかえ', must: [PIGEON, ['全身泡ソープ'], REFILL], not: ['フィルベビー', 'リペア', '濃密', '薬用', '個分'] },
   { id: 'soap-arau-awa-refill', brand: 'アラウベビー', maker: 'サラヤ', name: 'アラウベビー 泡全身ソープ 詰替用', keyword: 'アラウベビー 泡全身ソープ 詰替', must: [['アラウ', 'arau', 'Arau'], ['泡全身ソープ'], REFILL], not: [] },
-  { id: 'soap-minon-refill', brand: 'ミノン', maker: '第一三共ヘルスケア', name: 'ミノン ベビー全身シャンプー 詰替用', keyword: 'ミノン ベビー 全身シャンプー 詰替', must: [['ミノン', 'MINON', 'minon'], ['全身シャンプー'], REFILL], not: [] },
+  { id: 'soap-minon-refill', brand: 'ミノン', maker: '第一三共ヘルスケア', name: 'ミノン ベビー全身シャンプー 詰替用', keyword: 'ミノン ベビー 全身シャンプー 詰替', must: [['ミノン', 'MINON', 'minon'], ['ベビー'], ['全身シャンプー'], REFILL], not: [] },
 ]);
 
 const LOTION_STAPLES = simple('hoshitsu', [
-  { id: 'lotion-alobaby', brand: 'アロベビー', maker: 'アロベビー', name: 'アロベビー ミルクローション', keyword: 'アロベビー ミルクローション', must: [['アロベビー', 'alobaby', 'ALOBABY'], ['ミルクローション']], not: ['UV', 'uv', 'ミスト', 'ソープ', '薬用'] },
+  { id: 'lotion-alobaby', brand: 'アロベビー', maker: 'アロベビー', name: 'アロベビー ミルクローション', keyword: 'アロベビー ミルクローション', must: [['アロベビー', 'alobaby', 'ALOBABY'], ['ミルクローション']], not: ['UV', 'uv', 'ミスト', 'ソープ', '薬用', 'フェイスクリーム', 'クリームセット'] },
   { id: 'lotion-mamakids', brand: 'ママ&キッズ', maker: 'ナチュラルサイエンス', name: 'ママ&キッズ ベビーミルキーローション', keyword: 'ママキッズ ベビーミルキーローション', must: [['ママ&キッズ', 'ママアンドキッズ', 'mama&kids', 'Mama&Kids', 'MAMA&KIDS'], ['ミルキーローション']], not: [] },
   { id: 'lotion-atopita', brand: 'アトピタ', maker: '丹平製薬', name: 'アトピタ 保湿全身ミルキィローション', keyword: 'アトピタ 保湿全身ミルキィローション', must: [['アトピタ'], ['ミルキィローション']], not: [] },
   { id: 'lotion-minon', brand: 'ミノン', maker: '第一三共ヘルスケア', name: 'ミノン ベビー全身保湿ミルク', keyword: 'ミノン ベビー 全身保湿ミルク', must: [['ミノン', 'MINON', 'Minon'], ['ベビー'], ['保湿ミルク']], not: [] },
@@ -231,7 +231,7 @@ export function normalizeName(raw) {
 }
 
 // 新品のおむつ本体ではない出品
-const GLOBAL_NG = /おむつケーキ|オムツケーキ|おむつカバー|オムツカバー|布おむつ|大人用|中古|訳あり|わけあり|アウトレット|サンプル|お試し|試供|ペット|犬|猫|おしりふき|お尻ふき|ライナー|パッド|水遊び|水あそび|スイミング|トレーニング|トレパン|福袋|ギフトセット|選べる|よりどり|ふるさと納税/;
+const GLOBAL_NG = /ラッピング|おむつケーキ|オムツケーキ|おむつカバー|オムツカバー|布おむつ|大人用|中古|訳あり|わけあり|アウトレット|サンプル|お試し|試供|ペット|犬|猫|おしりふき|お尻ふき|ライナー|パッド|水遊び|水あそび|スイミング|トレーニング|トレパン|福袋|ギフトセット|選べる|よりどり|ふるさと納税/;
 
 // 商品名に含まれるサイズを全て返す。「ビッグより大きい」を先に抜いてから「ビッグ」を見る。
 export function detectSizes(name) {
@@ -344,6 +344,8 @@ export function matchOffer(staple, rawName, price) {
   if (sizes.length !== 1 || sizes[0] !== staple.size) return null;
   // 新生児用は「お誕生〜5000g」が定番。「お誕生〜3000g」（小さめ・低出生体重児向け）は別の規格なので混ぜない
   if (staple.size === 'nb' && /3000\s*g|3000ｇ|3\s*kg|小さめ|低出生/.test(name)) return null;
+  // 「3S」「小さめ」は新生児より小さい規格（パンパース はじめての肌へのいちばん 3S など）。「3S」の S をSサイズと読まない
+  if (/(?<![A-Za-z0-9])3S(?![A-Za-z])|小さめ|低出生/.test(name)) return null;
 
   const qty = parseTotalSheets(name);
   if (!qty || qty < 10 || qty > 800) return null;
@@ -417,10 +419,10 @@ function matchSimple(staple, rawName, price, rule) {
 }
 
 // 同じ定番の中で、中央値から大きく外れた出品は解析ミス（入数の読み違い）や転売価格の可能性が高いので落とす。
-// 安すぎる側は中央値の55%未満、高すぎる側は2倍超（例：ゲンキ パンツM 中央値26.5円/枚に対し86.5円/枚）
+// 安すぎる側は中央値の55%未満、高すぎる側は1.6倍超（例：ゲンキ パンツM 中央値26.5円/枚に対し86.5円/枚、パンパース 肌へのいちばん パンツM 38円に対しギフト包装72.9円）
 export function dropOutliers(offers) {
   if (offers.length < 3) return offers;
   const sorted = [...offers].sort((a, b) => a.unit_price - b.unit_price);
   const median = sorted[Math.floor(sorted.length / 2)].unit_price;
-  return offers.filter((o) => o.unit_price >= median * 0.55 && o.unit_price <= median * 2);
+  return offers.filter((o) => o.unit_price >= median * 0.55 && o.unit_price <= median * 1.6);
 }
