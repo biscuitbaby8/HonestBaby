@@ -118,7 +118,7 @@ async function fetchTopProducts() {
 
 const SectionTitle = ({ children, href, more = 'すべて見る' }) => (
   <div className="flex items-end justify-between mb-3">
-    <h2 className="text-[17px] font-black tracking-tight text-[#2F3A2D]">{children}</h2>
+    <h2 className="text-[19px] font-black tracking-tight text-[#2F3A2D]">{children}</h2>
     {href && (
       <Link href={href} className="text-[11px] font-black text-[#5E7259] flex items-center gap-0.5">
         {more}<ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -191,7 +191,7 @@ export default async function Page() {
           {today.picks.length > 0 && (
             <section className="px-4 mt-1">
               <div className="flex items-end justify-between mb-3">
-                <h2 className="text-[17px] font-black tracking-tight text-[#2F3A2D]">今日の底値</h2>
+                <h2 className="text-[19px] font-black tracking-tight text-[#2F3A2D]">今日の底値</h2>
                 {today.updated && <span className="text-[10px] font-bold text-[#8A7F7F]">{fmtDateJa(today.updated)}更新</span>}
               </div>
               <ul className="grid grid-cols-2 gap-2.5">

@@ -246,7 +246,7 @@ export default function MyStaples({ variant = 'home' }) {
   return (
     <div>
       <div className="flex items-end justify-between mb-2.5">
-        <h2 className="text-[17px] font-black tracking-tight text-[#2F3A2D] flex items-center gap-1.5"><Pin className="w-4 h-4 text-[#D97F82]" aria-hidden="true" />うちの定番</h2>
+        <h2 className="text-[19px] font-black tracking-tight text-[#2F3A2D] flex items-center gap-1.5"><Pin className="w-[18px] h-[18px] text-[#D97F82]" aria-hidden="true" />うちの定番</h2>
         {variant === 'home' && <Link href="/my" className="text-[11px] font-black text-[#5E7259]">編集</Link>}
       </div>
       {!data ? (
