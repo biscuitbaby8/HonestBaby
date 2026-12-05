@@ -279,12 +279,19 @@ const medianOf = (nums) => {
 // 表示前に (1)無効・不正行を除外 (2)中央値の40%未満の安値外れ値を除外 する。
 // これによりカード/詳細ヒーロー/ショップ比較欄の価格が常に一致する。
 const OUTLIER_MIN_RATIO = 0.4;
+// 30日以上更新されていないショップの価格は、同じ商品に新しい価格があれば使わない
+// （2026-05 に一度だけ取り込んだまま更新されていない行に、付属品・布地などの取り違えが残っていた。docs/products.md）
+const STALE_SHOP_DAYS = 30;
+const shopUpdatedAt = (s) => Date.parse(s?.last_updated ?? s?.lastUpdated ?? '') || 0;
 export const sanitizeShops = (shops) => {
   if (!Array.isArray(shops)) return [];
-  const valid = shops.filter((s) => {
+  let valid = shops.filter((s) => {
     const p = shopPriceOf(s);
     return p > 0 && isFinite(p) && !isBadRakutenRow(s);
   });
+  const cutoff = Date.now() - STALE_SHOP_DAYS * 86400000;
+  const fresh = valid.filter((s) => shopUpdatedAt(s) === 0 || shopUpdatedAt(s) >= cutoff);
+  if (fresh.length > 0 && fresh.length < valid.length) valid = fresh;
   if (valid.length < 2) return valid;
   const med = medianOf(valid.map(shopPriceOf));
   if (!(med > 0)) return valid;

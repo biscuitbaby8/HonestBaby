@@ -1216,7 +1216,9 @@ async function syncCategory(cat, log, opts = {}, startDelay = 0) {
               shop_type: rakutenHasOfficial ? 'official' : 'mall',
               lowest_price: rakutenLowest,
               source: 'rakuten',
-              sellers: JSON.stringify(rankedRakuten.slice(0, 5).map(serializeSeller))
+              sellers: JSON.stringify(rankedRakuten.slice(0, 5).map(serializeSeller)),
+              // 取り直した日時（表示側は30日以上古い価格を使わない。src/lib/products.js sanitizeShops）
+              last_updated: new Date().toISOString(),
             }], { onConflict: 'product_id,shop_name', ignoreDuplicates: false });
           await recordPriceHistory(productId, '楽天市場', rakutenLowest);
         }
@@ -1264,7 +1266,9 @@ async function syncCategory(cat, log, opts = {}, startDelay = 0) {
               shop_type: yahooHasOfficial ? 'official' : 'mall',
               lowest_price: yahooLowest,
               source: 'yahoo',
-              sellers: JSON.stringify(rankedYahoo.slice(0, 5).map(serializeSeller))
+              sellers: JSON.stringify(rankedYahoo.slice(0, 5).map(serializeSeller)),
+              // 取り直した日時（表示側は30日以上古い価格を使わない。src/lib/products.js sanitizeShops）
+              last_updated: new Date().toISOString(),
             }], { onConflict: 'product_id,shop_name', ignoreDuplicates: false });
           await recordPriceHistory(productId, 'Yahoo!ショッピング', yahooLowest);
         }
@@ -1334,6 +1338,7 @@ async function saveSubCatProduct(product, seller, source, shopName) {
       lowest_price: lowestPrice,
       source,
       sellers: JSON.stringify(sellersOut),
+      last_updated: new Date().toISOString(),
     }], { onConflict: 'product_id,shop_name', ignoreDuplicates: false });
     await recordPriceHistory(productId, shopName, lowestPrice);
 

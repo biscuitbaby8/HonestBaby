@@ -37,3 +37,13 @@
 - 受信する所（`app/api/cron/sync-products` `sync-staples` `refresh-stale`、`app/api/rakuten` `rakuten-product` `admin-diag`）はすべて `res.setEncoding('utf8')` を付けた。**新しく https で受信する処理を書くときも必ず付ける**（`fetch` なら不要）。
 - すでに化けた名前は、次に sync-products でその商品が見つかったときに正しい名前で上書きされる。それまでは表示時に `cleanProductName` が「���」を取り除く（1文字欠けた表示になる）。
 - 確認：`select count(*) from products where name like '%'||chr(65533)||'%'` が減っていくこと（週次点検で見る）。
+
+## ショップ別の価格の鮮度（2026-12-05 精度点検）
+- `shops_prices` の行は、価格を取り直すたびに `last_updated` を書き換える（sync-products・refresh-stale・ingest-product）。
+  以前は sync-products が `last_updated` を書いておらず、取り直した行と放置された行の区別がつかなかった（2026-12-05 に修正）。
+- 表示（`sanitizeShops`）は、同じ商品に新しい価格がある場合、30日以上更新されていないショップの価格を使わない。
+  2026-05 に一度だけ取り込んだまま更新されていない行に、付属品・布地・部品の価格（エルゴ抱っこ紐に1,970円、スリングに176円など）が残っていた。
+- 2026-12-05 に、30日以上更新されていない価格のうち、同じ商品に新しい価格がある行（約310件）を消した。
+  消す前に、price_history（取り直すたびに毎日1行残る）で、直近30日に記録がある組み合わせが含まれていないことを確かめた（0件）。
+  **同じ掃除をするときも、必ず price_history で「最近も更新されていた行」が含まれていないか確かめてから消す。**
+- これとは別に、ほかのショップの価格の中央値の4割未満は最安に使わない（`OUTLIER_MIN_RATIO`。付属品の取り違えよけ）。
