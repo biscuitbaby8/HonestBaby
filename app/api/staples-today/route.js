@@ -27,6 +27,7 @@ export async function GET() {
       per: perLabel(s.group),
       scale: GROUPS[s.group].scale,
       decimals: GROUPS[s.group].decimals,
+      qtyUnit: GROUPS[s.group].qtyUnit,
       // 楽天・Yahoo!それぞれの最安（還元率をモールごとに入れて「実質」で比べるため。送料無料を優先する基準は同じ）
       malls: Object.fromEntries(['rakuten', 'yahoo'].map((m) => {
         const o = bestOffer((by[s.id] || []).filter((x) => x.mall === m)) || (by[s.id] || []).filter((x) => x.mall === m).sort((a, b) => a.unit_price - b.unit_price)[0];
