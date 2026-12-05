@@ -24,11 +24,20 @@ async function filterRealDrops(drops) {
   if (ids.length === 0) return drops;
   const since = new Date(Date.now() - 33 * 86400000).toISOString().slice(0, 10);
   const until = new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10);
-  const { data } = await supabaseServer.from('price_history')
-    .select('product_id, shop_name, price, recorded_on')
-    .in('product_id', ids).gte('recorded_on', since).lt('recorded_on', until).limit(5000);
+  // PostgREST は1回1,000行まで。候補（約80商品×30日）は超えるので、並べ替えてページごとに読む
+  const data = [];
+  for (let page = 0; page < 10; page += 1) {
+    const { data: rows } = await supabaseServer.from('price_history')
+      .select('product_id, shop_name, price, recorded_on')
+      .in('product_id', ids).gte('recorded_on', since).lt('recorded_on', until)
+      .order('product_id').order('shop_name').order('recorded_on')
+      .range(page * 1000, page * 1000 + 999);
+    if (!rows?.length) break;
+    data.push(...rows);
+    if (rows.length < 1000) break;
+  }
   const by = {};
-  for (const r of data || []) (by[`${r.product_id}|${r.shop_name}`] ||= []).push(Number(r.price));
+  for (const r of data) (by[`${r.product_id}|${r.shop_name}`] ||= []).push(Number(r.price));
   return drops.filter((d) => {
     const prior = by[`${d.product_id}|${d.shop}`] || [];
     if (prior.length < 10) return true; // 記録が少ない商品は判断しない（ビューの条件に任せる）
