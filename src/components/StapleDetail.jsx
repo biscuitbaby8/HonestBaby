@@ -246,7 +246,7 @@ export default async function StapleDetail({ staple }) {
           </section>
         )}
 
-        <MyStaplePin id={staple.id} name={staple.name} />
+        <MyStaplePin id={staple.id} />
         {best && (
           <StoreCompare unit={best.unit_price} scale={g.scale} decimals={g.decimals} per={per} qtyUnit={g.qtyUnit} />
         )}
