@@ -7,6 +7,7 @@ import SiteHeader from '@/src/components/SiteHeader';
 import { dedupeSameModel } from '@/src/lib/bigItems';
 import SiteSearchBar from '@/src/components/SiteSearchBar';
 import SpaBottomNav from '@/src/components/SpaBottomNav';
+import MyStaples from '@/src/components/MyStaples';
 import { supabaseServer } from '@/src/lib/supabaseServer';
 import {
   CATEGORY_TREE,
@@ -178,6 +179,11 @@ export default async function Page() {
             <div className="mt-4">
               <SiteSearchBar />
             </div>
+          </section>
+
+          {/* うちの定番（端末に保存したピン留め。未登録なら作り方を1行で案内） */}
+          <section className="px-4 mt-1 mb-6">
+            <MyStaples />
           </section>
 
           {/* 今日の底値（このサイトの中心） */}

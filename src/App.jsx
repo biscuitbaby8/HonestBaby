@@ -11,7 +11,7 @@ import {
   FileText, Shield, Info, Edit2, Camera, Mail,
   LayoutGrid, Shirt, Utensils, Moon, Puzzle, Waves, Car, Leaf, Wind, Trash2, Repeat,
   ShoppingBag, Calendar, Trophy,
-  Tag,
+  Tag, TrendingDown,
 } from 'lucide-react';
 // カテゴリ定義は src/lib/products.js を単一の真実の源とする（SSRページと共有）
 import { CATEGORY_TREE, CATEGORIES, DIAPER_SIZE_BY_AGE, CATEGORY_AGE_SUGGESTIONS, getProxiedImage, getHighResImage, categorizeByName, parseQuantity, rankForPickup, bayesianRating, sanitizeShops, productMatchesSubSub } from './lib/products';
@@ -4467,7 +4467,7 @@ ${userText}
             { id: 'home',   label: 'ホーム',   icon: <Home className="w-5 h-5" />, href: '/' },
             { id: 'search', label: '検索',     icon: <Search className="w-5 h-5" /> },
             { id: 'unit',   label: '単価で比べる', icon: <Tag className="w-5 h-5" />, href: '/tanka' },
-            { id: 'feature', label: isChristmasSeason() ? 'クリスマス特集' : 'セール', icon: <Sparkles className="w-5 h-5" />, href: isChristmasSeason() ? '/christmas' : '/sale' },
+            { id: 'deals', label: '値下がり', icon: <TrendingDown className="w-5 h-5" />, href: '/deals' },
             { id: 'articles', label: '記事・コラム', icon: <FileText className="w-5 h-5" /> },
             { id: 'user',   label: 'マイページ', icon: <User className="w-5 h-5" /> },
           ].map(tab => (
@@ -6193,8 +6193,8 @@ AI分析: ${selectedProduct.aiAnalysis || ''}
             <Tag className="w-6 h-6" /><span className="text-[9px] font-black leading-none mt-0.5">単価</span>
           </a>
         </div>
-        <a href={isChristmasSeason() ? '/christmas' : '/sale'} className="flex flex-col items-center gap-1.5 transition-all text-[#D4CDC7] hover:text-[#A5A19E]">
-          <Sparkles className="w-6 h-6" /><span className="text-[9px] font-black uppercase tracking-tighter">{isChristmasSeason() ? 'クリスマス' : 'セール'}</span>
+        <a href="/deals" className="flex flex-col items-center gap-1.5 transition-all text-[#D4CDC7] hover:text-[#A5A19E]">
+          <TrendingDown className="w-6 h-6" /><span className="text-[9px] font-black uppercase tracking-tighter">値下がり</span>
         </a>
         <button onClick={() => setActiveTab('user')} className={`flex flex-col items-center gap-1.5 transition-all ${activeTab === 'user' ? 'text-[#7B8E76] scale-110' : 'text-[#D4CDC7] hover:text-[#A5A19E]'}`}>
           <User className={`w-6 h-6 ${activeTab === 'user' ? 'fill-current' : ''}`} /><span className="text-[9px] font-black uppercase tracking-tighter">マイ</span>

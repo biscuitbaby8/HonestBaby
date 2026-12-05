@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import Link from 'next/link';
 import { STAPLES, GROUPS, SIZE_ORDER, sizeInfo } from '@/src/lib/staples';
 import { fetchOffers, fetchAllOffers, fetchLowestEver, groupByStaple, bestOffer, canSummary } from '@/src/lib/staplesServer';
@@ -8,6 +9,8 @@ import { getProxiedImage } from '@/src/lib/products';
 import { NOINDEX_ROBOTS } from '@/src/lib/seo';
 import SiteHeader from '@/src/components/SiteHeader';
 import SpaBottomNav from '@/src/components/SpaBottomNav';
+import MyStaplePin from '@/src/components/MyStaplePin';
+import StoreCompare from '@/src/components/StoreCompare';
 
 // 定番（おむつ・おしりふき・粉ミルク）の個別ページ。3カテゴリで共通。
 const SITE_URL = 'https://honestbaby-care.com';
@@ -43,6 +46,8 @@ export async function buildStapleMetadata(staple) {
 }
 
 const offerHref = (o) => (o.mall === 'yahoo' ? toVCUrl(o.url) : o.url);
+
+const SHIP_RANK = { free: 0, cond: 1, paid: 2 };
 
 export default async function StapleDetail({ staple }) {
   const id = staple.id;
@@ -241,6 +246,11 @@ export default async function StapleDetail({ staple }) {
           </section>
         )}
 
+        <MyStaplePin id={staple.id} name={staple.name} />
+        {best && (
+          <StoreCompare unit={best.unit_price} scale={g.scale} decimals={g.decimals} per={per} qtyUnit={g.qtyUnit} />
+        )}
+
         {best && (
           <section className="grid grid-cols-2 gap-2 mb-8">
             {mallBest.map(({ mall, offer }) => (
@@ -327,10 +337,14 @@ export default async function StapleDetail({ staple }) {
         {best && (
           <section className="mb-10">
             <h2 className="text-base font-black mb-1">ショップ別・{perA}の安い順</h2>
-            <p className="text-[11px] text-[#8E8282] font-bold mb-3">入数が違っても比べられるよう、{perA}の単価で並べています。</p>
+            <p className="text-[11px] text-[#8E8282] font-bold mb-3">入数が違っても比べられるよう、{perA}の単価で並べています。上の「いまの最安」と同じく送料無料の出品を先に、送料別・条件付きの出品はその後にまとめています（送料を足すと単価が上がります）。</p>
             <ul className="space-y-2">
-              {offers.map((o, i) => (
-                <li key={`${o.mall}-${i}`}>
+              {[...offers].sort((a, b) => (SHIP_RANK[a.shipping] ?? 2) - (SHIP_RANK[b.shipping] ?? 2) || a.unit_price - b.unit_price).map((o, i, arr) => (
+                <Fragment key={`${o.mall}-${i}`}>
+                {i > 0 && o.shipping !== 'free' && arr[i - 1].shipping === 'free' && (
+                  <li className="pt-2 text-[11px] font-black text-[#8E8282]">送料別・条件付き送料無料の出品</li>
+                )}
+                <li>
                   <a
                     href={offerHref(o)}
                     target="_blank"
@@ -361,6 +375,7 @@ export default async function StapleDetail({ staple }) {
                     </span>
                   </a>
                 </li>
+                </Fragment>
               ))}
             </ul>
           </section>

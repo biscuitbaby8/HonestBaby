@@ -171,7 +171,7 @@ async function syncStaple(staple) {
     const best = (free.length ? free : list)[0];
     history.push({
       staple_id: staple.id, mall, recorded_on: jstDate(),
-      unit_price: best.unit_price, price: best.price, qty: best.qty,
+      unit_price: best.unit_price, price: best.price, qty: best.qty, shipping: best.shipping,
     });
   }
   if (history.length > 0) {

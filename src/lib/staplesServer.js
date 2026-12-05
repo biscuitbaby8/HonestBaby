@@ -36,13 +36,17 @@ export async function fetchOffers(stapleId) {
 }
 
 // 過去の最安単価（記録開始からの最小値と、その日付）
+// 記録上の最安。見出しの「いまの最安」と同じ基準にするため、送料無料の出品の記録だけで出す
+// （送料別の安値を混ぜると「いまは送料無料で¥26.8、記録上の最安は送料別の¥21.4」と食い違う）。
+// 送料区分を記録し始めたのは 2026-12-05。それより前の行（shipping が null）は使わない。
 export async function fetchLowestEver(stapleId) {
   try {
     const { data } = await supabaseServer.from('staple_history')
       .select('unit_price, recorded_on, mall')
-      .eq('staple_id', stapleId).order('unit_price', { ascending: true }).limit(1);
+      .eq('staple_id', stapleId).eq('shipping', 'free')
+      .order('unit_price', { ascending: true }).limit(1);
     const { count } = await supabaseServer.from('staple_history')
-      .select('recorded_on', { count: 'exact', head: true }).eq('staple_id', stapleId);
+      .select('recorded_on', { count: 'exact', head: true }).eq('staple_id', stapleId).eq('shipping', 'free');
     const row = data?.[0];
     return row ? { unitPrice: Number(row.unit_price), date: row.recorded_on, mall: row.mall, records: count || 0 } : null;
   } catch {
@@ -102,4 +106,46 @@ export function canSummary(staple, offers) {
     .filter((o) => o.cans === minFreeCans)
     .sort((a, b) => a.perCan - b.perCan)[0] || null;
   return { canQty, single, singles, byCans, freeSet };
+}
+
+// 「いま買い時か」の目安。過去30日の日ごとの最安（送料無料の記録だけ）の中央値と、いまの最安を比べる。
+// 記録が7日分に満たない定番は出さない（null）。送料区分の記録は 2026-12-05 から。
+//   いまが中央値の97%以下 → buy（相場より安い） / 105%以上 → high（やや高め） / それ以外 → normal
+export function marketBadge(current, dailyLows) {
+  if (!(current > 0) || !dailyLows || dailyLows.length < 7) return null;
+  const xs = [...dailyLows].sort((a, b) => a - b);
+  const med = xs[Math.floor(xs.length / 2)];
+  const diff = current - med;
+  const kind = current <= med * 0.97 ? 'buy' : current >= med * 1.05 ? 'high' : 'normal';
+  return { kind, median: med, diff };
+}
+
+// 定番ごとの過去30日の「日ごとの最安」（送料無料の記録だけ、楽天・Yahoo!の安いほう）
+export async function fetchDailyLows(days = 30) {
+  try {
+    const since = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
+    const rows = [];
+    for (let page = 0; page < 20; page += 1) {
+      const { data } = await supabaseServer.from('staple_history')
+        .select('staple_id, recorded_on, unit_price')
+        .eq('shipping', 'free').gte('recorded_on', since)
+        .not('staple_id', 'like', 'model-%').not('staple_id', 'like', 'gift-%').not('staple_id', 'like', 'iherb-%')
+        .order('staple_id').order('recorded_on').order('unit_price')
+        .range(page * 1000, page * 1000 + 999);
+      if (!data?.length) break;
+      rows.push(...data);
+      if (data.length < 1000) break;
+    }
+    const byDay = {};
+    for (const r of rows) {
+      const k = `${r.staple_id}|${r.recorded_on}`;
+      const v = Number(r.unit_price);
+      if (!(k in byDay) || v < byDay[k]) byDay[k] = v;
+    }
+    const out = {};
+    for (const [k, v] of Object.entries(byDay)) (out[k.split('|')[0]] ||= []).push(v);
+    return out;
+  } catch {
+    return {};
+  }
 }
