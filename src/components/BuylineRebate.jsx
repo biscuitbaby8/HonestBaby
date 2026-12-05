@@ -34,7 +34,8 @@ export default function BuylineRebate() {
       el.style.textDecoration = factor === 1 ? '' : 'underline';
       el.style.textDecorationColor = factor === 1 ? '' : '#FF9F43';
     });
-    try { localStorage.setItem(KEY, JSON.stringify({ r: rebate, d: discount })); } catch { /* noop */ }
+    // うちの定番（/my）で入れた Yahoo!の還元率（y）などを消さないよう、上書きではなく足し合わせる
+    try { const cur = JSON.parse(localStorage.getItem(KEY) || 'null') || {}; localStorage.setItem(KEY, JSON.stringify({ ...cur, r: rebate, d: discount })); } catch { /* noop */ }
   }, [rebate, discount]);
 
   const on = rebate > 0 || discount > 0;

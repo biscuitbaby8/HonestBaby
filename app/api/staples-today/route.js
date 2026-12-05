@@ -21,6 +21,13 @@ export async function GET() {
       group: s.group,
       path: `${g.path}/${s.id}`,
       per: perLabel(s.group),
+      scale: GROUPS[s.group].scale,
+      decimals: GROUPS[s.group].decimals,
+      // 楽天・Yahoo!それぞれの最安（還元率をモールごとに入れて「実質」で比べるため。送料無料を優先する基準は同じ）
+      malls: Object.fromEntries(['rakuten', 'yahoo'].map((m) => {
+        const o = bestOffer((by[s.id] || []).filter((x) => x.mall === m)) || (by[s.id] || []).filter((x) => x.mall === m).sort((a, b) => a.unit_price - b.unit_price)[0];
+        return [m, o ? { unit: o.unit_price, shipping: o.shipping } : null];
+      })),
       best: best ? {
         unit: best.unit_price, unitText: fmtUnit(best.unit_price, s.group), price: best.price, qty: best.qty, mall: best.mall, shipping: best.shipping,
       } : null,

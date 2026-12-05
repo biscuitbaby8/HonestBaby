@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Pin, X, Share, MoreVertical } from 'lucide-react';
-import { readMy, writeMy, MY_EVENT } from '@/src/lib/myStaples';
+import { readMy, writeMy, MY_EVENT, readRates, writeRates, RATE_EVENT } from '@/src/lib/myStaples';
 
 // 「うちの定番」：端末に保存したピン留め（よく買うおむつのサイズ・ミルクの銘柄など）の今日の最安と相場の目安。
 // ホームの一番上（variant="home"）と マイ（/my、variant="page"：外すボタン付き）で使う。docs/site-quality.md
@@ -14,6 +14,46 @@ const BADGE = {
   high: { cls: 'bg-[#FBE9DD] text-[#B5541C]', label: (d) => `相場より${d}高め` },
 };
 const A2HS_KEY = 'hb_a2hs_closed';
+const MALL_FULL = { rakuten: '楽天', yahoo: 'Yahoo!' };
+
+// 実質単価：モールごとの最安 ×（1 − そのモールの還元率）。還元率を入れると、表示価格では負けていたモールが逆転することもある
+function effective(x, rates) {
+  const rate = { rakuten: rates.r, yahoo: rates.y };
+  if (!(rates.r > 0 || rates.y > 0) || !x.best) return null;
+  let best = null;
+  for (const m of ['rakuten', 'yahoo']) {
+    const o = x.malls?.[m];
+    if (!o) continue;
+    const v = o.unit * (1 - (rate[m] || 0) / 100);
+    if (!best || v < best.v) best = { v, mall: m, pct: rate[m] || 0 };
+  }
+  if (!best) return null;
+  return { ...best, text: `¥${(best.v * x.scale).toFixed(x.decimals)}` };
+}
+
+// 還元率の設定（/my）。買いライン早見表の計算機と同じ保存先なので、どちらで入れても両方に効く
+function RateSettings({ rates }) {
+  const input = 'w-16 rounded-lg border border-[#E8E1DC] bg-white px-2 py-2 text-right text-sm font-black text-[#3F3434]';
+  return (
+    <div className="mt-3 bg-white border border-[#F4EFEB] rounded-2xl px-4 py-3">
+      <p className="text-[13px] font-black text-[#3F3434]">ポイント還元込みの「実質」で比べる</p>
+      <div className="mt-2.5 space-y-2 text-[12px] font-bold text-[#5A4C4C]">
+        {[['r', '楽天の還元率'], ['y', 'Yahoo!の還元率']].map(([k, label]) => (
+          <label key={k} className="flex items-center justify-between gap-3">
+            <span>{label}</span>
+            <span className="flex items-center gap-1">
+              <input type="number" inputMode="decimal" min="0" max="50" step="1" value={rates[k]} aria-label={`${label}（%）`}
+                onChange={(e) => writeRates({ [k]: e.target.value })} className={input} />%
+            </span>
+          </label>
+        ))}
+      </div>
+      <p className="mt-2 text-[10.5px] font-bold leading-relaxed text-[#8A7F7F]">
+        SPU・5と0のつく日・PayPayポイントなど、ふだんの還元率を入れると、うちの定番に「実質」の単価が出ます。この端末にだけ保存します。買いライン早見表の計算機と共通です。
+      </p>
+    </div>
+  );
+}
 
 function A2HSGuide() {
   const [show, setShow] = useState(false);
@@ -53,6 +93,13 @@ function A2HSGuide() {
 export default function MyStaples({ variant = 'home' }) {
   const [ids, setIds] = useState(null);
   const [data, setData] = useState(null);
+  const [rates, setRates] = useState({ r: 0, y: 0, d: 0 });
+  useEffect(() => {
+    const syncRates = () => setRates(readRates());
+    syncRates();
+    window.addEventListener(RATE_EVENT, syncRates);
+    return () => window.removeEventListener(RATE_EVENT, syncRates);
+  }, []);
   useEffect(() => {
     const sync = () => setIds(readMy());
     sync();
@@ -99,6 +146,11 @@ export default function MyStaples({ variant = 'home' }) {
                   <span className="flex items-baseline gap-2 flex-wrap mt-0.5">
                     <span className="text-[20px] font-black text-[#2F3A2D] leading-none">{x.best.unitText}<span className="text-[11px] font-bold text-[#6F6363]">/{x.per}</span></span>
                     <span className="text-[10.5px] font-bold text-[#8A7F7F]">{MALL[x.best.mall]}{x.best.shipping === 'free' ? '・送料無料' : ''}</span>
+                    {effective(x, rates) && (() => { const e = effective(x, rates); return (
+                      <span className="basis-full text-[11px] font-black text-[#8A4B00]">
+                        実質 {e.text}/{x.per}（{MALL_FULL[e.mall]}・ポイント{e.pct}%込み）
+                      </span>
+                    ); })()}
                     {x.badge && (
                       <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${BADGE[x.badge.kind].cls}`}>{BADGE[x.badge.kind].label(x.badge.diffText)}</span>
                     )}
@@ -114,6 +166,7 @@ export default function MyStaples({ variant = 'home' }) {
           ))}
         </ul>
       )}
+      {variant === 'page' && <RateSettings rates={rates} />}
       {variant === 'home' && <A2HSGuide />}
     </div>
   );
