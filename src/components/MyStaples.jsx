@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Pin, X, Share, MoreVertical } from 'lucide-react';
+import { groupColor } from '@/src/lib/palette';
 import { readMy, writeMy, MY_EVENT, readRates, writeRates, RATE_EVENT } from '@/src/lib/myStaples';
 
 // 「うちの定番」：端末に保存したピン留め（よく買うおむつのサイズ・ミルクの銘柄など）の今日の最安と相場の目安。
@@ -12,6 +13,11 @@ const BADGE = {
   buy: { cls: 'bg-[#E3F1E1] text-[#2F6B3A]', label: (d) => `30日の相場より${d}安い・買い時` },
   normal: { cls: 'bg-[#F4EFEB] text-[#6F6363]', label: () => 'いつもの相場' },
   high: { cls: 'bg-[#FBE9DD] text-[#B5541C]', label: (d) => `相場より${d}高め` },
+};
+const CHANGE = {
+  down: { cls: 'bg-[#E3F1E1] text-[#2F6B3A]', label: (t) => `昨日より${t}安い ↓` },
+  up: { cls: 'bg-[#FBE4E1] text-[#B4473F]', label: (t) => `昨日より${t}高い ↑` },
+  same: { cls: 'bg-[#F4EFEB] text-[#6F6363]', label: () => '昨日と同じ' },
 };
 const A2HS_KEY = 'hb_a2hs_closed';
 const MALL_FULL = { rakuten: '楽天', yahoo: 'Yahoo!' };
@@ -131,7 +137,7 @@ export default function MyStaples({ variant = 'home' }) {
   return (
     <div>
       <div className="flex items-end justify-between mb-2.5">
-        <h2 className="text-[17px] font-black tracking-tight text-[#2F3A2D] flex items-center gap-1.5"><Pin className="w-4 h-4 text-[#5F7359]" aria-hidden="true" />うちの定番</h2>
+        <h2 className="text-[17px] font-black tracking-tight text-[#2F3A2D] flex items-center gap-1.5"><Pin className="w-4 h-4 text-[#D97F82]" aria-hidden="true" />うちの定番</h2>
         {variant === 'home' && <Link href="/my" className="text-[11px] font-black text-[#5E7259]">編集</Link>}
       </div>
       {!data ? (
@@ -139,7 +145,7 @@ export default function MyStaples({ variant = 'home' }) {
       ) : (
         <ul className="space-y-2">
           {list.map((x) => (
-            <li key={x.id} className="flex items-center gap-2 bg-white border border-[#E4DCD5] rounded-2xl">
+            <li key={x.id} className="flex items-center gap-2 bg-white border border-[#E4DCD5] border-l-[4px] rounded-2xl" style={{ borderLeftColor: groupColor(x.group).fg + '66' }}>
               <Link href={x.path} className="flex-1 min-w-0 px-4 py-3">
                 <span className="block text-[12.5px] font-black text-[#3F3434] truncate">{x.name}</span>
                 {x.best ? (
@@ -151,6 +157,9 @@ export default function MyStaples({ variant = 'home' }) {
                         実質 {e.text}/{x.per}（{MALL_FULL[e.mall]}・ポイント{e.pct}%込み）
                       </span>
                     ); })()}
+                    {x.change && (
+                      <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${CHANGE[x.change.kind].cls}`}>{CHANGE[x.change.kind].label(x.change.text)}</span>
+                    )}
                     {x.badge && (
                       <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${BADGE[x.badge.kind].cls}`}>{BADGE[x.badge.kind].label(x.badge.diffText)}</span>
                     )}

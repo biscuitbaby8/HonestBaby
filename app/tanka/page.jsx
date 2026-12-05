@@ -6,6 +6,7 @@ import { bestOffer } from '@/src/lib/staplesServer';
 import { fmtUnit, perLabel } from '@/src/lib/staplesFormat';
 import SiteHeader from '@/src/components/SiteHeader';
 import SpaBottomNav from '@/src/components/SpaBottomNav';
+import { groupColor } from '@/src/lib/palette';
 
 // 「単価で比べる」の入口（下ナビの中央ボタン・ホームの見出しから来る）。docs/site-quality.md
 // 品目ごとに、比べている銘柄の数と、いまの最安単価（銘柄どうしで比べられる品目だけ）を出して各ページへつなぐ。
@@ -96,8 +97,8 @@ export default async function TankaPage() {
             return (
               <li key={group}>
                 <Link href={GROUPS[group].path} className="flex items-center gap-3 bg-white border border-[#EFE8E2] rounded-2xl p-3.5 active:scale-[0.99] transition-transform">
-                  <span className="w-11 h-11 rounded-full bg-[#EEF3EC] flex items-center justify-center flex-shrink-0">
-                    <Icon className="w-5 h-5 text-[#5E7259]" aria-hidden="true" />
+                  <span className="w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: groupColor(group).bg }}>
+                    <Icon className="w-5 h-5" style={{ color: groupColor(group).fg }} aria-hidden="true" />
                   </span>
                   <span className="flex-1 min-w-0">
                     <span className="block text-[15px] font-black text-[#2F3A2D]">{label}</span>

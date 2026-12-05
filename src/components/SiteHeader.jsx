@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import SiteSearchBar from './SiteSearchBar';
 import BackButton from './BackButton';
+import { Search, User } from 'lucide-react';
 
 // SSRページ共通のシンプルなヘッダー（ロゴ → ホーム／検索バー／戻る）。
 // 検索バーは1つだけ置き、スマホでは2段目（全幅）、PCではロゴの横に並べる（以前は2つ出力していて、読み上げやクローラーに重複して見えていた）。
@@ -16,6 +17,13 @@ export default function SiteHeader({ home = false }) {
           <SiteSearchBar />
         </div>
         {!home && <BackButton />}
+        {/* ホームはアプリのように右上に「検索」「マイ（うちの定番）」を置く。検索はアプリの画面なので読み直して開く */}
+        {home && (
+          <nav aria-label="ホームのメニュー" className="flex items-center gap-1 sm:hidden">
+            <a href="/?tab=search" aria-label="検索" className="w-10 h-10 rounded-full flex items-center justify-center text-[#6F6363] hover:bg-[#F4EFEB]"><Search className="w-[22px] h-[22px]" /></a>
+            <a href="/my" aria-label="マイ（うちの定番）" className="w-10 h-10 rounded-full flex items-center justify-center text-[#6F6363] hover:bg-[#F4EFEB]"><User className="w-[22px] h-[22px]" /></a>
+          </nav>
+        )}
       </div>
     </header>
   );

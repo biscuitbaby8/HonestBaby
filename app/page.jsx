@@ -8,6 +8,7 @@ import { dedupeSameModel } from '@/src/lib/bigItems';
 import SiteSearchBar from '@/src/components/SiteSearchBar';
 import SpaBottomNav from '@/src/components/SpaBottomNav';
 import MyStaples from '@/src/components/MyStaples';
+import { groupColor } from '@/src/lib/palette';
 import { supabaseServer } from '@/src/lib/supabaseServer';
 import {
   CATEGORY_TREE,
@@ -165,13 +166,13 @@ export default async function Page() {
         <main className="max-w-3xl mx-auto pb-32">
 
           {/* ヒーロー：何のサイトかを一文で。検索窓をすぐ下に */}
-          <section className="px-4 pt-5 pb-5 bg-gradient-to-b from-[#EEF3EC] to-[#FBF9F7]">
+          <section className="px-4 pt-5 pb-5 bg-[linear-gradient(160deg,#FCEFE9_0%,#F3F1E6_45%,#EAF1EA_75%,#FBF9F7_100%)]">
             <p className="inline-flex items-center gap-1.5 text-[11px] font-black text-[#3F5A3A] bg-white/80 border border-[#DCE6D8] px-2.5 py-1 rounded-full">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#5E9E57]" aria-hidden="true" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#E58E90]" aria-hidden="true" />
               毎日更新・楽天とYahoo!の実データ
             </p>
             <h1 className="mt-3 text-[26px] leading-[1.3] font-black tracking-tight text-[#2F3A2D]">
-              おむつもミルクも、<br /><span className="text-[#5E7259]">底値</span>がひと目でわかる。
+              おむつもミルクも、<br /><span className="text-[#4F6A4A] bg-[linear-gradient(transparent_62%,#F9D9CC_62%)] px-0.5">底値</span>がひと目でわかる。
             </h1>
             <p className="mt-2 text-[13px] leading-relaxed font-medium text-[#6F6363]">
               ベビー用品の最安値を、1枚・100gあたりの単価で毎日比較。「今が買い時か」もデータで確かめられます。
@@ -197,8 +198,8 @@ export default async function Page() {
                 {today.picks.map(({ label, s, best }) => (
                   <li key={s.id}>
                     <Link href={`${GROUPS[s.group].path}/${s.id}`} data-cta-position="home-today"
-                      className="block h-full bg-white rounded-2xl border border-[#EFE8E2] p-3.5 shadow-[0_2px_10px_rgba(90,76,76,0.04)] active:scale-[0.98] transition-transform">
-                      <span className="text-[10px] font-black text-[#5E7259] bg-[#EEF3EC] px-2 py-0.5 rounded-full">{label}</span>
+                      className="block h-full bg-white rounded-2xl border border-[#EFE8E2] border-t-[3px] p-3.5 shadow-[0_2px_10px_rgba(90,76,76,0.04)] active:scale-[0.98] transition-transform" style={{ borderTopColor: groupColor(s.group).fg + '55' }}>
+                      <span className="text-[10px] font-black px-2 py-0.5 rounded-full" style={{ background: groupColor(s.group).bg, color: groupColor(s.group).fg }}>{label}</span>
                       <p className="mt-2 text-[12px] font-bold leading-snug text-[#3F3434] line-clamp-2 min-h-[2.6em]">{s.name}</p>
                       <p className="mt-1.5 text-[22px] font-black leading-none text-[#2F3A2D]">
                         {fmtUnit(best.unit_price, s.group)}
@@ -247,8 +248,8 @@ export default async function Page() {
               {UNIT_LINKS.filter((u) => GROUPS[u.group]).map(({ group, label, Icon }) => (
                 <li key={group}>
                   <Link href={GROUPS[group].path} className="flex flex-col items-center gap-1.5 bg-white rounded-2xl border border-[#EFE8E2] py-3 active:scale-95 transition-transform">
-                    <span className="w-9 h-9 rounded-full bg-[#EEF3EC] flex items-center justify-center">
-                      <Icon className="w-[18px] h-[18px] text-[#5E7259]" aria-hidden="true" />
+                    <span className="w-9 h-9 rounded-full flex items-center justify-center" style={{ background: groupColor(group).bg }}>
+                      <Icon className="w-[18px] h-[18px]" style={{ color: groupColor(group).fg }} aria-hidden="true" />
                     </span>
                     <span className="text-[11px] font-black text-[#3F3434]">{label}</span>
                   </Link>

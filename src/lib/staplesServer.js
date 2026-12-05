@@ -143,9 +143,23 @@ export async function fetchDailyLows(days = 30) {
       if (!(k in byDay) || v < byDay[k]) byDay[k] = v;
     }
     const out = {};
-    for (const [k, v] of Object.entries(byDay)) (out[k.split('|')[0]] ||= []).push(v);
+    for (const [k, v] of Object.entries(byDay)) {
+      const [id, day] = k.split('|');
+      (out[id] ||= []).push(v);
+      // 日付つきでも持つ（「昨日より」の計算用）。recorded_on の昇順で並んでいる
+      ((out[id].days ||= [])).push({ day, v });
+    }
     return out;
   } catch {
     return {};
   }
+}
+
+// 「昨日より」：今日（日本時間）より前の、いちばん新しい日の最安（送料無料の記録）との差。無ければ null
+export function changeSincePrev(current, lows) {
+  if (!(current > 0) || !lows?.days?.length) return null;
+  const today = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
+  const prev = [...lows.days].reverse().find((d) => d.day < today);
+  if (!prev) return null;
+  return { diff: current - prev.v, day: prev.day };
 }
