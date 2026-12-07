@@ -31,21 +31,24 @@ const LINES = [
     line: 'さらさらケア', lineSlug: 'sarasara',
     must: [['パンパース'], ['さらさら']],
     not: ['肌へのいちばん', '肌いち', '通気性プラス', 'おやすみ', '夜用'],
-    tape: ['nb', 's', 'm', 'l'], pants: ['s', 'm', 'l', 'big', 'xbig'],
+    // パンツSは楽天・Yahoo!とも出品0件のため外した（2026-12-07 週次点検）
+    tape: ['nb', 's', 'm', 'l'], pants: ['m', 'l', 'big', 'xbig'],
   },
   {
     brand: 'パンパース', brandSlug: 'pampers', maker: 'P&G',
     line: '肌へのいちばん', lineSlug: 'hadaichi',
     must: [['パンパース'], ['肌へのいちばん', '肌いち']],
     not: ['さらさら', '通気性プラス', 'おやすみ', '夜用'],
-    tape: ['nb', 's', 'm'], pants: ['s', 'm', 'l', 'big'],
+    // パンツSは楽天・Yahoo!とも出品0件のため外した（2026-12-07 週次点検）
+    tape: ['nb', 's', 'm'], pants: ['m', 'l', 'big'],
   },
   {
     brand: 'メリーズ', brandSlug: 'merries', maker: '花王',
     line: 'エアスルー', lineSlug: 'airthrough',
     must: [['メリーズ'], ['エアスルー']],
     not: ['ファーストプレミアム', 'おやすみ', '夜用'],
-    tape: ['nb', 's', 'm', 'l'], pants: ['s', 'm', 'l', 'big', 'xbig'],
+    // テープLは2021年3月に生産終了（花王公式）。2026-12-07 週次点検で外した
+    tape: ['nb', 's', 'm'], pants: ['s', 'm', 'l', 'big', 'xbig'],
   },
   {
     brand: 'メリーズ', brandSlug: 'merries', maker: '花王',
@@ -73,7 +76,8 @@ const LINES = [
     line: 'まっさらさら通気', lineSlug: 'massarasara',
     must: [['グーン', 'GOO.N', 'Goo.N'], ['まっさらさら']],
     not: ['ぐんぐん', 'おやすみ', '夜用', 'スイミング'],
-    tape: ['nb', 's', 'm', 'l'], pants: ['m', 'l', 'big', 'xbig'],
+    // テープは楽天・Yahoo!とも出品0件（現在のグーンのテープは「超うす通気」）。2026-12-07 週次点検で外した
+    tape: [], pants: ['m', 'l', 'big', 'xbig'],
   },
   {
     brand: 'グーン', brandSlug: 'goon', maker: '大王製紙',
