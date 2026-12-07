@@ -80,6 +80,15 @@ const LINES = [
     tape: [], pants: ['m', 'l', 'big', 'xbig'],
   },
   {
+    // 現行のグーンのテープ（2026-12-07 追加）。「超うす通気 プレミアム」表記の出品も同じ商品
+    // パンツMは楽天・Yahoo!とも出品0件のため入れていない
+    brand: 'グーン', brandSlug: 'goon', maker: '大王製紙',
+    line: '超うす通気', lineSlug: 'chouusu',
+    must: [['グーン', 'GOO.N', 'Goo.N'], ['超うす通気', '超うす']],
+    not: ['まっさらさら', 'ぐんぐん', 'おやすみ', '夜用', 'スイミング'],
+    tape: ['nb', 's', 'm'], pants: ['l', 'big'],
+  },
+  {
     brand: 'グーン', brandSlug: 'goon', maker: '大王製紙',
     line: 'ぐんぐん吸収パンツ', lineSlug: 'gungun',
     must: [['グーン', 'GOO.N', 'Goo.N'], ['ぐんぐん']],
