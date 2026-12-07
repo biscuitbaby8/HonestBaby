@@ -31,6 +31,7 @@ Vercel は team `team_ifcAiqHjmcBJXqUZr48047Wq` / project `prj_8IWCsOvCLDQXh4o5S
    - **終売・規格変更の点検**：出品が2件未満の定番（`staple_offers` を `staple_id` ごとに数える）を洗い出す。2週続けて2件未満なら、
      メーカー公式で終売・容量変更（例：ほほえみ 800g→780g、マミーポコ テープの終売）を確認し、辞書を直すか外す（`docs/staples.md`「終売品・規格変更」）。
    - Amazonの価格は載せない（アソシエイト規約 参加要件2(b)。公式API導入までは買いラインのみ）。
+   - Amazon Creators API は「直近30日の発送済み注文10件以上」で使えるようになる（詳細は `docs/staples.md`）。`eligible` が true になったかだけ確かめ、false のあいだは報告に一行書くだけでよい。
 5. **表示**
    - 主要ページ（/、/tanka、/ranking、/omutsu、/oshirifuki、/milk、/sale、/sale/amazon、/category/おむつ、/iherb）が200で返り、
      実ブラウザ（スマホ幅）で横はみ出しやJSエラーが無いか（Playwright は `/opt/pw-browsers/chromium`、networkidle は待たず load 後に数秒待つ）。
