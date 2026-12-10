@@ -57,7 +57,7 @@ export async function pickModel(apiKey, kind = 'text') {
 // 1回の問い合わせ。失敗時は { error } を返す（例外を投げない）
 export async function groqChat({ apiKey, kind = 'text', messages, maxTokens = 1024, temperature = 0.3, json = false }) {
   const model = await pickModel(apiKey, kind);
-  if (!model) return { error: `no-model (available: ${(await listModels(apiKey)).join(',')})` };
+  if (!model) return { error: 'no-model' };
   const body = { model, messages, max_tokens: maxTokens, temperature };
   if (json) body.response_format = { type: 'json_object' };
   // qwen3 は考えた過程を本文に混ぜることがあるので隠す
