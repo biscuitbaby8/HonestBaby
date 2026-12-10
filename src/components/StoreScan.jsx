@@ -151,7 +151,7 @@ export default function StoreScan() {
   if (result?.malls) {
     for (const m of ['rakuten', 'yahoo']) {
       const v = result.malls[m];
-      if (v?.best) rungs.push({ mall: m, offer: v.best, count: v.count });
+      if (v?.best) rungs.push({ mall: m, offer: v.best, count: v.count, alt: v.cheapest || null });
       else if (v?.cheapest) rungs.push({ mall: m, offer: v.cheapest, count: v.count });
     }
   }
@@ -273,7 +273,7 @@ export default function StoreScan() {
                     <span className="text-[10.5px] font-black text-[#8A7F7F]">基準</span>
                   </li>
                 )}
-                {sorted.map(({ mall, offer, count }) => {
+                {sorted.map(({ mall, offer, count, alt }) => {
                   const diff = store ? offer.price - store : null;
                   const isTop = top && offer === top.offer;
                   return (
@@ -297,6 +297,11 @@ export default function StoreScan() {
                         </a>
                       </div>
                       <p className="mt-1 text-[10.5px] font-medium text-[#9A8F8F] line-clamp-1">{offer.shop}｜{offer.name}</p>
+                      {alt && (
+                        <a href={alt.url} target="_blank" rel="noopener noreferrer sponsored" className="mt-1 block text-[10.5px] font-black text-[#B5541C] underline">
+                          {SHIP[alt.shipping]}なら {yen(alt.price)} もあります（{alt.shop}・送料は別）
+                        </a>
+                      )}
                     </li>
                   );
                 })}
