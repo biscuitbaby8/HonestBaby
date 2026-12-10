@@ -8,6 +8,7 @@ import { Camera, ImagePlus, Loader2, ExternalLink, RotateCcw, Pencil, X, Check }
 
 const HISTORY_KEY = 'hb_store_scans';
 const HISTORY_MAX = 5;
+const BULK_KEY = 'hb_store_bulk';
 
 const readHistory = () => {
   try { const v = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
@@ -51,17 +52,22 @@ export default function StoreScan() {
   const [editing, setEditing] = useState(false);
   const [result, setResult] = useState(null);
   const [history, setHistory] = useState([]);
+  // まとめ買いも含めるか（端末に覚えておく）
+  const [bulk, setBulk] = useState(false);
 
-  useEffect(() => { setHistory(readHistory()); }, []);
+  useEffect(() => {
+    setHistory(readHistory());
+    try { setBulk(localStorage.getItem(BULK_KEY) === '1'); } catch { /* 読めなければオフ */ }
+  }, []);
 
-  const search = async (f) => {
+  const search = async (f, withBulk = bulk) => {
     setStep('searching');
     setError('');
     try {
       const r = await fetch('/api/store-search', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ maker: f.maker, name: f.name, variant: f.variant, volume: f.volume, jan: f.jan }),
+        body: JSON.stringify({ maker: f.maker, name: f.name, variant: f.variant, volume: f.volume, jan: f.jan, bulk: withBulk }),
       });
       if (r.status === 429) throw new Error('少し時間をおいてから、もう一度お試しください。');
       const d = await r.json();
@@ -141,6 +147,13 @@ export default function StoreScan() {
     await search(h.form);
   };
 
+  const toggleBulk = async () => {
+    const next = !bulk;
+    setBulk(next);
+    try { localStorage.setItem(BULK_KEY, next ? '1' : '0'); } catch { /* 保存できなくても動く */ }
+    if (form.name.trim().length >= 2 && step !== 'idle') await search(form, next);
+  };
+
   const reset = () => { setStep('idle'); setResult(null); setError(''); setThumb(''); setEditing(false); };
 
   const store = Number(form.price) > 0 ? Number(form.price) : null;
@@ -151,17 +164,22 @@ export default function StoreScan() {
   if (result?.malls) {
     for (const m of ['rakuten', 'yahoo']) {
       const v = result.malls[m];
-      if (v?.best) rungs.push({ mall: m, offer: v.best, count: v.count, alt: v.cheapest || null });
-      else if (v?.cheapest) rungs.push({ mall: m, offer: v.cheapest, count: v.count });
+      if (v?.best) rungs.push({ mall: m, kind: 'single', val: v.best.price, offer: v.best, count: v.count, alt: v.cheapest || null });
+      else if (v?.cheapest) rungs.push({ mall: m, kind: 'single', val: v.cheapest.price, offer: v.cheapest, count: v.count });
+      // まとめ買いは1個あたりの値段で並べる。1個売りより安いときだけ出す（高いまとめ買いは見せても意味がない）
+      const b = result.bulk && v?.bulk?.best;
+      if (b && (!v.best || b.unit < v.best.price)) rungs.push({ mall: m, kind: 'bulk', val: b.unit, offer: b, count: v.bulk.count });
     }
   }
-  const sorted = [...rungs].sort((a, b) => a.offer.price - b.offer.price);
+  const sorted = [...rungs].sort((a, b) => a.val - b.val);
   const top = sorted.find((r) => r.offer.shipping === 'free');
   let verdict = null;
   if (result && store && top) {
-    const diff = store - top.offer.price;
+    const diff = store - top.val;
     if (Math.abs(diff) <= Math.max(10, store * 0.02)) verdict = { tone: 'even', head: '店頭とネットはほぼ同じ値段', sub: '近くで買えるなら、今日は店頭で十分です。' };
-    else if (diff > 0) verdict = { tone: 'net', head: `ネットのほうが ${yen(diff)} 安い`, sub: `${MALL[top.mall]}の送料無料の最安と比べています。` };
+    else if (diff > 0) verdict = { tone: 'net', head: `ネットのほうが ${yen(diff)} 安い`, sub: top.kind === 'bulk'
+      ? `${MALL[top.mall]}で${top.offer.packs}個まとめて買うと1個あたり${yen(top.val)}（送料無料・${top.offer.packs}個で${yen(top.offer.price)}）。`
+      : `${MALL[top.mall]}の送料無料の最安と比べています。` };
     else verdict = { tone: 'store', head: `店頭のほうが ${yen(-diff)} 安い`, sub: 'ネットの送料無料の最安より安いので、今日はここで買うのがおすすめです。' };
   } else if (result && store && rungs.length) {
     verdict = { tone: 'even', head: '送料無料の出品はありませんでした', sub: 'ネットは送料が別にかかるので、送料を足して比べてください。' };
@@ -255,6 +273,19 @@ export default function StoreScan() {
             </form>
           )}
 
+          {(step === 'done' || step === 'searching') && form.name && (
+            <button type="button" role="switch" aria-checked={bulk} onClick={toggleBulk} disabled={busy}
+              className="mt-3 w-full flex items-center justify-between gap-3 rounded-2xl border border-[#E4DCD5] bg-white px-3.5 py-2.5 text-left disabled:opacity-60">
+              <span>
+                <span className="block text-[12.5px] font-black text-[#2F3A2D]">まとめ買いも含める</span>
+                <span className="block text-[10.5px] font-bold text-[#8A7F7F]">3個セットなどを1個あたりの値段にして比べます</span>
+              </span>
+              <span aria-hidden="true" className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${bulk ? 'bg-[#4F6A4A]' : 'bg-[#D9D2CC]'}`}>
+                <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${bulk ? 'left-[22px]' : 'left-0.5'}`} />
+              </span>
+            </button>
+          )}
+
           {step === 'done' && result && (
             <>
               {verdict && (
@@ -273,22 +304,26 @@ export default function StoreScan() {
                     <span className="text-[10.5px] font-black text-[#8A7F7F]">基準</span>
                   </li>
                 )}
-                {sorted.map(({ mall, offer, count, alt }) => {
-                  const diff = store ? offer.price - store : null;
+                {sorted.map(({ mall, kind, val, offer, count, alt }) => {
+                  const diff = store ? val - store : null;
                   const isTop = top && offer === top.offer;
                   return (
-                    <li key={mall} className={`rounded-2xl bg-white px-3.5 py-2.5 ${isTop ? 'ring-2 ring-[#4F6A4A]' : 'border border-[#ECE6E1]'}`}>
+                    <li key={`${mall}-${kind}`} className={`rounded-2xl bg-white px-3.5 py-2.5 ${isTop ? 'ring-2 ring-[#4F6A4A]' : 'border border-[#ECE6E1]'}`}>
                       <div className="flex items-center gap-3">
-                        <span className="w-[64px] shrink-0 text-[11.5px] font-black text-[#3F3434] leading-tight">{MALL[mall]}</span>
+                        <span className="w-[64px] shrink-0 text-[11.5px] font-black text-[#3F3434] leading-tight">
+                          {MALL[mall]}
+                          {kind === 'bulk' && <span className="mt-0.5 block w-fit rounded-full bg-[#F6C9A8] px-1.5 py-px text-[9.5px] text-[#3A2A1E]">まとめ買い</span>}
+                        </span>
                         <span className="flex-1 min-w-0">
-                          <span className="text-[17px] font-black text-[#2F3A2D] tabular-nums">{yen(offer.price)}</span>
+                          <span className="text-[17px] font-black text-[#2F3A2D] tabular-nums">{yen(val)}</span>
+                          {kind === 'bulk' && <span className="text-[10.5px] font-bold text-[#8A7F7F]">/個</span>}
                           {diff !== null && Math.abs(diff) >= 1 && (
                             <span className={`ml-1.5 text-[11.5px] font-black ${diff < 0 && offer.shipping === 'free' ? 'text-[#B5541C]' : 'text-[#8A7F7F]'}`}>
                               {diff < 0 ? `${yen(-diff)}安い` : `${yen(diff)}高い`}{offer.shipping !== 'free' && diff < 0 && '＋送料'}
                             </span>
                           )}
                           <span className={`block text-[10.5px] font-bold ${offer.shipping === 'free' ? 'text-[#2F6B3A]' : 'text-[#B5541C]'}`}>
-                            {SHIP[offer.shipping]}・同じ商品{count}件
+                            {kind === 'bulk' ? `${offer.packs}個で${yen(offer.price)}・${SHIP[offer.shipping]}` : `${SHIP[offer.shipping]}・同じ商品${count}件`}
                           </span>
                         </span>
                         <a href={offer.url} target="_blank" rel="noopener noreferrer sponsored"

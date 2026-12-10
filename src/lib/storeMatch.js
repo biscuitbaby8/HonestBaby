@@ -105,3 +105,42 @@ export function validJan(code) {
   const sum = d.reverse().reduce((a, n, i) => a + n * (i % 2 === 0 ? 3 : 1), 0);
   return (10 - (sum % 10)) % 10 === check;
 }
+
+// ---- まとめ買い（「まとめ買いも含める」をオンにしたとき） ----
+// 同じ商品・同じ容量が K 個まとまった出品だけを拾い、1個あたりの値段で比べる。
+// 中身が混ざる詰め合わせ・選べる・アソートや、個数が読めない／食い違う出品は外す（1個あたりを出せないため）。
+const BULK_NG = /詰め合わせ|詰合せ|よりどり|選べる|選り取り|アソート|各種|組み合わせ|組合せ|福袋|お試し|サンプル|試供|中古|訳あり|わけあり|アウトレット|ふるさと納税|定期便/;
+
+// 出品名から「何個まとめか」を読む。読み方が2通り以上あって食い違うときは null
+export function parsePacks(listingName, vol) {
+  // 空白は消さずに1つへまとめる（「60g×2 3個」を「×23」と読まないため）
+  const t = String(listingName || '').normalize('NFKC').replace(/\s+/g, ' ');
+  const found = new Set();
+  const add = (k) => { const n = Number(k); if (n >= 2 && n <= 48) found.add(n); };
+  if (vol) {
+    for (const m of t.matchAll(new RegExp(`${vol.n}(?:g|グラム|ml|${vol.unit}) ?[x×✕*] ?([1-9]\\d?)(?!\\d)`, 'gi'))) add(m[1]);
+  }
+  for (const m of t.matchAll(/[x×✕] ?([1-9]\d?)(?![\d.])(?:個|袋|箱|本|缶|パック|p|コ|セット)?/gi)) add(m[1]);
+  for (const m of t.matchAll(/(?<![\d.x×✕])([1-9]\d?) ?(?:個|袋|箱|缶|パック|コ)(?:セット|入り|組|まとめ)?/g)) add(m[1]);
+  if (found.size !== 1) return null;
+  return [...found][0];
+}
+
+export function matchBulk({ name, volume, variant }, listingName) {
+  const raw = String(listingName || '').normalize('NFKC');
+  // 商品名・種類の照合は1個売りと同じルール（容量・まとめ売りの判定だけを差し替える）
+  const base = matchListing({ name, variant, volume: '' }, listingName.replace(/セット|まとめ買い|まとめ売り|ケース販売|ケース売り|箱買い|[x×✕]\s*\d+|\d+\s*(?:個|袋|箱|缶|パック|コ)/g, ' '));
+  if (!base.ok) return base;
+  if (BULK_NG.test(raw)) return { ok: false, why: 'bulk-ng' };
+  const vol = parseVolume(volume);
+  const packs = parsePacks(raw, vol);
+  if (!packs) return { ok: false, why: 'packs-unknown' };
+  if (vol) {
+    const nums = volumesIn(raw, vol.unit);
+    if (!nums.includes(vol.n)) return { ok: false, why: 'volume-missing' };
+    // 別の数量は「合計量（60g×3＝180g）」のときだけ許す
+    if (nums.some((n) => n !== vol.n && Math.abs(n - vol.n * packs) > 0.01)) return { ok: false, why: 'other-volume' };
+  }
+  return { ok: true, packs };
+}
+

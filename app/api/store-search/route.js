@@ -1,7 +1,7 @@
 import { request as httpsRequest } from 'node:https';
 import { checkRateLimit } from '@/lib/rateLimit';
 import { searchUrl, withVersionFallback, rakutenSafeKeyword } from '@/src/lib/rakutenApi';
-import { matchListing, validJan } from '@/src/lib/storeMatch';
+import { matchListing, matchBulk, validJan } from '@/src/lib/storeMatch';
 import { getAmazonUrl } from '@/src/lib/affiliate';
 
 // 店頭の商品と「同じ商品・同じ容量・1個売り」の楽天・Yahoo!の出品を探して最安を返す（docs/store-scan.md）。
@@ -103,6 +103,8 @@ export async function POST(request) {
   const volume = clean(body?.volume, 20);
   const janRaw = clean(body?.jan, 20).replace(/\D/g, '');
   const jan = validJan(janRaw) ? janRaw : '';
+  // まとめ買いも含める（画面の切り替え）。まとめ売りは高値順の後ろに埋もれるので「セット」でも探す
+  const bulk = body?.bulk === true;
   if (name.length < 2) return Response.json({ error: 'name-required' }, { status: 400 });
 
   const query = [name, variant, volume].filter(Boolean).join(' ');
@@ -116,13 +118,16 @@ export async function POST(request) {
   // 語が多いと楽天・Yahoo!とも0件になりやすい。照合に通るものが無ければ、商品名だけでもう一度探す
   const want = { name, variant, volume };
   const anyHit = (list) => list.some((o) => matchListing(want, o.name).ok);
-  const [r3, y3] = await Promise.all([
+  const bulkQuery = [name, variant, volume, 'セット'].filter(Boolean).join(' ');
+  const [r3, y3, r4, y4] = await Promise.all([
     anyHit([...r1, ...r2]) ? [] : rakuten(name),
     anyHit([...y1, ...y2]) ? [] : yahoo({ query: name }),
+    bulk ? rakuten(bulkQuery) : [],
+    bulk ? yahoo({ query: bulkQuery }) : [],
   ]);
 
   const seen = new Set();
-  const all = [...r1, ...r2, ...r3, ...y1, ...y2, ...y3].filter((o) => {
+  const all = [...r1, ...r2, ...r3, ...r4, ...y1, ...y2, ...y3, ...y4].filter((o) => {
     if (!(o.price > 0) || !o.url) return false;
     const k = `${o.mall}:${o.url.split('?')[0]}:${o.price}:${o.name}`;
     if (seen.has(k)) return false;
@@ -135,12 +140,23 @@ export async function POST(request) {
   for (const mall of ['rakuten', 'yahoo']) {
     const list = matched.filter((o) => o.mall === mall);
     out[mall] = { count: list.length, ...pick(list) };
+    if (bulk) {
+      // まとめ売りは1個あたりの値段（unit）で比べる。packs＝何個まとめか
+      const bl = all
+        .filter((o) => o.mall === mall)
+        .map((o) => { const m = matchBulk(want, o.name); return m.ok ? { ...o, packs: m.packs, unit: Math.round(o.price / m.packs) } : null; })
+        .filter(Boolean);
+      const byUnit = (a, b) => a.unit - b.unit;
+      const free = bl.filter((o) => o.shipping === 'free').sort(byUnit);
+      out[mall].bulk = { count: bl.length, best: free[0] || null };
+    }
   }
 
   return Response.json({
     query,
     // 容量が分からないまま探したときは、別の容量が混ざりうることを画面で伝える
     volumeChecked: Boolean(volume),
+    bulk,
     malls: out,
     amazonUrl: getAmazonUrl([maker, name, variant, volume].filter(Boolean).join(' ')),
     checkedAt: new Date().toISOString(),
