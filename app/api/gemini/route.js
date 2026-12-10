@@ -1,5 +1,8 @@
 import { checkRateLimit } from '@/lib/rateLimit';
+import { groqChat } from '@/src/lib/groq';
 
+// AI相談（App.jsx）の文章生成。名前は昔の名残で gemini だが中身は Groq。
+// モデルは src/lib/groq.js が「今使えるもの」から選ぶ（決め打ちすると廃止で止まる）。
 export async function POST(request) {
   const limited = checkRateLimit(request, { limit: 10, windowMs: 60 * 1000, prefix: 'gemini' });
   if (limited) return limited;
@@ -16,37 +19,14 @@ export async function POST(request) {
     body = {};
   }
   const { prompt } = body;
-  if (!prompt) {
+  if (!prompt || typeof prompt !== 'string') {
     return Response.json({ error: 'Missing prompt' }, { status: 400 });
   }
-
-  try {
-    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({
-        model: 'qwen/qwen3.6-27b',
-        messages: [{ role: 'user', content: prompt }],
-        max_tokens: 1024,
-        temperature: 0.3,
-        reasoning_effort: 'none',
-        reasoning_format: 'hidden',
-      }),
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      const errMsg = data?.error?.message || JSON.stringify(data);
-      return Response.json({ text: '', error: errMsg }, { status: 200 });
-    }
-
-    // reasoning_format:'hidden' で通常は混入しないが、モデル側の挙動変化に備えた保険として
-    // 万一<think>ブロックが残っていても本文からは除去する。
-    const rawText = data.choices?.[0]?.message?.content || '';
-    const text = rawText.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
-    return Response.json({ text }, { status: 200 });
-  } catch (error) {
-    return Response.json({ text: '', error: error.message }, { status: 200 });
+  if (prompt.length > 30000) {
+    return Response.json({ error: 'Prompt too long' }, { status: 400 });
   }
+
+  const r = await groqChat({ apiKey, messages: [{ role: 'user', content: prompt }], maxTokens: 1024, temperature: 0.3 });
+  if (r.error) return Response.json({ text: '', error: r.error }, { status: 200 });
+  return Response.json({ text: r.text }, { status: 200 });
 }

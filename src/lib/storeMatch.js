@@ -1,0 +1,73 @@
+// 店頭で撮った商品と「まったく同じ商品・同じ容量・1個売り」のネット出品だけを選ぶ照合。
+// サーバー（/api/store-search）とテストの両方から使う。ルールを変えたら docs/store-scan.md も直す。
+
+// 全角→半角・小文字・記号と空白を除いた比較用の文字列
+export function compact(s) {
+  return String(s || '')
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[\s・、。,.'"’`()（）［］\[\]【】「」『』〈〉《》<>/／\\|｜!！?？:：;；~〜\-_+＋*＊#＃&＆]/g, '');
+}
+
+const UNITS = { g: 'g', グラム: 'g', kg: 'kg', ml: 'ml', ミリリットル: 'ml', l: 'l', リットル: 'l', 枚: '枚', 個: '個', 本: '本', 包: '包', 袋: '袋', 粒: '粒', 錠: '錠', 回分: '回分', 食: '食' };
+
+// 「60g」「200ml」「64枚」などの容量を {n, unit} にする
+export function parseVolume(s) {
+  const t = String(s || '').normalize('NFKC').toLowerCase().replace(/\s/g, '');
+  const m = t.match(/(\d+(?:\.\d+)?)(kg|g|グラム|ml|ミリリットル|l|リットル|枚|個|本|包|袋|粒|錠|回分|食)/);
+  if (!m) return null;
+  return { n: Number(m[1]), unit: UNITS[m[2]] || m[2] };
+}
+
+// 出品名に、同じ単位で別の数量が書かれているか（「60g/120g」「80g×2」など）
+function volumesIn(name, unit) {
+  const t = String(name).normalize('NFKC').toLowerCase().replace(/\s/g, '');
+  const re = unit === 'g' ? /(\d+(?:\.\d+)?)(?:g|グラム)(?![a-z])/g
+    : unit === 'ml' ? /(\d+(?:\.\d+)?)(?:ml|ミリリットル)/g
+      : new RegExp(`(\\d+(?:\\.\\d+)?)${unit}`, 'g');
+  return [...t.matchAll(re)].map((x) => Number(x[1]));
+}
+
+// まとめ売り・セット・中古などの「1個の新品」ではない出品
+const NOT_SINGLE = /セット|まとめ買い|まとめ売り|ケース販売|ケース売り|箱買い|詰め合わせ|詰合せ|よりどり|選べる|福袋|お試し|サンプル|試供|中古|訳あり|わけあり|アウトレット|ふるさと納税|代引不可で同梱/;
+const MULTI = /(?:[x×✕]\s*([2-9]|[1-9]\d)(?!\d)\s*(?:個|袋|箱|本|缶|パック|p|セット|コ)?)|(?:(?<![\d.])([2-9]|[1-9]\d)\s*(?:個|袋|箱|缶|パック|コ)(?:セット|入り|組)?)/i;
+
+// 店頭の商品名を「必ず含む語」に分ける。2文字以上の語だけを使う（1文字はノイズが多い）
+export function coreTokens(name) {
+  return String(name || '')
+    .normalize('NFKC')
+    .split(/[\s・、,／/]+/)
+    .map(compact)
+    .filter((w) => w.length >= 2);
+}
+
+// 出品が同じ商品か。理由つきで返す（テストで外れた理由を見るため）
+export function matchListing({ name, volume }, listingName) {
+  const L = compact(listingName);
+  const raw = String(listingName || '').normalize('NFKC');
+  const tokens = coreTokens(name);
+  if (!tokens.length) return { ok: false, why: 'no-name' };
+  for (const w of tokens) if (!L.includes(w)) return { ok: false, why: `missing:${w}` };
+  if (NOT_SINGLE.test(raw)) return { ok: false, why: 'not-single' };
+  const vol = parseVolume(volume);
+  if (vol) {
+    const nums = volumesIn(raw, vol.unit);
+    if (!nums.includes(vol.n)) return { ok: false, why: 'volume-missing' };
+    if (nums.some((n) => n !== vol.n)) return { ok: false, why: 'other-volume' };
+    // 「60g×3」のように容量のすぐ後ろへ掛け算が続く出品はまとめ売り
+    const after = new RegExp(`${vol.n}(?:g|ml|${vol.unit})\\s*[x×✕]\\s*([2-9]|[1-9]\\d)`, 'i');
+    if (after.test(raw.replace(/\s/g, ''))) return { ok: false, why: 'multi' };
+  }
+  if (MULTI.test(raw)) return { ok: false, why: 'multi' };
+  return { ok: true };
+}
+
+// JAN（13桁/8桁）の検査数字が合っているか。写真から読んだ数字の読み違いを弾く
+export function validJan(code) {
+  const s = String(code || '').replace(/\D/g, '');
+  if (s.length !== 13 && s.length !== 8) return false;
+  const d = s.split('').map(Number);
+  const check = d.pop();
+  const sum = d.reverse().reduce((a, n, i) => a + n * (i % 2 === 0 ? 3 : 1), 0);
+  return (10 - (sum % 10)) % 10 === check;
+}
