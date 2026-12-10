@@ -8,6 +8,7 @@ const API = 'https://api.groq.com/openai/v1';
 
 // 文章用：日本語がそこそこ書けて速いもの（上から順に試す）
 const TEXT_PREFS = [
+  'qwen/qwen3.8-27b',
   'qwen/qwen3-32b',
   'llama-3.3-70b-versatile',
   'openai/gpt-oss-120b',
@@ -17,10 +18,11 @@ const TEXT_PREFS = [
 ];
 // 画像を読めるもの
 const VISION_PREFS = [
+  'qwen/qwen3.8-27b',
   'meta-llama/llama-4-maverick-17b-128e-instruct',
   'meta-llama/llama-4-scout-17b-16e-instruct',
 ];
-const VISION_HINT = /llama-4|vision|-vl|vl-|pixtral|gemma-3|maverick|scout/i;
+const VISION_HINT = /qwen3\.[5-9]|llama-4|vision|-vl|vl-|pixtral|gemma-3|maverick|scout/i;
 const NOT_CHAT = /whisper|tts|guard|embed|playai|orpheus|compound|distil/i;
 
 let cache = { at: 0, ids: null };
@@ -44,6 +46,9 @@ export async function pickModel(apiKey, kind = 'text') {
   const prefs = kind === 'vision' ? VISION_PREFS : TEXT_PREFS;
   const hit = prefs.find((p) => ids.includes(p));
   if (hit) return hit;
+  // 希望に無い新しい版の Qwen3.x（画像も読める）があればそれを使う
+  const qwen = ids.filter((id) => /^qwen\/qwen3\.\d+-\d+b$/.test(id)).sort().pop();
+  if (qwen) return qwen;
   const chat = ids.filter((id) => !NOT_CHAT.test(id));
   if (kind === 'vision') return chat.find((id) => VISION_HINT.test(id)) || null;
   return chat[0] || prefs[0];
@@ -56,7 +61,7 @@ export async function groqChat({ apiKey, kind = 'text', messages, maxTokens = 10
   const body = { model, messages, max_tokens: maxTokens, temperature };
   if (json) body.response_format = { type: 'json_object' };
   // qwen3 は考えた過程を本文に混ぜることがあるので隠す
-  if (/qwen3/.test(model)) { body.reasoning_format = 'hidden'; }
+  if (/qwen3/.test(model)) { body.reasoning_format = 'hidden'; body.reasoning_effort = 'none'; }
   try {
     const r = await fetch(`${API}/chat/completions`, {
       method: 'POST',
