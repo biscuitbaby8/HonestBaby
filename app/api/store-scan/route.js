@@ -13,7 +13,8 @@ const PROMPT = `この写真は、日本のお店の棚で撮ったベビー用�
 写っている商品を1つ選び、次のJSONだけを返してください。説明文は不要です。
 {
  "maker": "メーカー・ブランド名（パッケージの表記どおり。読めなければ空）",
- "name": "商品名（パッケージに大きく書かれた名前。容量・対象月齢・宣伝文は含めない）",
+ "name": "商品名（パッケージに大きく書かれた名前。容量・対象月齢・宣伝文・味・サイズは含めない）",
+ "variant": "同じ商品名の中の種類（例: テープ 新生児、パンツ Mサイズ、りんご味、無香料。無ければ空）",
  "volume": "内容量（例: 60g, 200ml, 64枚。読めなければ空）",
  "priceTaxIn": 税込価格の数字（値札に税込が書かれていればそれ。無ければ null）,
  "priceTaxEx": 本体価格（税抜）の数字（無ければ null）,
@@ -59,7 +60,7 @@ export async function POST(request) {
       ],
     }],
   });
-  if (r.error) return Response.json({ error: 'ai-failed', detail: r.error.slice(0, 1500), model: r.model }, { status: 502 });
+  if (r.error) return Response.json({ error: 'ai-failed', detail: r.error.slice(0, 200), model: r.model }, { status: 502 });
 
   let j = {};
   try { j = JSON.parse(r.text.match(/\{[\s\S]*\}/)?.[0] || '{}'); } catch { j = {}; }
@@ -68,6 +69,7 @@ export async function POST(request) {
   const result = {
     maker: str(j.maker, 40),
     name: str(j.name, 60),
+    variant: str(j.variant, 30),
     volume: str(j.volume, 20),
     priceTaxIn: yen(j.priceTaxIn),
     priceTaxEx: yen(j.priceTaxEx),

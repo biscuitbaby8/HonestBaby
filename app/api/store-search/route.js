@@ -80,12 +80,15 @@ async function yahoo({ query, jan }) {
 
 const clean = (v, max) => (typeof v === 'string' ? v.replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, max) : '');
 
-// 送料無料（条件付き含む）を優先し、その中で最安。無ければ送料別の最安
+// best＝送料無料の中の最安（値札とそのまま比べられる値段）。
+// cheapest＝送料別も含めた最安（best より安いときだけ返す）。
+// 「条件付き送料無料」（3,980円以上で無料など）は1個だけ買うと送料がかかるので、送料無料に数えない。
 function pick(list) {
-  if (!list.length) return null;
   const byPrice = (a, b) => a.price - b.price;
-  const free = list.filter((o) => o.shipping !== 'paid').sort(byPrice);
-  return free[0] || [...list].sort(byPrice)[0];
+  const sorted = [...list].sort(byPrice);
+  const best = sorted.find((o) => o.shipping === 'free') || null;
+  const cheapest = sorted[0] || null;
+  return { best, cheapest: cheapest && (!best || cheapest.price < best.price) ? cheapest : null };
 }
 
 export async function POST(request) {
@@ -96,40 +99,50 @@ export async function POST(request) {
   try { body = await request.json(); } catch { return Response.json({ error: 'bad-request' }, { status: 400 }); }
   const maker = clean(body?.maker, 40);
   const name = clean(body?.name, 60);
+  const variant = clean(body?.variant, 30);
   const volume = clean(body?.volume, 20);
   const janRaw = clean(body?.jan, 20).replace(/\D/g, '');
   const jan = validJan(janRaw) ? janRaw : '';
   if (name.length < 2) return Response.json({ error: 'name-required' }, { status: 400 });
 
-  const query = [name, volume].filter(Boolean).join(' ');
+  const query = [name, variant, volume].filter(Boolean).join(' ');
   const [r1, y1, y2, r2] = await Promise.all([
     rakuten(query),
     yahoo({ query }),
     jan ? yahoo({ jan }) : Promise.resolve([]),
-    maker ? rakuten([maker, name, volume].filter(Boolean).join(' ')) : Promise.resolve([]),
+    maker ? rakuten([maker, name, variant, volume].filter(Boolean).join(' ')) : Promise.resolve([]),
+  ]);
+
+  // 語が多いと楽天・Yahoo!とも0件になりやすい。照合に通るものが無ければ、商品名だけでもう一度探す
+  const want = { name, variant, volume };
+  const anyHit = (list) => list.some((o) => matchListing(want, o.name).ok);
+  const [r3, y3] = await Promise.all([
+    anyHit([...r1, ...r2]) ? [] : rakuten(name),
+    anyHit([...y1, ...y2]) ? [] : yahoo({ query: name }),
   ]);
 
   const seen = new Set();
-  const all = [...r1, ...r2, ...y1, ...y2].filter((o) => {
+  const all = [...r1, ...r2, ...r3, ...y1, ...y2, ...y3].filter((o) => {
     if (!(o.price > 0) || !o.url) return false;
     const k = `${o.mall}:${o.url.split('?')[0]}:${o.price}:${o.name}`;
     if (seen.has(k)) return false;
     seen.add(k);
     return true;
   });
-  const want = { name, volume };
   const matched = all.filter((o) => matchListing(want, o.name).ok);
 
   const out = {};
   for (const mall of ['rakuten', 'yahoo']) {
     const list = matched.filter((o) => o.mall === mall);
-    out[mall] = { count: list.length, best: pick(list) };
+    out[mall] = { count: list.length, ...pick(list) };
   }
 
   return Response.json({
     query,
+    // 容量が分からないまま探したときは、別の容量が混ざりうることを画面で伝える
+    volumeChecked: Boolean(volume),
     malls: out,
-    amazonUrl: getAmazonUrl([maker, name, volume].filter(Boolean).join(' ')),
+    amazonUrl: getAmazonUrl([maker, name, variant, volume].filter(Boolean).join(' ')),
     checkedAt: new Date().toISOString(),
   }, { status: 200, headers: { 'Cache-Control': 'no-store' } });
 }

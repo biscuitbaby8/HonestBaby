@@ -8,6 +8,7 @@ import { dedupeSameModel } from '@/src/lib/bigItems';
 import SiteSearchBar from '@/src/components/SiteSearchBar';
 import SpaBottomNav from '@/src/components/SpaBottomNav';
 import MyStaples from '@/src/components/MyStaples';
+import StoreScan from '@/src/components/StoreScan';
 import { groupColor } from '@/src/lib/palette';
 import { supabaseServer } from '@/src/lib/supabaseServer';
 import {
@@ -180,6 +181,11 @@ export default async function Page() {
             <div className="mt-4">
               <SiteSearchBar />
             </div>
+          </section>
+
+          {/* 店頭で撮って比べる（docs/store-scan.md） */}
+          <section className="px-4 -mt-1 mb-5">
+            <StoreScan />
           </section>
 
           {/* うちの定番（端末に保存したピン留め。未登録なら作り方を1行で案内） */}

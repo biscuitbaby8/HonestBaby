@@ -41,13 +41,47 @@ export function coreTokens(name) {
     .filter((w) => w.length >= 2);
 }
 
+// おむつ等のサイズ表記。1文字の S/M/L は語の一部（SALE 等）と区別して読む
+const SIZE_WORDS = [
+  ['xbig', /(ビッグ|big)(サイズ)?より大|スーパービッグ|xxl/i],
+  ['big', /ビッグ|big(?![a-z])|(?<![a-z])xl(?![a-z])/i],
+  ['nb', /新生児/],
+  ['s', /(?<![a-z0-9])s(?![a-z])/i],
+  ['m', /(?<![a-z0-9])m(?![a-z])/i],
+  ['l', /(?<![a-z0-9])l(?![a-z])/i],
+];
+function sizeOf(token) {
+  const t = String(token).normalize('NFKC').toLowerCase().replace(/サイズ|用$/g, '');
+  const map = { 新生児: 'nb', nb: 'nb', s: 's', m: 'm', l: 'l', xl: 'big', ビッグ: 'big', big: 'big', ビッグより大きい: 'xbig' };
+  return map[t] || null;
+}
+function sizesIn(name) {
+  let n = String(name).normalize('NFKC').replace(/\d+(\.\d+)?\s*(ml|l|g|kg)(?![a-z])/gi, ' ');
+  const found = new Set();
+  for (const [key, re] of SIZE_WORDS) {
+    if (re.test(n)) { found.add(key); if (key === 'xbig') n = n.replace(/(ビッグ|big)(サイズ)?より大(きい)?|スーパービッグ|xxl/gi, ' '); }
+  }
+  return [...found];
+}
+
 // 出品が同じ商品か。理由つきで返す（テストで外れた理由を見るため）
-export function matchListing({ name, volume }, listingName) {
+// variant は「テープ 新生児」「りんご味」のような種類。サイズの語はサイズとして照合し、それ以外は含むかを見る
+export function matchListing({ name, volume, variant }, listingName) {
   const L = compact(listingName);
   const raw = String(listingName || '').normalize('NFKC');
   const tokens = coreTokens(name);
   if (!tokens.length) return { ok: false, why: 'no-name' };
   for (const w of tokens) if (!L.includes(w)) return { ok: false, why: `missing:${w}` };
+  const vparts = String(variant || '').normalize('NFKC').split(/[\s・、,／/]+/).filter(Boolean);
+  for (const v of vparts) {
+    const size = sizeOf(v);
+    if (size) {
+      const got = sizesIn(raw);
+      if (got.length !== 1 || got[0] !== size) return { ok: false, why: `size:${size}` };
+    } else if (compact(v).length >= 2 && !L.includes(compact(v))) {
+      return { ok: false, why: `variant:${v}` };
+    }
+  }
   if (NOT_SINGLE.test(raw)) return { ok: false, why: 'not-single' };
   const vol = parseVolume(volume);
   if (vol) {
