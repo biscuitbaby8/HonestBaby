@@ -6,7 +6,7 @@ import { getAmazonUrl } from '@/src/lib/affiliate';
 
 // 店頭の商品と「同じ商品・同じ容量・1個売り」の楽天・Yahoo!の出品を探して最安を返す（docs/store-scan.md）。
 // Amazon は価格を載せられない（アソシエイト規約 参加要件2(b)）ので、検索リンクだけを返す。
-export const maxDuration = 20;
+export const maxDuration = 30;
 export const dynamic = 'force-dynamic';
 
 const REFERER = process.env.RAKUTEN_REFERER || 'https://honestbaby-care.com';
@@ -30,7 +30,17 @@ function getText(url) {
   });
 }
 
-async function rakuten(keyword) {
+// 楽天APIは1秒に1回まで。同時に何本も送ると 429 で空になる（まとめ買いの検索が0件になっていた）。
+// 楽天への問い合わせはこの列に並べて1本ずつ送り、429 のときは1回だけ待ってやり直す。
+let rakutenChain = Promise.resolve();
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function rakuten(keyword) {
+  const run = rakutenChain.then(() => rakutenOnce(keyword));
+  rakutenChain = run.then(() => sleep(1050), () => sleep(1050));
+  return run;
+}
+
+async function rakutenOnce(keyword, retried = false) {
   const appId = process.env.RAKUTEN_APP_ID || process.env.VITE_RAKUTEN_APP_ID;
   if (!appId || !keyword) return [];
   const accessKey = process.env.RAKUTEN_ACCESS_KEY || process.env.VITE_RAKUTEN_ACCESS_KEY || '';
@@ -38,6 +48,7 @@ async function rakuten(keyword) {
   const params = `applicationId=${appId}&accessKey=${accessKey}&keyword=${encodeURIComponent(rakutenSafeKeyword(keyword))}&hits=30&sort=%2BitemPrice&availability=1&affiliateId=${aff}`;
   try {
     const { statusCode, text } = await withVersionFallback((v) => getText(searchUrl(v, params)));
+    if (statusCode === 429 && !retried) { await sleep(1200); return rakutenOnce(keyword, true); }
     if (statusCode !== 200) return [];
     return (JSON.parse(text).Items || []).map(({ Item: it }) => ({
       mall: 'rakuten',
