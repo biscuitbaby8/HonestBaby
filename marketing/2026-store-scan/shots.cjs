@@ -31,8 +31,8 @@ const BOX = '[data-cta-position="store_scan"]';
   await p.waitForSelector(`${BOX} >> text=値段はAmazonのページで確かめてください`, { timeout: 90000 });
   await p.waitForTimeout(800);
   const top = async (sel) => p.evaluate((s) => document.querySelector(s).getBoundingClientRect().top + window.scrollY, sel);
-  const boxTop = await top(BOX);
-  await p.evaluate((y) => window.scrollTo(0, y - 70), boxTop + 300);
+  // 商品名・切り替え・判定が画面の上に来るように（ヘッダーの下から）
+  await p.evaluate((y) => window.scrollTo(0, y - 190), await top('[role=switch]'));
   await p.screenshot({ path: path.join(OUT, '03-result.png') });
 
   // まとめ買いも含める
@@ -40,7 +40,7 @@ const BOX = '[data-cta-position="store_scan"]';
   await p.waitForSelector(`${BOX} >> text=/\\d+個で¥/`, { timeout: 90000 }).catch(() => {});
   await p.waitForTimeout(800);
   const sw = await top('[role=switch]');
-  await p.evaluate((y) => window.scrollTo(0, y - 90), sw);
+  await p.evaluate((y) => window.scrollTo(0, y - 190), sw);
   await p.screenshot({ path: path.join(OUT, '04-bulk.png') });
 
   // 結果全体（縦長1枚）
