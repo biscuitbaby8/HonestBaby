@@ -59,7 +59,7 @@ export async function POST(request) {
       ],
     }],
   });
-  if (r.error) return Response.json({ error: 'ai-failed', detail: r.error.slice(0, 200), model: r.model }, { status: 502 });
+  if (r.error) return Response.json({ error: 'ai-failed', detail: r.error.slice(0, 1500), model: r.model }, { status: 502 });
 
   let j = {};
   try { j = JSON.parse(r.text.match(/\{[\s\S]*\}/)?.[0] || '{}'); } catch { j = {}; }
