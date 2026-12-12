@@ -166,19 +166,13 @@ export default async function Page() {
         <SiteHeader home />
         <main className="max-w-3xl mx-auto pb-32">
 
-          {/* ヒーロー：何のサイトかを一文で。検索窓をすぐ下に */}
-          <section className="px-4 pt-5 pb-5 bg-[linear-gradient(160deg,#FCEFE9_0%,#F3F1E6_45%,#EAF1EA_75%,#FBF9F7_100%)]">
-            <p className="inline-flex items-center gap-1.5 text-[11px] font-black text-[#3F5A3A] bg-white/80 border border-[#DCE6D8] px-2.5 py-1 rounded-full">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#E58E90]" aria-hidden="true" />
-              毎日更新・楽天とYahoo!の実データ
-            </p>
-            <h1 className="mt-3 text-[26px] leading-[1.3] font-black tracking-tight text-[#2F3A2D]">
-              おむつもミルクも、<br /><span className="text-[#4F6A4A] bg-[linear-gradient(transparent_62%,#F9D9CC_62%)] px-0.5">底値</span>がひと目でわかる。
+          {/* ヒーロー：何のサイトかを1行だけ。説明は検索結果の説明文（layout の description）に任せ、
+              最初の画面に「撮って比べる」と「うちの定番」の値段まで入るようにする（2026-12-12 縮小） */}
+          <section className="px-4 pt-3.5 pb-4 bg-[linear-gradient(160deg,#FCEFE9_0%,#F3F1E6_45%,#EAF1EA_75%,#FBF9F7_100%)]">
+            <h1 className="text-[17px] leading-snug font-black tracking-tight text-[#2F3A2D]">
+              おむつもミルクも、<span className="text-[#4F6A4A] bg-[linear-gradient(transparent_62%,#F9D9CC_62%)] px-0.5">底値</span>がひと目で。
             </h1>
-            <p className="mt-2 text-[13px] leading-relaxed font-medium text-[#6F6363]">
-              ベビー用品の最安値を、1枚・100gあたりの単価で毎日比較。「今が買い時か」もデータで確かめられます。
-            </p>
-            <div className="mt-4">
+            <div className="mt-2.5">
               <SiteSearchBar />
             </div>
           </section>
