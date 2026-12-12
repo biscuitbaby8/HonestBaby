@@ -30,3 +30,25 @@ export const supabaseServer = createClient(url, key, {
   auth: { persistSession: false },
   global: { fetch: fetchWithTimeout },
 });
+
+// ページ表示用の「読み取り専用・キャッシュつき」クライアント。
+// 同じ問い合わせ（GET）の結果を Vercel のデータキャッシュに1時間保存し、
+// 多数のページが同じ表を読むときも Supabase への通信は1時間に1回で済むようにする。
+// Supabase 無料枠の転送量（egress）超過を防ぐため（2026-12 に定番の出品表の
+// 全件読み込みが1日約1,100回あり、枠を使い切って停止した）。
+// 書き込みや、最新値が必要な cron では使わないこと（supabaseServer を使う）。
+export const SUPABASE_READ_TAG = 'supabase-read';
+
+const cachedFetch = (input, init = {}) => {
+  const method = (init.method || 'GET').toUpperCase();
+  if (method !== 'GET') return fetchWithTimeout(input, init);
+  return fetchWithTimeout(input, {
+    ...init,
+    next: { revalidate: 3600, tags: [SUPABASE_READ_TAG] },
+  });
+};
+
+export const supabaseCached = createClient(url, key, {
+  auth: { persistSession: false },
+  global: { fetch: cachedFetch },
+});

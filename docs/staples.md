@@ -131,3 +131,9 @@ Amazon の価格は**載せない**。アソシエイト・プログラム・ポ
 - 早見表の「クリスマスプレゼント」コーナーはギフト辞書（`gift-*`）を使う。選ぶ品は `XMAS_PICKS`。詳しくは `docs/christmas.md`。
 - 「まずはここから｜人気の定番」は `app/sale/amazon/page.jsx` の `PICK_STAPLES` / `PICK_MODELS` で選ぶ。
 - クリック計測：早見表のリンクには `data-cta-position`（`buyline-pick` / `buyline-row` / `buyline-big` / `buyline-shop` / `buyline-hero`）、ホームバナーは `home-sale-banner`、告知バーは `promo-bar`。`affiliate_click` イベントは Vercel Analytics と GA4 の両方に送っている。Vercel のカスタムイベントは Pro プラン以上でないと画面に出ないため、Hobby の間は **GA4 のイベント（`affiliate_click`、パラメータ cta）** で位置別に見る。
+
+## 出品データの読み込みとキャッシュ（Supabase の転送量対策）
+- ページ表示で `staple_offers` / `staple_history` を読むときは `src/lib/staplesServer.js` 経由にする。ここはキャッシュつきの `supabaseCached`（`src/lib/supabaseServer.js`）を使い、同じ問い合わせの結果を Vercel のデータキャッシュに1時間保存する。
+- 理由：定番の詳細ページなど多くのページが出品表をまるごと（約2,900行）読むため、ページごとに Supabase へ問い合わせると転送量が1日約1,100回分に膨らみ、2026-12-13 に無料枠（5.5GB）を超えて Supabase が組織ごと停止した。
+- 同期（`/api/cron/sync-staples`）の後は `revalidateTag('supabase-read', { expire: 0 })` でキャッシュを捨ててからページを作り直すので、更新は従来どおりすぐ反映される。
+- 書き込みや最新値が必要な cron では `supabaseServer`（キャッシュなし）を使う。

@@ -1,5 +1,7 @@
 // サーバー専用: 定番おむつの出品（staple_offers）を読む。
-import { supabaseServer } from './supabaseServer';
+// ページ表示で読むだけなのでキャッシュつきクライアントを使う（supabaseServer.js の説明を参照）。
+// 定番の同期（cron）の後は sync-staples が revalidateTag で古い結果を捨てる。
+import { supabaseCached as supabaseServer } from './supabaseServer';
 
 const COLS = 'staple_id, mall, shop_name, item_name, url, image_url, price, qty, unit_price, shipping, fetched_at';
 

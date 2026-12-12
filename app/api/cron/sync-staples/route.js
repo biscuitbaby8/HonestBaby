@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
+import { SUPABASE_READ_TAG } from '@/src/lib/supabaseServer';
 import { request as httpsRequest } from 'node:https';
 import { searchUrl, withVersionFallback } from '@/src/lib/rakutenApi';
 import { STAPLES, matchOffer, dropOutliers, GROUPS } from '@/src/lib/staples';
@@ -212,6 +213,8 @@ export async function GET(request) {
   }
 
   try {
+    // ページ用のキャッシュ（supabaseCached）を捨ててから各ページを作り直す
+    revalidateTag(SUPABASE_READ_TAG, { expire: 0 });
     revalidatePath('/iherb');
     revalidatePath('/sale/amazon');
     revalidatePath('/christmas');
