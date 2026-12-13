@@ -5,9 +5,31 @@ import { supabaseCached as supabaseServer } from './supabaseServer';
 
 const COLS = 'staple_id, mall, shop_name, item_name, url, image_url, price, qty, unit_price, shipping, fetched_at';
 
+// 同じプロセスの中では、読んだ結果を10分使い回す（2026-12-13）。
+// ビルドでは約150ページを先に作り、ページごとに出品表を丸ごと読んでいた。Vercel のデータキャッシュはビルドの間は効かず、
+// デプロイ1回で約400回・約40万行（推定 数百MB）を Supabase から読んでいた。
+// 失敗した結果は覚えない（次の呼び出しでやり直す）。
+const MEMO_MS = 10 * 60 * 1000;
+const memo = new Map();
+function memoize(key, fn) {
+  const hit = memo.get(key);
+  if (hit && Date.now() - hit.at < MEMO_MS) return hit.promise;
+  const promise = fn().then((v) => {
+    const empty = Array.isArray(v) ? v.length === 0 : !v || Object.keys(v).length === 0;
+    if (empty) memo.delete(key);
+    return v;
+  });
+  memo.set(key, { at: Date.now(), promise });
+  return promise;
+}
+
 // 全定番の出品を単価の安い順で返す。PostgREST は1回1,000行までなので、件数を数えてから並列に読む
 // （大物モデル model-* も同じ表に入るため、数千行になる）。
-export async function fetchAllOffers() {
+export function fetchAllOffers() {
+  return memoize('all-offers', fetchAllOffersRaw);
+}
+
+async function fetchAllOffersRaw() {
   try {
     const { count } = await supabaseServer.from('staple_offers').select('staple_id', { count: 'exact', head: true });
     const pages = Math.min(Math.max(Math.ceil((count || 0) / 1000), 1), 20);
@@ -123,7 +145,11 @@ export function marketBadge(current, dailyLows) {
 }
 
 // 定番ごとの過去30日の「日ごとの最安」（送料無料の記録だけ、楽天・Yahoo!の安いほう）
-export async function fetchDailyLows(days = 30) {
+export function fetchDailyLows(days = 30) {
+  return memoize(`daily-lows-${days}`, () => fetchDailyLowsRaw(days));
+}
+
+async function fetchDailyLowsRaw(days) {
   try {
     const since = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
     const rows = [];
