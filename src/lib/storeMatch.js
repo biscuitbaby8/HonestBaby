@@ -32,6 +32,9 @@ function volumesIn(name, unit) {
 const NOT_SINGLE = /レンタル|リース|中古|USED|used品|セット|まとめ買い|まとめ売り|ケース販売|ケース売り|箱買い|詰め合わせ|詰合せ|よりどり|選べる|福袋|お試し|サンプル|試供|中古|訳あり|わけあり|アウトレット|ふるさと納税|代引不可で同梱/;
 const MULTI = /(?:[x×✕]\s*([2-9]|[1-9]\d)(?!\d)\s*(?:個|袋|箱|本|缶|パック|p|セット|コ)?)|(?:(?<![\d.])([2-9]|[1-9]\d)\s*(?:個|袋|箱|缶|パック|コ)(?:セット|入り|組)?)/i;
 
+// 付属品・替えの部品を示す語（compact 済みの形で比べる）
+const ACCESSORY = ['対応', '専用', 'カバー', 'シーツ', 'マットレス', 'マット', '敷きふとん', '敷布団', 'ふとん', '布団', 'パーツ', '部品', '交換用', '取替', '替え', 'スペア', '収納ケース', 'アタッチメント', 'オプション', 'レインカバー', 'ベルトカバー', 'よだれパッド'];
+
 // 店頭の商品名を「必ず含む語」に分ける。2文字以上の語だけを使う（1文字はノイズが多い）
 export function coreTokens(name) {
   return String(name || '')
@@ -72,6 +75,11 @@ export function matchListing({ name, volume, variant, maker }, listingName) {
   const tokens = coreTokens(name);
   if (!tokens.length) return { ok: false, why: 'no-name' };
   for (const w of tokens) if (!L.includes(w)) return { ok: false, why: `missing:${w}` };
+  // 本体の名前を「〜対応」「〜専用」として含む付属品（ココネル エアー対応の敷きふとん・シーツなど）を外す。
+  // その語が店頭の商品名・種類にも入っているとき（ベビー布団そのものを撮ったとき等）は外さない
+  const own = compact(`${name} ${variant || ''}`);
+  const acc = ACCESSORY.find((w) => L.includes(w) && !own.includes(w));
+  if (acc) return { ok: false, why: `accessory:${acc}` };
   // 「エアー」のような短い名前だけだと別の物（エアー枕など）にも当たる。短いときはメーカー名も出品名に入っていることを求める
   if (compact(name).length <= 4 && compact(maker).length >= 2 && !coreTokens(maker).some((w) => L.includes(w))) {
     return { ok: false, why: 'short-name-needs-maker' };
