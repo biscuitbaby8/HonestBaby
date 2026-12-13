@@ -20,6 +20,12 @@ const isIherbRelevantArticle = (article) => {
 // 記事はISRで配信（1時間）。新規slugはオンデマンドSSR。
 export const revalidate = 3600;
 
+// 事前には作らず、最初に開かれたときに作って1時間使い回す（ISR）。
+// generateStaticParams が無いと毎回その場で作る扱いになり、遅く・Supabase への問い合わせも毎回になっていた（2026-12-13）
+export async function generateStaticParams() {
+  return [];
+}
+
 async function fetchArticle(rawSlug) {
   let slug;
   try { slug = decodeURIComponent(rawSlug); } catch { slug = rawSlug; }

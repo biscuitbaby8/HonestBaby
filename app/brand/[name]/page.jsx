@@ -11,6 +11,12 @@ const SITE_URL = 'https://honestbaby-care.com';
 // ブランドはDB由来のためオンデマンドSSR + ISR（1時間）。
 export const revalidate = 3600;
 
+// 事前には作らず、最初に開かれたときに作って1時間使い回す（ISR）。
+// generateStaticParams が無いと毎回その場で作る扱いになり、遅く・Supabase への問い合わせも毎回になっていた（2026-12-13）
+export async function generateStaticParams() {
+  return [];
+}
+
 function resolveName(raw) {
   try { return decodeURIComponent(raw); } catch { return raw; }
 }

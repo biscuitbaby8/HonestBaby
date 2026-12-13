@@ -21,6 +21,12 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 // 商品データは定期的に再生成（ISR、1時間）。未知IDはオンデマンドSSR。
 export const revalidate = 3600;
 
+// 事前には作らず、最初に開かれたときに作って1時間使い回す（ISR）。
+// generateStaticParams が無いと毎回その場で作る扱いになり、遅く・Supabase への問い合わせも毎回になっていた（2026-12-13）
+export async function generateStaticParams() {
+  return [];
+}
+
 async function fetchProduct(rawId) {
   let id;
   try {
