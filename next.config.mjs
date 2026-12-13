@@ -7,6 +7,31 @@ const withPWA = withPWAInit({
   // worker/index.js の Web Push ハンドラを自動生成 SW に取り込む
   customWorkerDir: 'worker',
   disable: process.env.NODE_ENV === 'development',
+  // 起動を速くする（2026-12-13。docs/site-quality.md「起動の速さ」）
+  // ・ページは3秒待って返事が無ければ保存済みを出す（既定は待ち続けるので、電波が弱いと起動が遅かった）
+  // ・start-url の特別扱いをやめ、"/" も下の pages の規則に乗せる
+  // ・JS を丸ごと先に保存しない。デプロイのたびに約540KBを取り直して、表示と回線を取り合っていた。
+  //   JS は開いたページで使った分だけ next-static-js-assets（CacheFirst）に保存される
+  dynamicStartUrl: false,
+  // "/" の HTML を先に保存すると、ビルド時の古いホームが出続ける。保存はページの規則（3秒で切り替え）に任せる
+  cacheStartUrl: false,
+  extendDefaultRuntimeCaching: true,
+  workboxOptions: {
+    exclude: [/\/_next\/static\/.*(?<!\.p)\.woff2/, /\.map$/, /^manifest.*\.js$/, /(^|\/)static\/chunks\/.*\.js$/],
+    runtimeCaching: [
+      {
+        // 自前の規則は既定より先に当たるので、対象をページの取得だけに絞る（JS・画像は既定の規則に任せる）
+        urlPattern: ({ request, url: { pathname }, sameOrigin }) => request.headers.get('RSC') === '1' && request.headers.get('Next-Router-Prefetch') !== '1' && sameOrigin && !pathname.startsWith('/api/'),
+        handler: 'NetworkFirst',
+        options: { cacheName: 'pages-rsc', expiration: { maxEntries: 32, maxAgeSeconds: 86400 }, networkTimeoutSeconds: 3 },
+      },
+      {
+        urlPattern: ({ request, url: { pathname }, sameOrigin }) => request.mode === 'navigate' && sameOrigin && !pathname.startsWith('/api/'),
+        handler: 'NetworkFirst',
+        options: { cacheName: 'pages', expiration: { maxEntries: 32, maxAgeSeconds: 86400 }, networkTimeoutSeconds: 3 },
+      },
+    ],
+  },
 });
 
 // GA4・ValueCommerce（アフィリエイト）のインラインスクリプトを使っているため

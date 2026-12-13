@@ -29,7 +29,7 @@ function volumesIn(name, unit) {
 }
 
 // まとめ売り・セット・中古などの「1個の新品」ではない出品
-const NOT_SINGLE = /セット|まとめ買い|まとめ売り|ケース販売|ケース売り|箱買い|詰め合わせ|詰合せ|よりどり|選べる|福袋|お試し|サンプル|試供|中古|訳あり|わけあり|アウトレット|ふるさと納税|代引不可で同梱/;
+const NOT_SINGLE = /レンタル|リース|中古|USED|used品|セット|まとめ買い|まとめ売り|ケース販売|ケース売り|箱買い|詰め合わせ|詰合せ|よりどり|選べる|福袋|お試し|サンプル|試供|中古|訳あり|わけあり|アウトレット|ふるさと納税|代引不可で同梱/;
 const MULTI = /(?:[x×✕]\s*([2-9]|[1-9]\d)(?!\d)\s*(?:個|袋|箱|本|缶|パック|p|セット|コ)?)|(?:(?<![\d.])([2-9]|[1-9]\d)\s*(?:個|袋|箱|缶|パック|コ)(?:セット|入り|組)?)/i;
 
 // 店頭の商品名を「必ず含む語」に分ける。2文字以上の語だけを使う（1文字はノイズが多い）
@@ -66,12 +66,16 @@ function sizesIn(name) {
 
 // 出品が同じ商品か。理由つきで返す（テストで外れた理由を見るため）
 // variant は「テープ 新生児」「りんご味」のような種類。サイズの語はサイズとして照合し、それ以外は含むかを見る
-export function matchListing({ name, volume, variant }, listingName) {
+export function matchListing({ name, volume, variant, maker }, listingName) {
   const L = compact(listingName);
   const raw = String(listingName || '').normalize('NFKC');
   const tokens = coreTokens(name);
   if (!tokens.length) return { ok: false, why: 'no-name' };
   for (const w of tokens) if (!L.includes(w)) return { ok: false, why: `missing:${w}` };
+  // 「エアー」のような短い名前だけだと別の物（エアー枕など）にも当たる。短いときはメーカー名も出品名に入っていることを求める
+  if (compact(name).length <= 4 && compact(maker).length >= 2 && !coreTokens(maker).some((w) => L.includes(w))) {
+    return { ok: false, why: 'short-name-needs-maker' };
+  }
   const vparts = String(variant || '').normalize('NFKC').split(/[\s・、,／/]+/).filter(Boolean);
   for (const v of vparts) {
     const size = sizeOf(v);
@@ -109,7 +113,7 @@ export function validJan(code) {
 // ---- まとめ買い（「まとめ買いも含める」をオンにしたとき） ----
 // 同じ商品・同じ容量が K 個まとまった出品だけを拾い、1個あたりの値段で比べる。
 // 中身が混ざる詰め合わせ・選べる・アソートや、個数が読めない／食い違う出品は外す（1個あたりを出せないため）。
-const BULK_NG = /詰め合わせ|詰合せ|よりどり|選べる|選り取り|アソート|各種|組み合わせ|組合せ|福袋|お試し|サンプル|試供|中古|訳あり|わけあり|アウトレット|ふるさと納税|定期便/;
+const BULK_NG = /レンタル|リース|中古|USED|詰め合わせ|詰合せ|よりどり|選べる|選り取り|アソート|各種|組み合わせ|組合せ|福袋|お試し|サンプル|試供|中古|訳あり|わけあり|アウトレット|ふるさと納税|定期便/;
 
 // 出品名から「何個まとめか」を読む。読み方が2通り以上あって食い違うときは null
 export function parsePacks(listingName, vol) {
@@ -126,10 +130,12 @@ export function parsePacks(listingName, vol) {
   return [...found][0];
 }
 
-export function matchBulk({ name, volume, variant }, listingName) {
+export function matchBulk({ name, volume, variant, maker }, listingName) {
   const raw = String(listingName || '').normalize('NFKC');
+  // 容量が分からないと「何個まとめか」の読み違いを確かめられない（エアー枕22個をベビーベッドと取り違えた、2026-12-13）
+  if (!parseVolume(volume)) return { ok: false, why: 'bulk-needs-volume' };
   // 商品名・種類の照合は1個売りと同じルール（容量・まとめ売りの判定だけを差し替える）
-  const base = matchListing({ name, variant, volume: '' }, listingName.replace(/セット|まとめ買い|まとめ売り|ケース販売|ケース売り|箱買い|[x×✕]\s*\d+|\d+\s*(?:個|袋|箱|缶|パック|コ)/g, ' '));
+  const base = matchListing({ name, variant, maker, volume: '' }, listingName.replace(/セット|まとめ買い|まとめ売り|ケース販売|ケース売り|箱買い|[x×✕]\s*\d+|\d+\s*(?:個|袋|箱|缶|パック|コ)/g, ' '));
   if (!base.ok) return base;
   if (BULK_NG.test(raw)) return { ok: false, why: 'bulk-ng' };
   const vol = parseVolume(volume);

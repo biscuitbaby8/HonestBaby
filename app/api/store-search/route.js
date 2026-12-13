@@ -127,7 +127,10 @@ export async function POST(request) {
   ]);
 
   // 語が多いと楽天・Yahoo!とも0件になりやすい。照合に通るものが無ければ、商品名だけでもう一度探す
-  const want = { name, variant, volume };
+  const want = { name, variant, volume, maker };
+  // 店頭の値段から大きく外れる出品は、別の商品（レンタル・部品・別の物）とみなして外す
+  const storePrice = Number(body?.storePrice) > 0 ? Number(body.storePrice) : null;
+  const sane = (v) => !storePrice || (v >= storePrice * 0.35 && v <= storePrice * 3);
   const anyHit = (list) => list.some((o) => matchListing(want, o.name).ok);
   const bulkQuery = [name, variant, volume, 'セット'].filter(Boolean).join(' ');
   const [r3, y3, r4, y4] = await Promise.all([
@@ -145,7 +148,7 @@ export async function POST(request) {
     seen.add(k);
     return true;
   });
-  const matched = all.filter((o) => matchListing(want, o.name).ok);
+  const matched = all.filter((o) => matchListing(want, o.name).ok && sane(o.price));
 
   const out = {};
   for (const mall of ['rakuten', 'yahoo']) {
@@ -156,7 +159,7 @@ export async function POST(request) {
       const bl = all
         .filter((o) => o.mall === mall)
         .map((o) => { const m = matchBulk(want, o.name); return m.ok ? { ...o, packs: m.packs, unit: Math.round(o.price / m.packs) } : null; })
-        .filter(Boolean);
+        .filter((o) => o && sane(o.unit));
       const byUnit = (a, b) => a.unit - b.unit;
       const free = bl.filter((o) => o.shipping === 'free').sort(byUnit);
       out[mall].bulk = { count: bl.length, best: free[0] || null };

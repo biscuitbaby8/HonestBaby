@@ -128,3 +128,16 @@
 - サイトのデータとつなげられるときは、単価の差し込みや比較ページへのリンクを入れる。例：哺乳瓶の消毒 → ミルトンの1か月コスト、保湿 → ローション100mlあたり。
 - 2026-12-12 に追加した10本：`honyubin-shodoku-itsumade`・`akachan-fuyu-fukusou-shitsuon`・`akachan-hoshitsu-kansouhada`・`omutsu-kabure-taisaku`・`milk-ryou-tariteru`・`yonaki-itsukara-itsumade`・`senaka-switch-taisaku`・`akachan-goin-yobou`・`hamigaki-itsukara`・`rinyushoku-tabenai`
 - 季節の記事（冬の服装・乾燥など）は、季節の前（10〜11月）に数字とリンクを見直す。
+
+
+## 起動の速さ（サービスワーカー、2026-12-13）
+- 運営者から「サイトの起動に時間がかかる」と指摘があった。
+- サーバーの返事は0.15〜0.5秒で問題なかった。ホームの表示も、4G相当の回線で最初の表示まで約1.3秒だった。
+- 原因はサービスワーカー（next-pwa）の初期設定だった。
+  - **JS をほぼ丸ごと先に保存していた**：107ファイル・約540KB。デプロイのたびにファイル名が変わるので、デプロイ後に初めて開くと、ページと一緒に取り直していた。
+  - **ページを開くとき返事を待ち続けていた**：電波が弱いと、保存済みに切り替わらずに待ち続けていた。
+- 直し方（`next.config.mjs`）：
+  - 先に保存するのは小さい物だけにし、JS の chunks は外した。JS は開いたページで使った分だけ保存される。
+  - ページを開くとき（navigate と RSC）は、3秒待って返事が無ければ保存済みを出す。
+  - `dynamicStartUrl:false` にして、"/" も同じ規則に乗せた。
+- 自前の規則は既定の規則より先に当たる。対象をページの取得（`request.mode === 'navigate'`・RSC）に絞らないと、JS や画像まで巻き込むので注意する。
