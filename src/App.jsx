@@ -1149,7 +1149,7 @@ const App = ({ onReady } = {}) => {
   const [salesList, setSalesList] = useState([]);
   const reloadSales = async () => {
     try {
-      const { data } = await supabase.from('sales').select('*');
+      const { data } = await supabase.from('sales').select('id, shop, name, short_name, start_at, main_start_at, end_at, period_label');
       setSalesList((data || []).map(normalizeSaleRow));
     } catch { }
   };

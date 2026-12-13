@@ -7,7 +7,7 @@ export async function fetchActiveSale() {
   try {
     const { data } = await supabaseServer
       .from('sales')
-      .select('*')
+      .select('id, shop, name, short_name, start_at, main_start_at, end_at, period_label')
       .order('start_at', { ascending: false })
       .limit(20);
     return pickActiveSale((data || []).map(normalizeSaleRow));

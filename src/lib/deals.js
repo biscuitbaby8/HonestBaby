@@ -51,7 +51,7 @@ export async function fetchPriceDrops(limit = 40) {
   try {
     const { data: rawDrops, error } = await supabaseServer
       .from('price_drops')
-      .select('*')
+      .select('product_id, shop, current_price, usual_price, off_pct, at_low, is_recent_drop')
       .order('off_pct', { ascending: false })
       .limit(limit * 2);
     if (error || !rawDrops || rawDrops.length === 0) return [];
