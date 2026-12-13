@@ -63,3 +63,4 @@ Vercel は team `team_ifcAiqHjmcBJXqUZr48047Wq` / project `prj_8IWCsOvCLDQXh4o5S
 - 2026-12-13 は next 16.2.9 に critical が複数あった。画像最適化APIでのリモートコード実行など。16.5.1 へ、sharp を 0.35 へ上げた。
 - ビルドのときだけ使う道具の警告は、本番には影響しない。上げる手段ができたときに直す。
   - workbox・terser・serialize-javascript など（next-pwa が使うもの）
+- Supabase の安全性チェック（advisors）に出る「Leaked Password Protection Disabled」は**対応しない**。有料プランだけの機能で、運営者は無料プランを使う（2026-12-13 確認）。ほかの WARN / ERROR は確認して報告する。
