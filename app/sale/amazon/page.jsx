@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { STAPLES, GROUPS } from '@/src/lib/staples';
 import { fetchAllOffers, groupByStaple, bestOffer } from '@/src/lib/staplesServer';
-import { supabaseServer } from '@/src/lib/supabaseServer';
+// ページ表示の読み込みはキャッシュつき（1時間。docs/staples.md「出品データの読み込みとキャッシュ」）
+import { supabaseCached as supabaseServer } from '@/src/lib/supabaseServer';
 import { fetchActiveSale } from '@/src/lib/salesServer';
 import { saleStatusLabel } from '@/src/lib/sales';
 import { buyPrice, commonPacks, packLabelFor } from '@/src/lib/buyline';

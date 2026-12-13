@@ -1,3 +1,5 @@
+import { revalidateTag } from 'next/cache';
+import { SUPABASE_READ_TAG } from '@/src/lib/supabaseServer';
 import { supabaseServer } from '@/src/lib/supabaseServer';
 import { checkRateLimit } from '@/lib/rateLimit';
 
@@ -70,6 +72,8 @@ export async function POST(request) {
       if (!id) return Response.json({ error: 'idは必須です' }, { status: 400 });
       const { error } = await supabaseServer.from('sale_picks').delete().eq('id', id);
       if (error) throw error;
+      // 保存したらページ表示用のキャッシュを捨てる（すぐ反映させる）
+      revalidateTag(SUPABASE_READ_TAG, { expire: 0 });
       return Response.json({ ok: true }, { status: 200 });
     }
 

@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { supabaseServer } from '@/src/lib/supabaseServer';
+// ページ表示の読み込みはキャッシュつき（1時間。docs/staples.md「出品データの読み込みとキャッシュ」）
+import { supabaseCached as supabaseServer } from '@/src/lib/supabaseServer';
 import { getProxiedImage, cleanProductName } from '@/src/lib/products';
 import { filterRealDrops, isVariantListing } from '@/src/lib/deals';
 import { buildFaqLd } from '@/src/lib/categoryGuides';

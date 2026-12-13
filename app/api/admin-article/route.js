@@ -1,3 +1,5 @@
+import { revalidateTag } from 'next/cache';
+import { SUPABASE_READ_TAG } from '@/src/lib/supabaseServer';
 import { supabaseServer as supabase } from '@/src/lib/supabaseServer';
 import { checkRateLimit } from '@/lib/rateLimit';
 
@@ -65,6 +67,8 @@ export async function POST(request) {
         .update({ published })
         .eq('id', id);
       if (error) throw error;
+      // 保存したらページ表示用のキャッシュを捨てる（すぐ反映させる）
+      revalidateTag(SUPABASE_READ_TAG, { expire: 0 });
       return Response.json({ ok: true }, { status: 200 });
     }
 
@@ -75,6 +79,8 @@ export async function POST(request) {
         .delete()
         .eq('id', id);
       if (error) throw error;
+      // 保存したらページ表示用のキャッシュを捨てる（すぐ反映させる）
+      revalidateTag(SUPABASE_READ_TAG, { expire: 0 });
       return Response.json({ ok: true }, { status: 200 });
     }
 

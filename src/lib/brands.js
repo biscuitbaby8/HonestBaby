@@ -1,25 +1,16 @@
-import { supabaseServer } from './supabaseServer';
+import { supabaseCached } from './supabaseServer';
 
-// products.brand を集計して [{ name, count }] を商品数降順で返す。
+// ブランドごとの代表商品の数を [{ name, count }] で返す（商品数の多い順）。
 // /brand（一覧）・トップページ・sitemap で共用する。
+// DB のビュー brand_counts で数える（2026-12-13）。以前は products の brand 列を丸ごと読んで数えていたが、
+// PostgREST は1回1,000行までなので、代表商品3,756件のうち先頭1,000件しか数えておらず、件数もブランドの一覧も欠けていた。
+// 代表商品のみを数える。重複（非代表）を含めるとブランドページの実際の掲載件数と食い違うため。
 export async function fetchBrandCounts() {
   try {
-    const { data } = await supabaseServer
-      .from('products')
-      .select('brand')
-      .not('brand', 'is', null)
-      .or('is_blocked.is.null,is_blocked.eq.false')
-      // 代表商品のみを数える。重複（非代表）を含めるとブランドページの
-      // 実際の掲載件数と食い違い、代表商品ゼロのブランドまで sitemap に載ってしまう。
-      .is('canonical_id', null);
-
-    const counts = new Map();
-    for (const row of data || []) {
-      if (!row.brand) continue;
-      counts.set(row.brand, (counts.get(row.brand) || 0) + 1);
-    }
-    return [...counts.entries()]
-      .map(([name, count]) => ({ name, count }))
+    const { data } = await supabaseCached.from('brand_counts').select('name, count').limit(1000);
+    return (data || [])
+      .filter((r) => r.name)
+      .map((r) => ({ name: r.name, count: Number(r.count) }))
       .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'ja'));
   } catch {
     return [];

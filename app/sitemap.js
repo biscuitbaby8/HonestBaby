@@ -1,4 +1,5 @@
-import { supabaseServer } from '@/src/lib/supabaseServer';
+// ページ表示の読み込みはキャッシュつき（1時間。docs/staples.md「出品データの読み込みとキャッシュ」）
+import { supabaseCached as supabaseServer } from '@/src/lib/supabaseServer';
 import { CATEGORY_TREE, UNIT_PRICE_CATEGORIES } from '@/src/lib/products';
 import { fetchBrandCounts } from '@/src/lib/brands';
 import { AGE_GUIDES } from '@/src/lib/ageGuides';

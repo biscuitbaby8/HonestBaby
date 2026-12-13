@@ -212,8 +212,10 @@ export async function GET(request) {
     if (wait > 0) await sleep(wait);
   }
 
-  try {
-    // ページ用のキャッシュ（supabaseCached）を捨ててから各ページを作り直す
+  // ページ用のキャッシュ（supabaseCached）を捨ててから各ページを作り直す。
+  // 捨てるのは最後の part の後だけにする（2026-12-13）。part ごとに捨てると1日24回すべてのページが読み直しになり、
+  // 転送量が増えていた。途中の part の更新は、最後の part（約55分後）でまとめて反映される。
+  if (part === PARTS - 1) try {
     revalidateTag(SUPABASE_READ_TAG, { expire: 0 });
     revalidatePath('/iherb');
     revalidatePath('/sale/amazon');

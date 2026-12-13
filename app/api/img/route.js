@@ -1,3 +1,4 @@
+import { checkRateLimit } from '@/lib/rateLimit';
 // =============================================
 // 同一オリジン画像プロキシ
 // 楽天・Yahoo の商品画像をサーバー側で取得して配信する。
@@ -96,6 +97,10 @@ async function fetchImage(url) {
 }
 
 export async function GET(request) {
+  // CDN に無い画像だけがここまで来る。URL を変えれば CDN を素通りできるので、1人1分に300回までにする
+  // （ふつうの閲覧はほぼ CDN から返るので届かない数。2026-12-13）
+  const limited = checkRateLimit(request, { limit: 300, windowMs: 60 * 1000, prefix: 'img' });
+  if (limited) return limited;
   const { searchParams } = new URL(request.url);
   const src = searchParams.get('url');
   const v = searchParams.get('v');

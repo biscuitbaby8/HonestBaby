@@ -1,3 +1,5 @@
+import { revalidateTag } from 'next/cache';
+import { SUPABASE_READ_TAG } from '@/src/lib/supabaseServer';
 import { supabaseServer as supabase } from '@/src/lib/supabaseServer';
 import { checkRateLimit } from '@/lib/rateLimit';
 
@@ -44,6 +46,8 @@ export async function POST(request) {
     const failed = results.find((r) => r.error);
     if (failed) throw failed.error;
 
+    // 保存したらページ表示用のキャッシュを捨てる（すぐ反映させる）
+    revalidateTag(SUPABASE_READ_TAG, { expire: 0 });
     return Response.json({ ok: true }, { status: 200 });
   } catch (e) {
     return Response.json({ error: e.message }, { status: 500 });

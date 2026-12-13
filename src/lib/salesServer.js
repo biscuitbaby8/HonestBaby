@@ -1,6 +1,7 @@
 // サーバー専用: sales テーブルから開催中セールを取得する。
 // （クライアントは supabase anon クライアントで直接 select する）
-import { supabaseServer } from './supabaseServer';
+// ページ表示の読み込みはキャッシュつき（1時間）
+import { supabaseCached as supabaseServer } from './supabaseServer';
 import { normalizeSaleRow, pickActiveSale } from './sales';
 
 export async function fetchActiveSale() {

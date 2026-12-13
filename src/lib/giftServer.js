@@ -1,7 +1,8 @@
 // クリスマスプレゼント特設ページ（/christmas）のデータ取得（サーバー専用）。
 // 毎日の同期で入る staple_offers / staple_history（staple_id = gift-<id>）から、
 // 各ギフトの「いまの最安」と「12月の価格（いつもより高い／いつも通り／安い）」を作る。
-import { supabaseServer } from './supabaseServer';
+// ページ表示の読み込みはキャッシュつき（1時間）
+import { supabaseCached as supabaseServer } from './supabaseServer';
 import { GIFT_ITEMS, giftStapleId } from './giftItems';
 import { toVCUrl } from './affiliate';
 
