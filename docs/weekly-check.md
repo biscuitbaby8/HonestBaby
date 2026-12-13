@@ -53,3 +53,13 @@ Vercel は team `team_ifcAiqHjmcBJXqUZr48047Wq` / project `prj_8IWCsOvCLDQXh4o5S
 
 冒頭に1行で総評（「正常」「要注意」「異常あり」）。続けて各項目を数字つきで1〜2行ずつ。
 直したものがあれば何をどう直したか。最後に運営者へのお願い（あれば）。日本語で、数分で読める長さに。
+
+## 依存パッケージの脆弱性（月1回・2026-12-13 追加）
+- `npm audit --omit=dev` を実行する。**本番で動くもの**（next・sharp・react など）に critical / high があれば、同じメジャー版の中で上げる。
+- 上げたあとは次を確かめる。問題があれば Vercel で直前のデプロイに戻す。
+  1. `npm run build` が通る
+  2. ローカルの `next start` で主要ページが200を返す
+  3. 本番でも主要ページが200を返す
+- 2026-12-13 は next 16.2.9 に critical が複数あった。画像最適化APIでのリモートコード実行など。16.5.1 へ、sharp を 0.35 へ上げた。
+- ビルドのときだけ使う道具の警告は、本番には影響しない。上げる手段ができたときに直す。
+  - workbox・terser・serialize-javascript など（next-pwa が使うもの）
