@@ -151,7 +151,7 @@ export default async function RankingPage({ params }) {
                     </span>
                     <div className="flex-shrink-0 w-16 h-16 bg-[#F9F6F3] rounded-xl overflow-hidden">
                       <img
-                        src={getProxiedImage(p.image, 'card')}
+                        src={getProxiedImage(p.image, 'thumb')}
                         alt={p.name}
                         width={600}
                         height={600}

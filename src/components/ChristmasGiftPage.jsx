@@ -54,7 +54,7 @@ function GiftCard({ x, position, saleOn }) {
     >
       <div className="flex gap-3">
         {image ? (
-          <img src={getProxiedImage(image, 'card')} alt={g.name} width={96} height={96} loading="lazy" className="w-24 h-24 rounded-xl object-contain bg-[#F9F6F3] flex-shrink-0" />
+          <img src={getProxiedImage(image, 'thumb')} alt={g.name} width={96} height={96} loading="lazy" className="w-24 h-24 rounded-xl object-contain bg-[#F9F6F3] flex-shrink-0" />
         ) : (
           <div className="w-24 h-24 rounded-xl bg-[#F4EFEB] flex-shrink-0" aria-hidden="true" />
         )}
@@ -207,7 +207,7 @@ export default function ChristmasGiftPage({ age, data, pageUrl, sale = null }) {
                   className="flex-shrink-0 w-40 bg-white border border-[#F4EFEB] rounded-2xl p-2.5 space-y-1.5"
                 >
                   {x.image ? (
-                    <img src={getProxiedImage(x.image, 'card')} alt={x.g.name} width={140} height={110} className="w-full h-28 rounded-xl object-contain bg-[#F9F6F3]" />
+                    <img src={getProxiedImage(x.image, 'thumb')} alt={x.g.name} width={140} height={110} className="w-full h-28 rounded-xl object-contain bg-[#F9F6F3]" />
                   ) : <div className="w-full h-28 rounded-xl bg-[#F4EFEB]" aria-hidden="true" />}
                   <span className="block text-[10px] font-black text-[#2F4A2B]">{giftTheme(x.g.themes[0])?.label}</span>
                   <span className="block text-xs font-black leading-snug text-[#3F3434] line-clamp-2">{x.g.name}</span>

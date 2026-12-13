@@ -88,7 +88,7 @@ export default async function RankingIndex() {
                       <Link href={`/product/${encodeURIComponent(p.id)}`} className="flex items-center gap-3">
                         <span className={`w-6 h-6 rounded-full ${medal[i]} text-white text-[11px] font-black flex items-center justify-center flex-shrink-0`}>{i + 1}</span>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={getProxiedImage(p.image, 'card')} alt={cleanProductName(p.name, 40)} loading="lazy" width={56} height={56} className="w-14 h-14 object-contain rounded-lg border border-[#F4EFEB] bg-white flex-shrink-0" />
+                        <img src={getProxiedImage(p.image, 'thumb')} alt={cleanProductName(p.name, 40)} loading="lazy" width={56} height={56} className="w-14 h-14 object-contain rounded-lg border border-[#F4EFEB] bg-white flex-shrink-0" />
                         <span className="flex-1 min-w-0">
                           <span className="block text-[12px] font-bold leading-snug line-clamp-2 text-[#3F3434]">{cleanProductName(p.name, 50)}</span>
                           <span className="block mt-0.5 text-[13px] font-black text-[#2F3A2D]">{price > 0 ? `¥${price.toLocaleString()}〜` : '価格をチェック'}</span>

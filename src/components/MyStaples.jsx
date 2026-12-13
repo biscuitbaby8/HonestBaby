@@ -184,7 +184,7 @@ function QuickActions({ ids, data, needData }) {
         {ACTIONS.map(({ key, label, Icon, bg, fg, href }) => (
           <li key={key}>
             {href ? (
-              <Link href={href} className={btn}>
+              <Link prefetch={false} href={href} className={btn}>
                 <span className={face} style={{ background: bg }}><Icon className="w-[22px] h-[22px]" style={{ color: fg }} aria-hidden="true" /></span>
                 <span className="text-[10.5px] font-black text-[#3F3434]">{label}</span>
               </Link>
@@ -247,7 +247,7 @@ export default function MyStaples({ variant = 'home' }) {
     <div>
       <div className="flex items-end justify-between mb-2.5">
         <h2 className="text-[19px] font-black tracking-tight text-[#2F3A2D] flex items-center gap-1.5"><Pin className="w-[18px] h-[18px] text-[#D97F82]" aria-hidden="true" />うちの定番</h2>
-        {variant === 'home' && <Link href="/my" className="text-[11px] font-black text-[#5E7259]">編集</Link>}
+        {variant === 'home' && <Link prefetch={false} href="/my" className="text-[11px] font-black text-[#5E7259]">編集</Link>}
       </div>
       {!data ? (
         <div className="h-[76px] rounded-2xl bg-white border border-[#EFE8E2] animate-pulse" />
@@ -255,7 +255,7 @@ export default function MyStaples({ variant = 'home' }) {
         <ul className="space-y-2">
           {list.map((x) => (
             <li key={x.id} className="flex items-center gap-2 bg-white border border-[#E4DCD5] border-l-[4px] rounded-2xl" style={{ borderLeftColor: groupColor(x.group).fg + '66' }}>
-              <Link href={x.path} className="flex-1 min-w-0 px-4 py-3">
+              <Link prefetch={false} href={x.path} className="flex-1 min-w-0 px-4 py-3">
                 <span className="block text-[12.5px] font-black text-[#3F3434] truncate">{x.name}</span>
                 {x.best ? (
                   <span className="flex items-baseline gap-2 flex-wrap mt-0.5">

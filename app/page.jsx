@@ -197,7 +197,7 @@ export default async function Page() {
               <ul className="grid grid-cols-2 gap-2.5">
                 {today.picks.map(({ label, s, best }) => (
                   <li key={s.id}>
-                    <Link href={`${GROUPS[s.group].path}/${s.id}`} data-cta-position="home-today"
+                    <Link prefetch={false} href={`${GROUPS[s.group].path}/${s.id}`} data-cta-position="home-today"
                       className="block h-full bg-white rounded-2xl border border-[#EFE8E2] border-t-[3px] p-3.5 shadow-[0_2px_10px_rgba(90,76,76,0.04)] active:scale-[0.98] transition-transform" style={{ borderTopColor: groupColor(s.group).fg + '55' }}>
                       <span className="text-[10px] font-black px-2 py-0.5 rounded-full" style={{ background: groupColor(s.group).bg, color: groupColor(s.group).fg }}>{label}</span>
                       <p className="mt-2 text-[12px] font-bold leading-snug text-[#3F3434] line-clamp-2 min-h-[2.6em]">{s.name}</p>
@@ -293,7 +293,7 @@ export default async function Page() {
                       <Link href={`/product/${encodeURIComponent(p.id)}`} className="block bg-white rounded-2xl border border-[#EFE8E2] overflow-hidden h-full">
                         <div className="aspect-square bg-white p-2.5 border-b border-[#F4EFEB]">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={getProxiedImage(p.image, 'card')} alt={cleanProductName(p.name, 40)} loading="lazy" width={140} height={140} className="w-full h-full object-contain" />
+                          <img src={getProxiedImage(p.image, 'thumb')} alt={cleanProductName(p.name, 40)} loading="lazy" width={140} height={140} className="w-full h-full object-contain" />
                         </div>
                         <div className="p-2.5">
                           {p.category && <span className="text-[10px] text-[#8A7F7F] font-bold">{p.category}</span>}

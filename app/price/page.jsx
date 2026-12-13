@@ -53,7 +53,7 @@ function ProductRow({ item, rank, badge, sub }) {
         </span>
         <div className="flex-shrink-0 w-16 h-16 bg-[#F9F6F3] rounded-xl overflow-hidden">
           <img
-            src={getProxiedImage(item.image_url, 'card')}
+            src={getProxiedImage(item.image_url, 'thumb')}
             alt={item.name}
             width={600}
             height={600}

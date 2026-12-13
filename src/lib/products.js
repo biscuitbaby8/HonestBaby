@@ -242,13 +242,13 @@ export const getCardImage = (url) => {
 // 楽天・Yahooの画像はサーバー側で「高画質→存在確認→確実なURL」とフォールバック
 // してから配信するため、ホットリンク制限やサイズコードの当て推量による
 // 「一部表示されない／画質が荒い」問題を解消できる。
-// variant: 'card'（一覧サムネ）/ 'hero'（詳細表示、最大サイズ）。
+// variant: 'thumb'（画面で150px以下の小さい画像。楽天は400px）/ 'card'（一覧サムネ、600px）/ 'hero'（詳細表示、最大サイズ）。
 // プロキシ対象外（自前画像・プレースホルダ等）はそのまま返す。
 export const getProxiedImage = (url, variant = 'card') => {
   if (!url) return 'https://placehold.jp/24/7b8e76/ffffff/400x400.png?text=Honest+Baby';
   try {
     if (/(^|\.)yimg\.jp|rakuten\.co\.jp/.test(new URL(url).hostname)) {
-      const v = variant === 'hero' ? 'hero' : 'card';
+      const v = variant === 'hero' || variant === 'thumb' ? variant : 'card';
       return `/api/img?v=${v}&url=${encodeURIComponent(url)}`;
     }
     return url;

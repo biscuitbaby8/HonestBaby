@@ -55,7 +55,8 @@ function buildCandidates(rawUrl, variant) {
     // ?_ex= はCDNが元画像から動的リサイズするため任意サイズが安全。
     if (host.includes('rakuten.co.jp')) {
       const base = rawUrl.split('?_ex=')[0].split('?')[0];
-      const size = variant === 'hero' ? '1000x1000' : '600x600';
+      // thumb は画面で150px以下の画像用（3倍の画面でもにじまない400px）。ホームの画像が表示の約5倍の大きさで重かった（2026-12-13）
+      const size = variant === 'hero' ? '1000x1000' : variant === 'thumb' ? '400x400' : '600x600';
       return Array.from(new Set([`${base}?_ex=${size}`, `${base}?_ex=600x600`, rawUrl]));
     }
 
@@ -97,7 +98,8 @@ async function fetchImage(url) {
 export async function GET(request) {
   const { searchParams } = new URL(request.url);
   const src = searchParams.get('url');
-  const variant = searchParams.get('v') === 'hero' ? 'hero' : 'card';
+  const v = searchParams.get('v');
+  const variant = v === 'hero' || v === 'thumb' ? v : 'card';
 
   if (!src || !isAllowed(src)) {
     return new Response('Bad Request', { status: 400 });
