@@ -67,7 +67,7 @@ export default function StoreScan() {
       const r = await fetch('/api/store-search', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ maker: f.maker, name: f.name, variant: f.variant, volume: f.volume, jan: f.jan, bulk: withBulk }),
+        body: JSON.stringify({ maker: f.maker, name: f.name, variant: f.variant, volume: f.volume, jan: f.jan, bulk: withBulk, storePrice: Number(f.price) || null }),
       });
       if (r.status === 429) throw new Error('少し時間をおいてから、もう一度お試しください。');
       const d = await r.json();
