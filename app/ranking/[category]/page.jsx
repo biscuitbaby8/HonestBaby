@@ -36,9 +36,14 @@ function nowLabel() {
 }
 
 function rankMeta(cat) {
+  // カテゴリ専用の title / description があればそちらを使う（例：おむつは悩みの言葉入り）
+  const guide = CATEGORY_GUIDES[cat];
   return {
-    title: `【${nowLabel()}】${cat}おすすめ人気ランキングTOP${RANK_LIMIT}`,
-    desc: `${cat}の売れ筋・人気商品をランキングで紹介。楽天・Yahoo!ショッピングの最安値と購入者評価をまとめてチェック。毎日更新。`,
+    title: guide?.rankingTitle
+      ? `${guide.rankingTitle}【${nowLabel()}】`
+      : `【${nowLabel()}】${cat}おすすめ人気ランキングTOP${RANK_LIMIT}`,
+    desc: guide?.rankingDesc
+      || `${cat}の売れ筋・人気商品をランキングで紹介。楽天・Yahoo!ショッピングの最安値と購入者評価をまとめてチェック。毎日更新。`,
   };
 }
 
@@ -177,6 +182,40 @@ export default async function RankingPage({ params }) {
               );
             })}
           </ol>
+        )}
+
+        {/* 関連ページへの内部リンク（例：おむつ → 1枚あたり単価） */}
+        {CATEGORY_GUIDES[cat]?.relatedLinks?.length > 0 && (
+          <div className="mt-6 flex flex-wrap gap-2">
+            {CATEGORY_GUIDES[cat].relatedLinks.map((l) => (
+              <Link
+                key={l.href}
+                href={l.href}
+                className="inline-block px-4 py-2 rounded-full text-xs font-bold bg-[#7B8E76] text-white hover:opacity-90"
+              >
+                {l.label} ›
+              </Link>
+            ))}
+          </div>
+        )}
+
+        {/* 悩み別の選び方（検索で多い悩みの言葉を見出しにする） */}
+        {CATEGORY_GUIDES[cat]?.concerns?.length > 0 && (
+          <div className="mt-10 space-y-4">
+            {CATEGORY_GUIDES[cat].concerns.map((c) => (
+              <section key={c.heading} className="bg-white rounded-[2rem] border border-[#F4EFEB] p-6">
+                <h2 className="text-base font-black mb-3">{c.heading}</h2>
+                <ul className="space-y-1.5">
+                  {c.points.map((pt, i) => (
+                    <li key={i} className="text-xs text-[#8E8282] leading-relaxed flex gap-1.5">
+                      <span className="text-[#7B8E76] font-black">・</span>
+                      <span>{pt}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
         )}
 
         {/* 選び方ガイド（本文の厚み・FAQ。カテゴリページと共用） */}
