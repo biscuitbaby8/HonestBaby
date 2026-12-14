@@ -51,7 +51,7 @@ export const BIG_MODELS = [
   { id: 'aprica-luce-free-ad', cat: 'stroller', brand: 'アップリカ', name: 'アップリカ ルーチェ フリー AD', must: [['ルーチェ', 'luce'], ['フリー', 'free'], ['ad']], not: ['ab', 'ac'], amazonKw: 'アップリカ ルーチェ フリー AD' },
   { id: 'aprica-viit', cat: 'stroller', brand: 'アップリカ', name: 'アップリカ Viit（ヴィット）', must: [['viit', 'ヴィット']], not: [], amazonKw: 'アップリカ Viit ベビーカー' },
   { id: 'bugaboo-butterfly2', cat: 'stroller', brand: 'バガブー', name: 'バガブー バタフライ2', must: [['バタフライ2', 'バタフライ 2', 'butterfly2', 'butterfly 2']], not: [], amazonKw: 'バガブー バタフライ2' },
-  { id: 'combi-acbee-plus', cat: 'stroller', brand: 'コンビ', name: 'コンビ アクビィプラス', must: [['アクビィ', 'acbee']], not: [], amazonKw: 'コンビ アクビィプラス' },
+  { id: 'combi-acbee-plus', cat: 'stroller', brand: 'コンビ', name: 'コンビ アクビィプラス', must: [['アクビィ', 'acbee']], not: [], amazonKw: 'コンビ アクビィプラス', kw: 'コンビ Acbee plus' },
   // ---- 抱っこ紐 ----
   { id: 'ergo-adapt-softflex', cat: 'carrier', brand: 'エルゴベビー', name: 'エルゴベビー アダプト ソフトフレックス', must: [['アダプト', 'adapt'], ['ソフトフレックス', 'softflex']], not: [], amazonKw: 'エルゴベビー アダプト ソフトフレックス' },
   { id: 'ergo-omni-classic', cat: 'carrier', brand: 'エルゴベビー', name: 'エルゴベビー オムニ クラシック', must: [['オムニ', 'omni'], ['クラシック', 'classic']], not: ['メッシュ', 'ブリーズ', 'デラックス'], amazonKw: 'エルゴベビー オムニ クラシック' },
@@ -65,6 +65,9 @@ export const BIG_MODELS = [
   { id: 'betta-carry-me', cat: 'carrier', brand: 'ドクターベッタ', name: 'ベッタ キャリーミー', must: [['キャリーミー', 'carry me']], not: [], amazonKw: 'ベッタ キャリーミー スリング' },
   // ---- チャイルドシート ----
   { id: 'cybex-sirona-gi', cat: 'carseat', brand: 'サイベックス', name: 'サイベックス シローナ Gi i-Size', must: [['シローナ', 'sirona'], ['gi']], not: ['ベースt', 'シローナ t', 'sirona t', 'セパレート', 'ベース別売'], amazonKw: 'サイベックス シローナ Gi i-Size' },
+  // 2026-12-14 週次点検で追加（車用品の人気上位で辞書に無かった2モデル）
+  { id: 'cybex-pallas-g3', cat: 'carseat', brand: 'サイベックス', name: 'サイベックス パラス G3', must: [['パラス', 'pallas'], ['g3']], not: ['g2', 'インパクトシールド'], amazonKw: 'サイベックス パラス G3' },
+  { id: 'cybex-solution-g2', cat: 'carseat', brand: 'サイベックス', name: 'サイベックス ソリューション G2', must: [['ソリューション', 'solution'], ['g2']], not: ['トラベルバッグ', 'パラス'], amazonKw: 'サイベックス ソリューション G2' },
   { id: 'cybex-cloud-g', cat: 'carseat', brand: 'サイベックス', name: 'サイベックス クラウド G', must: [['クラウド g', 'クラウドg', 'cloud g']], not: [], amazonKw: 'サイベックス クラウドG' },
   { id: 'joie-i-arc360', cat: 'carseat', brand: 'ジョイー', name: 'ジョイー アイアーク360°', must: [['アイアーク', 'i-arc']], not: [], amazonKw: 'Joie アイアーク360' },
   { id: 'aprica-kururira-x-plus', cat: 'carseat', brand: 'アップリカ', name: 'アップリカ クルリラ エックス プラス', must: [['クルリラ'], ['エックス', ' x'], ['プラス', 'plus']], not: ['シェル AC', 'シェルAC', 'シェル AB', 'シェルAB', 'ベースなし', 'shellac', 'shell ac'], amazonKw: 'アップリカ クルリラ エックス プラス' },
@@ -127,7 +130,7 @@ const PRICE_RANGE = {
   'ergo-adapt-softflex': [9000, 32000], 'ergo-omni-classic': [9000, 32000], 'ergo-omni-classic-mesh': [9000, 32000],
   'ergo-omni-deluxe': [18000, 55000], 'ergo-omni-breeze': [11000, 45000], 'bjorn-harmony': [13000, 45000],
   'bjorn-one-kai-air': [9000, 32000], 'bjorn-mini': [6000, 20000], 'nuna-cudl-clik': [17000, 60000], 'betta-carry-me': [4000, 15000],
-  'cybex-sirona-gi': [35000, 110000], 'cybex-cloud-g': [19000, 65000], 'joie-i-arc360': [19000, 70000], 'aprica-kururira-x-plus': [35000, 120000],
+  'cybex-sirona-gi': [35000, 110000], 'cybex-pallas-g3': [30000, 70000], 'cybex-solution-g2': [20000, 45000], 'cybex-cloud-g': [19000, 65000], 'joie-i-arc360': [19000, 70000], 'aprica-kururira-x-plus': [35000, 120000],
   'farska-compactbed-free': [15000, 50000], 'farska-compactbed-fit': [9000, 32000], 'farska-compactbed-fit-l': [15000, 50000],
   'farska-compactbed-light': [8000, 27000], 'farska-bedinbed-aid': [3000, 11000], 'farska-bedinbed-flex': [7000, 25000],
   'bjorn-bliss-air': [16000, 55000], 'bjorn-balance-soft-air': [13000, 45000],
@@ -198,7 +201,9 @@ export function matchModelListing(model, name, price) {
 
 // sync-staples の同期対象。検索語は楽天APIが拒否する1文字の語を含めない。
 export const modelStapleId = (m) => `model-${m.id}`;
-const searchKw = (m) => m.amazonKw.split(/\s+/).filter((w) => w.length >= 2).join(' ');
+// kw があれば楽天・Yahoo!の検索はそれを使う（出品名が英字表記のモデルなど。アクビィ プラスは「Acbee plus」表記がほとんどで、
+// カタカナの「アクビィプラス」では1件しか拾えていなかった。2026-12-14 週次点検）
+const searchKw = (m) => (m.kw || m.amazonKw).split(/\s+/).filter((w) => w.length >= 2).join(' ');
 export const MODEL_STAPLES = BIG_MODELS.map((m) => ({
   id: modelStapleId(m), group: 'model', model: m,
   keyword: searchKw(m), rakutenKeyword: searchKw(m),
