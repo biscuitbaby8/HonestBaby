@@ -186,3 +186,11 @@
 - **一覧で読む列を絞った**：ホーム・カテゴリ・ランキング・月齢・ブランドは `LIST_SELECT`（`src/lib/products.js`）で読む。
   - 外したのは description・ai_analysis・sellers（ショップURLの一覧。1行約450字）など。1商品の読み込みが約2.6KBから約1KBになる。
   - 一覧で使う列を増やすときは `LIST_SELECT` に足す。
+
+## カテゴリ別ランキング（/ranking/[category]）の title・悩み別見出し
+- 既定の title は「【年月】◯◯おすすめ人気ランキングTOP20」（全カテゴリ共通、`app/ranking/[category]/page.jsx` の `rankMeta`）。
+- `src/lib/categoryGuides.js` のカテゴリに次を書くと、そのカテゴリだけ変えられる。
+  - `rankingTitle`（年月は後ろに自動で付く）／`rankingDesc`（description。未設定なら既定文）
+  - `concerns`：悩み別の h2 と要点（ランキングの下に表示）
+  - `relatedLinks`：関連ページへのリンク（リンク文字は行き先が分かる言葉にする。「こちら」は使わない）
+- おむつは 2026-12-14 に設定（Search Console で悩み別の質問型クエリが上位、「おむつ 人気」は40位台だったため）。効果は 2027-01 に Search Console で見直す。
