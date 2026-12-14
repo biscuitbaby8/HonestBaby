@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { checkRateLimit } from '@/lib/rateLimit';
-import { sanitizeEvent, isValidSessionId, MAX_EVENTS } from '@/src/lib/trackingSchema';
+import { sanitizeEvent, sanitizeStapleEvent, isValidSessionId, MAX_EVENTS } from '@/src/lib/trackingSchema';
 
 // =============================================
 // 商品の表示・クリックを自前DBに記録する（Phase 4）
@@ -42,7 +42,15 @@ export async function POST(request) {
 
   const list = Array.isArray(body?.events) ? body.events.slice(0, MAX_EVENTS) : [];
   const rows = list.map((e) => sanitizeEvent(e, sessionId)).filter(Boolean);
-  if (rows.length === 0) return Response.json({ ok: true, saved: 0 });
+  // 単価ページ（定番）のクリックは staple_events へ
+  const stapleRows = list.map((e) => sanitizeStapleEvent(e, sessionId)).filter(Boolean);
+  if (stapleRows.length) {
+    const { error: e2 } = await supabase
+      .from('staple_events')
+      .upsert(stapleRows, { onConflict: 'staple_id,session_id,event_type,shop', ignoreDuplicates: true });
+    if (e2 && rows.length === 0) return Response.json({ ok: false }, { status: 500 });
+  }
+  if (rows.length === 0) return Response.json({ ok: true, saved: stapleRows.length });
 
   // (product_id, session_id, event_type) に一意制約があり、
   // 同じ人の重複は無視される。ignoreDuplicates で衝突をエラーにしない。

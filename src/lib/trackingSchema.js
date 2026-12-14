@@ -46,3 +46,15 @@ export function sanitizeEvent(raw, sessionId) {
 export function isValidSessionId(sid) {
   return typeof sid === 'string' && sid.length >= 8 && sid.length <= 64;
 }
+
+// 単価ページ（定番）のショップへのクリック。定番は products に無いので staple_events に入れる（2026-12-14）
+const STAPLE_RE = /^[a-z0-9-]{3,80}$/;
+export function sanitizeStapleEvent(raw, sessionId) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const stapleId = String(raw.stapleId || '');
+  if (!STAPLE_RE.test(stapleId)) return null;
+  if (raw.eventType !== 'outbound') return null;
+  const shop = SHOPS.has(raw.shop) ? raw.shop : null;
+  if (!shop) return null;
+  return { staple_id: stapleId, event_type: 'outbound', shop, surface: 'staple', session_id: sessionId };
+}

@@ -40,7 +40,7 @@ Vercel は team `team_ifcAiqHjmcBJXqUZr48047Wq` / project `prj_8IWCsOvCLDQXh4o5S
    - /ranking と各カテゴリのランキング（/ranking/<カテゴリ>）の上位に、付属品・カテゴリ違い・同じモデルの重複が入っていないか。見つけたら `CATEGORY_NOISE`（docs/site-quality.md）に足す。
    - 商品名の文字化け（`select count(*) from products where name like '%'||chr(65533)||'%'`）が減っているか（docs/products.md）。
 6. **利用状況**
-   - `product_events` の直近7日の件数（event_type・shop別）と前週比。
+   - `product_events` の直近7日の件数（event_type・shop別）と前週比。単価ページ・買いライン・クリスマスのショップへのクリックは `staple_events`（staple_id・shop別）も数える（2026-12-14 から）。
    - Vercel Web Analytics は**有効になっている**（ダッシュボードの Analytics タブで見られる）。ただし Hobby プランでは MCP / API の集計（`count_pageviews` 等）が「Web Analytics not found」(404) になり取れない。点検では「取得不可・ダッシュボードのスクリーンショットをもらえれば読む」と書く。
    - **GA4 は Windsor.ai の MCP で読める**（コネクタ `googleanalytics4`、アカウント `537924517` = HonestBaby）。直近7日のページ別閲覧（`page_path`・`screen_page_views`・`active_users`）、流入元（`landing_page`・`source`・`sessions`）、`affiliate_click` のページ別件数（`event_name`・`page_path`・`event_count`）を取り、特設ページ（`/sale/amazon`・`/christmas`）の閲覧とクリックを報告する。ボタン位置別は GA4 にカスタムディメンション `cta` が登録されていれば取れる。Search Console は Windsor に HonestBaby が追加されていれば `searchconsole` で読む。
 

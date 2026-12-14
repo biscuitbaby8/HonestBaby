@@ -343,6 +343,12 @@ export const productMatchesSubSub = (product, subsub, category) => {
 };
 
 // Supabase の products 行をフロントエンド共通フォーマットへ変換（SSR用）
+// 一覧（ホーム・カテゴリ・ランキング・月齢・ブランド）で読む列。一覧で使わない大きい列は読まない（2026-12-14、Supabase 転送量対策）。
+// 外した列：products の description・ai_analysis・used_price_estimate・gift_tags・name_key、shops_prices の sellers（ショップURLの一覧。1行約450字）・benefits。
+// 一覧はカードから商品ページへ飛ぶだけで、ショップURLは使わない。sellers の URL で弾いていた不正行（楽天表記なのに楽天でないURL）は 2026-12-14 時点で0件。
+// 商品ページ（app/product/[id]）は全部の列を読む。
+export const LIST_SELECT = 'id, name, category, sub_category, brand, image_url, rating, reviews_count, unit_count, unit_name, created_at, is_market_wide, rakuten_item_code, popularity_rank, last_synced_at, is_blocked, canonical_id, home_score, home_rank, is_indexable, retired_at, shops:shops_prices(id, product_id, shop_name, shop_type, lowest_price, last_updated, source)';
+
 export const formatDbProduct = (p) => {
   const rating = Number(p.rating) || 0;
   return {

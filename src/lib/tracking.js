@@ -69,7 +69,7 @@ function flush(useBeacon = false) {
 
 function enqueue(event) {
   if (!isBrowser()) return;
-  const key = `${event.eventType}:${event.productId}`;
+  const key = `${event.eventType}:${event.productId || event.stapleId}:${event.shop || ''}`;
   if (sent.has(key)) return;
   sent.add(key);
 
@@ -90,6 +90,12 @@ export function trackClick(productId, { surface = 'home', position = null } = {}
 
 export function trackOutbound(productId, shop, { surface = 'product' } = {}) {
   enqueue({ productId, eventType: 'outbound', surface, shop });
+  flush(true);
+}
+
+// 単価ページ（定番）のショップへのクリック（staple_events に入る）
+export function trackStapleOutbound(stapleId, shop) {
+  enqueue({ stapleId, eventType: 'outbound', shop });
   flush(true);
 }
 

@@ -7,7 +7,7 @@ import {
   formatDbProduct,
   getLowestPrice,
   getProxiedImage,
-  cleanProductName, isListNoise } from '@/src/lib/products';
+  cleanProductName, isListNoise, LIST_SELECT } from '@/src/lib/products';
 import SiteHeader from '@/src/components/SiteHeader';
 import { dedupeSameModel } from '@/src/lib/bigItems';
 import SpaBottomNav from '@/src/components/SpaBottomNav';
@@ -65,7 +65,7 @@ export default async function RankingPage({ params }) {
   try {
     const { data } = await supabaseServer
       .from('products')
-      .select('*, shops:shops_prices(*)')
+      .select(LIST_SELECT)
       .eq('category', cat)
       .or('is_blocked.is.null,is_blocked.eq.false')
       // 重複商品（非代表）は 301 で代表ページへ飛ぶため、ランキングに出さない

@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 // ページ表示の読み込みはキャッシュつき（1時間。docs/staples.md「出品データの読み込みとキャッシュ」）
 import { supabaseCached as supabaseServer } from '@/src/lib/supabaseServer';
-import { CATEGORY_TREE, formatDbProduct } from '@/src/lib/products';
+import { CATEGORY_TREE, formatDbProduct, LIST_SELECT } from '@/src/lib/products';
 import { CATEGORY_GUIDES } from '@/src/lib/categoryGuides';
 import GuideModalButton from '@/src/components/GuideModalButton';
 import SiteHeader from '@/src/components/SiteHeader';
@@ -63,7 +63,7 @@ export default async function SubCategoryPage({ params }) {
   try {
     const { data, error } = await supabaseServer
       .from('products')
-      .select('*, shops:shops_prices(*)')
+      .select(LIST_SELECT)
       .eq('category', cat)
       .eq('sub_category', sub)
       .or('is_blocked.is.null,is_blocked.eq.false')

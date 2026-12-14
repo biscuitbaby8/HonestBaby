@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 // ページ表示の読み込みはキャッシュつき（1時間。docs/staples.md「出品データの読み込みとキャッシュ」）
 import { supabaseCached as supabaseServer } from '@/src/lib/supabaseServer';
-import { CATEGORY_TREE, CAT_META, formatDbProduct, UNIT_PRICE_CATEGORIES, IHERB_RELEVANT_CATEGORIES } from '@/src/lib/products';
+import { CATEGORY_TREE, CAT_META, formatDbProduct, UNIT_PRICE_CATEGORIES, IHERB_RELEVANT_CATEGORIES, LIST_SELECT } from '@/src/lib/products';
 import { CATEGORY_GUIDES, buildFaqLd } from '@/src/lib/categoryGuides';
 import GuideModalButton from '@/src/components/GuideModalButton';
 import SiteHeader from '@/src/components/SiteHeader';
@@ -52,7 +52,7 @@ export default async function CategoryPage({ params }) {
   try {
     const { data, error } = await supabaseServer
       .from('products')
-      .select('*, shops:shops_prices(*)')
+      .select(LIST_SELECT)
       .eq('category', cat)
       .or('is_blocked.is.null,is_blocked.eq.false')
       // 重複商品（非代表）は 301 で代表ページへ飛ぶため、内部リンクには出さない

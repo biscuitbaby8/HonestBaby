@@ -9,6 +9,7 @@ import SiteSearchBar from '@/src/components/SiteSearchBar';
 import SpaBottomNav from '@/src/components/SpaBottomNav';
 import MyStaples from '@/src/components/MyStaples';
 import StoreScan from '@/src/components/StoreScan';
+import TrackedProductLink from '@/src/components/TrackedProductLink';
 import { groupColor } from '@/src/lib/palette';
 // ページ表示の読み込みはキャッシュつき（1時間。docs/staples.md「出品データの読み込みとキャッシュ」）
 import { supabaseCached as supabaseServer } from '@/src/lib/supabaseServer';
@@ -18,8 +19,7 @@ import {
   getLowestPrice,
   getProxiedImage,
   cleanProductName,
-  isListNoise,
-} from '@/src/lib/products';
+  isListNoise, LIST_SELECT } from '@/src/lib/products';
 import { fetchBrandCounts } from '@/src/lib/brands';
 import { AGE_GUIDES } from '@/src/lib/ageGuides';
 import { fetchActiveSale } from '@/src/lib/salesServer';
@@ -103,7 +103,7 @@ async function fetchTopProducts() {
   try {
     const { data } = await supabaseServer
       .from('products')
-      .select('*, shops:shops_prices(*)')
+      .select(LIST_SELECT)
       .or('is_blocked.is.null,is_blocked.eq.false')
       // 重複商品（非代表）は 301 で代表ページへ飛ぶため、内部リンクには出さない
       .is('canonical_id', null)
@@ -287,11 +287,11 @@ export default async function Page() {
             <section className="mt-8">
               <div className="px-4"><SectionTitle href="/ranking" more="ランキング">人気のベビー用品</SectionTitle></div>
               <ul className="flex gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-                {products.map((p) => {
+                {products.map((p, i) => {
                   const price = getLowestPrice(p.shops);
                   return (
                     <li key={p.id} className="flex-shrink-0 w-[148px]">
-                      <Link href={`/product/${encodeURIComponent(p.id)}`} className="block bg-white rounded-2xl border border-[#EFE8E2] overflow-hidden h-full">
+                      <TrackedProductLink productId={p.id} surface="home" position={i + 1} className="block bg-white rounded-2xl border border-[#EFE8E2] overflow-hidden h-full">
                         <div className="aspect-square bg-white p-2.5 border-b border-[#F4EFEB]">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img src={getProxiedImage(p.image, 'thumb')} alt={cleanProductName(p.name, 40)} loading="lazy" width={140} height={140} className="w-full h-full object-contain" />
@@ -301,7 +301,7 @@ export default async function Page() {
                           <h3 className="text-[11px] font-bold leading-snug line-clamp-2 min-h-[2.7em] text-[#3F3434]">{cleanProductName(p.name, 40)}</h3>
                           <p className="mt-1 text-[13px] font-black text-[#2F3A2D]">{price > 0 ? `¥${price.toLocaleString()}〜` : '価格をチェック'}</p>
                         </div>
-                      </Link>
+                      </TrackedProductLink>
                     </li>
                   );
                 })}

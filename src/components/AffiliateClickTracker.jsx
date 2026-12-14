@@ -1,7 +1,7 @@
 'use client';
 import { useEffect } from 'react';
 import { track } from '@vercel/analytics';
-import { trackOutbound, installTrackingFlush } from '../lib/tracking';
+import { trackOutbound, trackStapleOutbound, installTrackingFlush } from '../lib/tracking';
 
 // アフィリエイトリンクのクリックを GA4 に送る委譲リスナー。
 // ルート layout に1つ置くだけで、SSRページ・SPA双方の <a> を網羅する
@@ -45,6 +45,13 @@ export default function AffiliateClickTracker() {
       const productId = idEl?.getAttribute('data-product-id')
         || window.location.pathname.match(/^\/product\/([0-9a-f-]{36})/i)?.[1];
       if (productId) trackOutbound(productId, shop, { surface: 'product' });
+      else {
+        // 単価ページ（/omutsu/<定番ID> など）や一覧の定番カードからのクリック。data-staple-id か URL の2段目から拾う
+        const stEl = a.closest?.('[data-staple-id]');
+        const stapleId = stEl?.getAttribute('data-staple-id')
+          || window.location.pathname.match(/^\/(?:omutsu|oshirifuki|milk|ekitai-milk|bonyu-pad|milton|baby-lotion|baby-soap|boshu-bukuro)\/([a-z0-9-]+)\/?$/)?.[1];
+        if (stapleId) trackStapleOutbound(stapleId, shop);
+      }
 
       // Vercel Web Analytics にも送る（GA4が広告ブロッカーで落ちても数えられる）
       try { track('affiliate_click', { shop, cta: ctaPosition, path: window.location.pathname.slice(0, 120) }); } catch { /* noop */ }

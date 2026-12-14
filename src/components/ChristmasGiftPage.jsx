@@ -45,6 +45,7 @@ function GiftCard({ x, position, saleOn }) {
   return (
     <article
       data-gift-item
+      data-staple-id={`gift-${g.id}`}
       data-q={q}
       data-themes={g.themes.join(' ')}
       data-ages={g.ages.join(' ')}

@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 // ページ表示の読み込みはキャッシュつき（1時間。docs/staples.md「出品データの読み込みとキャッシュ」）
 import { supabaseCached as supabaseServer } from '@/src/lib/supabaseServer';
-import { CATEGORY_TREE, formatDbProduct, getLowestPrice, getProxiedImage, cleanProductName, isListNoise } from '@/src/lib/products';
+import { CATEGORY_TREE, formatDbProduct, getLowestPrice, getProxiedImage, cleanProductName, isListNoise, LIST_SELECT } from '@/src/lib/products';
 import SiteHeader from '@/src/components/SiteHeader';
 import { dedupeSameModel } from '@/src/lib/bigItems';
 import SpaBottomNav from '@/src/components/SpaBottomNav';
@@ -31,7 +31,7 @@ async function fetchTop(cat) {
   try {
     const { data } = await supabaseServer
       .from('products')
-      .select('*, shops:shops_prices(*)')
+      .select(LIST_SELECT)
       .eq('category', cat)
       .or('is_blocked.is.null,is_blocked.eq.false')
       .is('canonical_id', null)

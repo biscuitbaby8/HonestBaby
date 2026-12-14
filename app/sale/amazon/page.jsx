@@ -352,7 +352,7 @@ export default async function AmazonSaleBuylinePage() {
                     <h3 className="text-sm font-black leading-snug mb-1">{line.title}</h3>
                     <div className="divide-y divide-[#F4EFEB]">
                       {line.items.map((r) => (
-                        <div key={r.s.id} data-bl-item data-type={r.s.type || ''} data-size={r.s.size || ''}
+                        <div key={r.s.id} data-bl-item data-staple-id={r.s.id} data-type={r.s.type || ''} data-size={r.s.size || ''}
                           data-q={qText(r.s.name, r.s.brand, r.s.line, r.s.typeLabel, r.s.sizeLabel, r.s.size, sec.label)} className="py-3 space-y-2">
                           <div className="flex items-center justify-between gap-2">
                             <div className="min-w-0">
@@ -402,7 +402,7 @@ export default async function AmazonSaleBuylinePage() {
               <article data-bl-group className="bg-white border border-[#F4EFEB] rounded-2xl px-4 py-1">
                 <div className="divide-y divide-[#F4EFEB]">
                   {xmasItems.map((x) => (
-                    <div key={x.g.id} data-bl-item data-q={qText(x.g.name, x.g.brand, 'クリスマス プレゼント おもちゃ', x.g.kw)} className="py-3 space-y-2">
+                    <div key={x.g.id} data-bl-item data-staple-id={`gift-${x.g.id}`} data-q={qText(x.g.name, x.g.brand, 'クリスマス プレゼント おもちゃ', x.g.kw)} className="py-3 space-y-2">
                       <div className="flex items-center justify-between gap-2">
                         <div className="min-w-0">
                           <p className="text-[10px] font-black text-[#2F4A2B]">{ageRangeLabel(x.g.ages)}</p>
@@ -441,7 +441,7 @@ export default async function AmazonSaleBuylinePage() {
               <article data-bl-group className="bg-white border border-[#F4EFEB] rounded-2xl px-4 py-1">
                 <div className="divide-y divide-[#F4EFEB]">
                   {c.items.map((x) => (
-                    <div key={x.m.id} data-bl-item data-q={qText(x.m.name, x.m.brand, c.label, x.m.amazonKw)} className="py-3 space-y-2">
+                    <div key={x.m.id} data-bl-item data-staple-id={`model-${x.m.id}`} data-q={qText(x.m.name, x.m.brand, c.label, x.m.amazonKw)} className="py-3 space-y-2">
                       <div className="flex items-center justify-between gap-2">
                         <div className="min-w-0">
                           <p className="text-[13px] font-black leading-snug">{x.m.name}</p>

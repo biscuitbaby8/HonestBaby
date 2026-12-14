@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 // ページ表示の読み込みはキャッシュつき（1時間。docs/staples.md「出品データの読み込みとキャッシュ」）
 import { supabaseCached as supabaseServer } from '@/src/lib/supabaseServer';
-import { formatDbProduct, isListNoise } from '@/src/lib/products';
+import { formatDbProduct, isListNoise, LIST_SELECT } from '@/src/lib/products';
 import { AGE_GUIDES, getAgeGuide } from '@/src/lib/ageGuides';
 import SiteHeader from '@/src/components/SiteHeader';
 import ProductCardLink from '@/src/components/ProductCardLink';
@@ -35,7 +35,7 @@ async function fetchAgeProducts(categories) {
   try {
     const { data } = await supabaseServer
       .from('products')
-      .select('*, shops:shops_prices(*)')
+      .select(LIST_SELECT)
       .in('category', categories)
       .or('is_blocked.is.null,is_blocked.eq.false')
       // 重複商品（非代表）は 301 で代表ページへ飛ぶため、内部リンクには出さない
