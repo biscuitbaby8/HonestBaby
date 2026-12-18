@@ -218,6 +218,7 @@ export async function GET(request) {
   if (part === PARTS - 1) try {
     revalidateTag(SUPABASE_READ_TAG, { expire: 0 });
     revalidatePath('/iherb');
+    revalidatePath('/tanka');
     revalidatePath('/sale/amazon');
     revalidatePath('/christmas');
     revalidatePath('/christmas/[age]', 'page');

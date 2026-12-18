@@ -6,7 +6,8 @@ const TITLE = '粉ミルク100gあたりの最安値ランキング｜楽天・Y
 const DESC =
   'ほほえみ・はいはい・アイクレオ・はぐくみ・E赤ちゃん・すこやかM1・ぴゅあの大缶（約800g）を、100gあたりの単価で比較。楽天市場とYahoo!ショッピングの出品を毎日チェックし、いま一番安いショップがわかります。';
 
-export const revalidate = 3600;
+// 定番の出品表だけを読むページ。価格同期（1日2回）の最後に作り直されるので、時間での作り直しは12時間にする（docs/staples.md）。
+export const revalidate = 43200;
 
 export const metadata = {
   title: TITLE,
