@@ -86,6 +86,17 @@ const nextConfig = {
       // クロール自体は許可したままなので、SNSのカード表示には影響しない。
       { source: '/opengraph-image', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] },
       { source: '/twitter-image', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] },
+      // 商品ページは #108 でISRから外した（ISR Writes 対策）ため、
+      // 毎リクエストで関数が動き Fluid Active CPU を使う（CPUの約6割、主にクローラー）。
+      // VercelのCDNに6時間キャッシュさせ、同じURLへの再訪問では関数を動かさない。
+      // CDNキャッシュは ISR Writes に数えられない。デプロイ時に自動で消える。
+      // ブラウザや他のCDN向けの Cache-Control は変えない（Vercel専用ヘッダー）。
+      {
+        source: '/product/:path*',
+        headers: [
+          { key: 'Vercel-CDN-Cache-Control', value: 'max-age=21600, stale-while-revalidate=86400' },
+        ],
+      },
     ];
   },
 };
