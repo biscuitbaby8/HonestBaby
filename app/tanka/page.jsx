@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { ChevronRight, Baby, Hand, Milk, CupSoda, Heart, Trash2, ShieldCheck, Bath, Droplet } from 'lucide-react';
 // ページ表示の読み込みはキャッシュつき（1時間。docs/staples.md「出品データの読み込みとキャッシュ」）
-import { supabaseCached as supabaseServer } from '@/src/lib/supabaseServer';
+import { supabaseStaples as supabaseServer } from '@/src/lib/supabaseServer';
 import { STAPLES, GROUPS } from '@/src/lib/staples';
 import { bestOffer } from '@/src/lib/staplesServer';
 import { fmtUnit, perLabel } from '@/src/lib/staplesFormat';
@@ -16,7 +16,8 @@ const URL = `${SITE_URL}/tanka`;
 const TITLE = '単価で比べる｜おむつ・おしりふき・ミルクの1枚・100gあたり最安値';
 const DESC = 'おむつ・おしりふき・粉ミルク・液体ミルク・母乳パッド・おむつ防臭袋・ミルトンを、1枚・100g・1錠あたりの単価で比較。楽天市場とYahoo!ショッピングの価格を毎日集めて、いま一番安い出品がわかります。';
 
-export const revalidate = 3600;
+// 定番の出品表だけを読むページ。価格同期（1日2回）の最後に作り直されるので、時間での作り直しは12時間にする（docs/staples.md）。
+export const revalidate = 43200;
 
 export const metadata = {
   title: TITLE,

@@ -4,7 +4,8 @@ import StapleDetail, { buildStapleMetadata } from '@/src/components/StapleDetail
 
 const GROUP = 'hoshitsu';
 
-export const revalidate = 3600;
+// 定番の出品表だけを読むページ。価格同期（1日2回）の最後に作り直されるので、時間での作り直しは12時間にする（docs/staples.md）。
+export const revalidate = 43200;
 export const dynamicParams = false;
 
 export function generateStaticParams() {

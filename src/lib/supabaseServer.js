@@ -52,3 +52,24 @@ export const supabaseCached = createClient(url, key, {
   auth: { persistSession: false },
   global: { fetch: cachedFetch },
 });
+
+// 定番の出品表（staple_offers / staple_history）専用の、長く持つキャッシュつきクライアント。
+// この2つの表は1日2回の価格同期（sync-staples）でしか変わらず、同期の最後に
+// revalidateTag(SUPABASE_READ_TAG) で必ず捨てられるので、1時間ごとに読み直す必要がない。
+// 12時間持たせると、Supabase の転送量と Vercel の ISR Writes（ページの作り直し）が減る（2026-12-18、docs/staples.md）。
+// products など他の表には使わないこと（そちらは別の cron が1日に何度も更新する）。
+export const STAPLE_REVALIDATE = 43200;
+
+const stapleFetch = (input, init = {}) => {
+  const method = (init.method || 'GET').toUpperCase();
+  if (method !== 'GET') return fetchWithTimeout(input, init);
+  return fetchWithTimeout(input, {
+    ...init,
+    next: { revalidate: STAPLE_REVALIDATE, tags: [SUPABASE_READ_TAG] },
+  });
+};
+
+export const supabaseStaples = createClient(url, key, {
+  auth: { persistSession: false },
+  global: { fetch: stapleFetch },
+});

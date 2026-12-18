@@ -10,7 +10,8 @@ import SpaBottomNav from '@/src/components/SpaBottomNav';
 const SITE_URL = 'https://honestbaby-care.com';
 const PAGE_URL = `${SITE_URL}/omutsu`;
 
-export const revalidate = 3600;
+// 定番の出品表だけを読むページ。価格同期（1日2回）の最後に作り直されるので、時間での作り直しは12時間にする（docs/staples.md）。
+export const revalidate = 43200;
 
 const TITLE = 'おむつ1枚あたりの最安値一覧｜楽天・Yahoo!を毎日比較';
 const DESC =

@@ -5,7 +5,8 @@ const PAGE_URL = `${SITE_URL}/bonyu-pad`;
 const TITLE = '母乳パッド1枚あたりの最安値ランキング｜ピジョン・ムーニー・ダッコを楽天・Yahoo!で毎日比較';
 const DESC = 'ピジョン フィットアップ・プレミアムケア、ムーニー、ダッコ マミーパットの母乳パッドを1枚あたりの単価で比較。楽天市場とYahoo!ショッピングの出品を毎日チェックし、いま一番安いショップがわかります。';
 
-export const revalidate = 3600;
+// 定番の出品表だけを読むページ。価格同期（1日2回）の最後に作り直されるので、時間での作り直しは12時間にする（docs/staples.md）。
+export const revalidate = 43200;
 
 export const metadata = {
   title: TITLE,
