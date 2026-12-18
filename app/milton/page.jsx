@@ -5,7 +5,8 @@ const PAGE_URL = `${SITE_URL}/milton`;
 const TITLE = 'ミルトン CP 錠剤の最安値｜1錠あたりの単価を楽天・Yahoo!で毎日比較';
 const DESC = '哺乳びんの消毒に使うミルトン CP（錠剤タイプ）を1錠あたりの単価で比較。36錠・60錠・まとめ買いセットの中から、楽天市場とYahoo!ショッピングでいま一番安い出品がわかります。';
 
-export const revalidate = 3600;
+// 定番の出品表だけを読むページ。価格同期（1日2回）の最後に作り直されるので、時間での作り直しは12時間にする（docs/staples.md）。
+export const revalidate = 43200;
 
 export const metadata = {
   title: TITLE,

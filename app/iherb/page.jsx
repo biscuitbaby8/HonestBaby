@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Leaf, ExternalLink } from 'lucide-react';
 // ページ表示の読み込みはキャッシュつき（1時間。docs/staples.md「出品データの読み込みとキャッシュ」）
-import { supabaseCached as supabaseServer } from '@/src/lib/supabaseServer';
+import { supabaseStaples as supabaseServer } from '@/src/lib/supabaseServer';
 import { addIherbAffiliate, toVCUrl } from '@/src/lib/affiliate';
 import { IHERB_PICKS, IHERB_SECTIONS, iherbStapleId } from '@/src/lib/iherbPicks';
 import { fmtDateJa } from '@/src/lib/staplesFormat';
@@ -11,7 +11,8 @@ import SpaBottomNav from '@/src/components/SpaBottomNav';
 const SITE_URL = 'https://honestbaby-care.com';
 const PAGE_URL = `${SITE_URL}/iherb`;
 
-export const revalidate = 3600;
+// 定番の出品表だけを読むページ。価格同期（1日2回）の最後に作り直されるので、時間での作り直しは12時間にする（docs/staples.md）。
+export const revalidate = 43200;
 
 const TITLE = 'iHerbで買えるベビー・マタニティ用品の定番｜楽天・Yahoo!との価格比較つき';
 const DESC =

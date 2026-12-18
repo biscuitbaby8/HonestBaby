@@ -5,7 +5,8 @@ const PAGE_URL = `${SITE_URL}/boshu-bukuro`;
 const TITLE = 'おむつの防臭袋（BOS）の最安値｜1枚あたりの単価を楽天・Yahoo!で毎日比較';
 const DESC = 'おむつが臭わない袋 BOS（ベビー用 SS・S・Mサイズ）を1枚あたりの単価で比較。200枚の箱・90枚の袋・まとめ買いセットの中から、楽天市場とYahoo!ショッピングでいま一番安い出品がわかります。';
 
-export const revalidate = 3600;
+// 定番の出品表だけを読むページ。価格同期（1日2回）の最後に作り直されるので、時間での作り直しは12時間にする（docs/staples.md）。
+export const revalidate = 43200;
 
 export const metadata = {
   title: TITLE,

@@ -5,7 +5,8 @@ const PAGE_URL = `${SITE_URL}/baby-lotion`;
 const TITLE = 'ベビーローション・保湿ミルクの最安値｜アロベビー・ママ&キッズ・アトピタ・ミノンを100mlあたりで毎日比較';
 const DESC = 'アロベビー ミルクローション、ママ&キッズ ベビーミルキーローション、アトピタ 保湿全身ミルキィローション、ミノン ベビー全身保湿ミルクを100mlあたりの単価で比較。楽天市場とYahoo!ショッピングの最安を毎日更新しています。';
 
-export const revalidate = 3600;
+// 定番の出品表だけを読むページ。価格同期（1日2回）の最後に作り直されるので、時間での作り直しは12時間にする（docs/staples.md）。
+export const revalidate = 43200;
 
 export const metadata = {
   title: TITLE,

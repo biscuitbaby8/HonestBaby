@@ -5,7 +5,8 @@ const PAGE_URL = `${SITE_URL}/baby-soap`;
 const TITLE = 'ベビーソープ詰め替えの最安値｜ピジョン・アラウベビー・ミノンを100mlあたりで毎日比較';
 const DESC = 'ピジョン 全身泡ソープ、アラウベビー 泡全身ソープ、ミノン ベビー全身シャンプーの詰め替え用を100mlあたりの単価で比較。楽天市場とYahoo!ショッピングの最安を毎日更新しています。';
 
-export const revalidate = 3600;
+// 定番の出品表だけを読むページ。価格同期（1日2回）の最後に作り直されるので、時間での作り直しは12時間にする（docs/staples.md）。
+export const revalidate = 43200;
 
 export const metadata = {
   title: TITLE,
