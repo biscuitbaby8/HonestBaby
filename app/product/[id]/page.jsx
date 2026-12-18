@@ -19,14 +19,13 @@ import PriceHistoryChart from '@/src/components/PriceHistoryChart';
 const SITE_URL = 'https://honestbaby-care.com';
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// 商品データは定期的に再生成（ISR、1時間）。未知IDはオンデマンドSSR。
+// 商品ページは ISR にしない（開かれるたびにその場で作る。ビルドの一覧で `ƒ`）。2026-12-18
+// 約4,000ページを ISR にすると、作り直すたびに HTML と RSC で約100KB（約14単位）を書き込み、
+// 検索エンジンの巡回だけで Vercel 無料枠の ISR Writes（20万単位/30日）を5日で使い切った。
+// generateStaticParams を置くと ISR になるので、ここには置かない（docs/site-quality.md）。
+// Supabase への問い合わせは supabaseCached（データキャッシュ、1時間）を通るので、毎回にはならない。
+// revalidate はページを ISR にはしない（generateStaticParams が無いため）。読み込みの既定値として残している。
 export const revalidate = 3600;
-
-// 事前には作らず、最初に開かれたときに作って1時間使い回す（ISR）。
-// generateStaticParams が無いと毎回その場で作る扱いになり、遅く・Supabase への問い合わせも毎回になっていた（2026-12-13）
-export async function generateStaticParams() {
-  return [];
-}
 
 async function fetchProduct(rawId) {
   let id;
