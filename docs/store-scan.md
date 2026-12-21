@@ -76,3 +76,11 @@
 - それより差があれば「ネットのほうが◯円安い」か「店頭のほうが◯円安い」と出す。
 - 送料無料の出品が無いときは「送料無料の出品はありませんでした」と出し、送料別の最安を参考に並べる。
 - ポイント還元は含めない（画面にもそう書く）。
+
+## 使われた回数の数え方（2026-12-21 追加）
+- `StoreScan.jsx` から GA4 にイベントを送る（Supabase・Vercel の枠は使わない）。
+  - `store_scan`（`read`: yes/no）…写真を送って、商品名が読めたかどうか。
+  - `store_search`（`bulk`: on/off、`hit`: yes/no）…ネットの価格を探して、楽天・Yahoo! で同じ商品が見つかったか。
+- 結果から楽天・Yahoo! へのクリックは、これまでどおり `affiliate_click`（page_path `/`）で数える。
+- 週次点検で Windsor の `googleanalytics4` から `event_name`・`event_count` を読む（`docs/weekly-check.md` 項目6）。
+- それ以前（〜12/20）の利用回数は残っていない（Vercel のログは Hobby で1時間しか残らない）。

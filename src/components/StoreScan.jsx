@@ -10,6 +10,11 @@ const HISTORY_KEY = 'hb_store_scans';
 const HISTORY_MAX = 5;
 const BULK_KEY = 'hb_store_bulk';
 
+// 使われた回数を GA4 に送る（週次点検で Windsor から読む。Supabase・Vercel の枠は使わない）
+function ga(name, params) {
+  try { if (typeof window !== 'undefined' && typeof window.gtag === 'function') window.gtag('event', name, params); } catch { /* noop */ }
+}
+
 const readHistory = () => {
   try { const v = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
 };
@@ -74,6 +79,7 @@ export default function StoreScan() {
       if (!r.ok) throw new Error('商品名を2文字以上入れてください。');
       setResult(d);
       setStep('done');
+      ga('store_search', { bulk: withBulk ? 'on' : 'off', hit: (d?.malls?.rakuten?.best || d?.malls?.yahoo?.best) ? 'yes' : 'no' });
       return d;
     } catch (e) {
       setError(e.message || 'ネットの価格を取れませんでした。');
@@ -111,6 +117,7 @@ export default function StoreScan() {
       });
       if (r.status === 429) throw new Error('読み取りは1分に5回までです。少し待ってからお試しください。');
       const d = await r.json();
+      ga('store_scan', { read: (r.ok && d.name) ? 'yes' : 'no' });
       if (!r.ok || !d.name) {
         // 読めなかったときは手で入れられるようにする
         setForm({ maker: '', name: '', variant: '', volume: '', price: '', priceTaxEx: null, jan: '' });

@@ -116,7 +116,6 @@ export const BIG_MODELS = [
   { id: 'pigeon-pro-personal-r', cat: 'pump', brand: 'ピジョン', name: 'ピジョン 電動さく乳器 pro personal R', must: [['pro personal', 'プロパーソナル']], not: ['延長', '部品', 'セット'], amazonKw: 'ピジョン さく乳器 pro personal' },
   // ---- 調乳ポット・哺乳びん除菌 ----
   { id: 'combi-chounyu-q', cat: 'formula', brand: 'コンビ', name: 'コンビ 調乳じょ〜ず Q', must: [['調乳じょ'], ['q']], not: ['ガラスポット', '70hw'], amazonKw: 'コンビ 調乳じょーず Q' },
-  { id: 'combi-chounyu-70hw', cat: 'formula', brand: 'コンビ', name: 'コンビ 調乳じょ〜ず 70HW', must: [['調乳じょ'], ['70hw']], not: [], amazonKw: 'コンビ 調乳じょーず 70HW' },
   { id: 'combi-jokin-alpha', cat: 'formula', brand: 'コンビ', name: 'コンビ 除菌じょ〜ずα（電子レンジ除菌）', must: [['除菌じょ'], ['α', 'アルファ']], not: ['乾燥'], amazonKw: 'コンビ 除菌じょーずα' },
   { id: 'combi-jokin-steam-dryer', cat: 'formula', brand: 'コンビ', name: 'コンビ 除菌じょ〜ず スチーム除菌・乾燥器', must: [['除菌じょ'], ['乾燥']], not: [], amazonKw: 'コンビ スチーム除菌 乾燥器 除菌じょーず' },
 ];
@@ -143,7 +142,7 @@ const PRICE_RANGE = {
   'aprica-yurarism-auto-light': [28000, 65000], 'aprica-yurarism-auto-premium': [38000, 85000],
   'richell-fukafuka-k': [1800, 6500], 'richell-fukafuka-plus-k': [2500, 7500], 'richell-fukafuka-stepup': [2800, 8500], 'stokke-flexi-bath': [4500, 9500],
   'medela-easy-electric': [7000, 20000], 'pigeon-handyfit-plus': [8000, 20000], 'pigeon-pro-personal-r': [10000, 30000],
-  'combi-chounyu-q': [4500, 11000], 'combi-chounyu-70hw': [2800, 7500], 'combi-jokin-alpha': [1800, 6000], 'combi-jokin-steam-dryer': [9000, 25000],
+  'combi-chounyu-q': [4500, 11000], 'combi-jokin-alpha': [1800, 6000], 'combi-jokin-steam-dryer': [9000, 25000],
 };
 
 const norm = (s) => String(s || '').normalize('NFKC').toLowerCase();

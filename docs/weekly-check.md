@@ -43,6 +43,8 @@ Vercel は team `team_ifcAiqHjmcBJXqUZr48047Wq` / project `prj_8IWCsOvCLDQXh4o5S
    - `product_events` の直近7日の件数（event_type・shop別）と前週比。単価ページ・買いライン・クリスマスのショップへのクリックは `staple_events`（staple_id・shop別）も数える（2026-12-14 から）。
    - Vercel Web Analytics は**有効になっている**（ダッシュボードの Analytics タブで見られる）。ただし Hobby プランでは MCP / API の集計（`count_pageviews` 等）が「Web Analytics not found」(404) になり取れない。点検では「取得不可・ダッシュボードのスクリーンショットをもらえれば読む」と書く。
    - **GA4 は Windsor.ai の MCP で読める**（コネクタ `googleanalytics4`、アカウント `537924517` = HonestBaby）。直近7日のページ別閲覧（`page_path`・`screen_page_views`・`active_users`）、流入元（`landing_page`・`source`・`sessions`）、`affiliate_click` のページ別件数（`event_name`・`page_path`・`event_count`）を取り、特設ページ（`/sale/amazon`・`/christmas`）の閲覧とクリックを報告する。ボタン位置別は GA4 にカスタムディメンション `cta` が登録されていれば取れる。Search Console は Windsor に HonestBaby が追加されていれば `searchconsole` で読む。
+   - 「撮って比べる」の利用は GA4 の `store_scan`（読めたか）・`store_search`（見つかったか）の件数を読む（2026-12-21 から。`docs/store-scan.md`）。
+   - GA4 の「(direct)」が1日に数十件はね上がり、訪問数＝ユーザー数（1人1回）のときは、Playwright での点検や巡回ロボットが混ざっていることが多い。実際の読者の増減は chatgpt.com・openai・threads・google など流入元ごとに見る。
 
 ## 問題があったとき
 
