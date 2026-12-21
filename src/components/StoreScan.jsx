@@ -187,7 +187,16 @@ export default function StoreScan() {
     else if (diff > 0) verdict = { tone: 'net', head: `ネットのほうが ${yen(diff)} 安い`, sub: top.kind === 'bulk'
       ? `${MALL[top.mall]}で${top.offer.packs}個まとめて買うと1個あたり${yen(top.val)}（送料無料・${top.offer.packs}個で${yen(top.offer.price)}）。`
       : `${MALL[top.mall]}の送料無料の最安と比べています。` };
-    else verdict = { tone: 'store', head: `店頭のほうが ${yen(-diff)} 安い`, sub: 'ネットの送料無料の最安より安いので、今日はここで買うのがおすすめです。' };
+    else {
+      // 送料別・条件付き送料無料の出品が店頭より安いときは「◯円安い」と言い切らない（送料しだいで逆転する）
+      const paidLow = ['rakuten', 'yahoo']
+        .map((m) => ({ m, o: result.malls[m]?.cheapest }))
+        .filter((x) => x.o && x.o.shipping !== 'free' && x.o.price < store)
+        .sort((a, b) => a.o.price - b.o.price)[0];
+      verdict = paidLow
+        ? { tone: 'store', head: '送料を足すと、店頭のほうが安い', sub: `${MALL[paidLow.m]}に${yen(paidLow.o.price)}（送料別）がありますが、送料無料の最安は${yen(top.val)}です。` }
+        : { tone: 'store', head: `店頭のほうが ${yen(-diff)} 安い`, sub: 'ネットの送料無料の最安より安いので、今日はここで買うのがおすすめです。' };
+    }
   } else if (result && store && rungs.length) {
     verdict = { tone: 'even', head: '送料無料の出品はありませんでした', sub: 'ネットは送料が別にかかるので、送料を足して比べてください。' };
   } else if (result && !rungs.length) {

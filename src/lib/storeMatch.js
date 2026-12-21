@@ -19,6 +19,21 @@ export function parseVolume(s) {
   return { n: Number(m[1]), unit: UNITS[m[2]] || m[2] };
 }
 
+// 1個の中に何個入っているか（「80g×2」＝2トレー入りで1個。店頭の値札もこの1個の値段）
+export function innerCount(volume) {
+  const t = String(volume || '').normalize('NFKC').replace(/\s/g, '');
+  const m = t.match(/\d+(?:\.\d+)?(?:kg|g|グラム|ml|l|枚|個|本|包|袋|粒|錠|食)[x×✕*]([2-9]|[1-9]\d)(?!\d)/i) || t.match(/([2-9]|[1-9]\d)(?:個|袋|食|本|パック)入/);
+  return m ? Number(m[1]) : 1;
+}
+
+// 出品名から「1個の中身（80g×2・2個入り）」の書き方を消す。まとめ売りの判定がこれを数えないように
+function stripInner(text, vol, inner) {
+  if (!vol || inner < 2) return text;
+  return String(text)
+    .replace(new RegExp(`(${vol.n}\\s*(?:g|グラム|ml|${vol.unit})[^\\d×x✕]{0,3})[x×✕*]\\s*${inner}(?!\\d)\\s*(?:個|袋|食|本|パック|p|コ)?\\s*(?:入り?)?`, 'gi'), '$1 ')
+    .replace(new RegExp(`(?<![\\d.])${inner}\\s*(?:個|袋|食|本|パック|コ)\\s*入り?`, 'g'), ' ');
+}
+
 // 出品名に、同じ単位で別の数量が書かれているか（「60g/120g」「80g×2」など）
 function volumesIn(name, unit) {
   const t = String(name).normalize('NFKC').toLowerCase().replace(/\s/g, '');
@@ -71,7 +86,7 @@ function sizesIn(name) {
 // variant は「テープ 新生児」「りんご味」のような種類。サイズの語はサイズとして照合し、それ以外は含むかを見る
 export function matchListing({ name, volume, variant, maker }, listingName) {
   const L = compact(listingName);
-  const raw = String(listingName || '').normalize('NFKC');
+  let raw = String(listingName || '').normalize('NFKC');
   const tokens = coreTokens(name);
   if (!tokens.length) return { ok: false, why: 'no-name' };
   for (const w of tokens) if (!L.includes(w)) return { ok: false, why: `missing:${w}` };
@@ -95,7 +110,9 @@ export function matchListing({ name, volume, variant, maker }, listingName) {
     }
   }
   if (NOT_SINGLE.test(raw)) return { ok: false, why: 'not-single' };
-  const vol = parseVolume(volume);
+  const vol0 = parseVolume(volume);
+  raw = stripInner(raw, vol0, innerCount(volume));
+  const vol = vol0;
   if (vol) {
     const nums = volumesIn(raw, vol.unit);
     if (!nums.includes(vol.n)) return { ok: false, why: 'volume-missing' };
@@ -147,7 +164,19 @@ export function matchBulk({ name, volume, variant, maker }, listingName) {
   if (!base.ok) return base;
   if (BULK_NG.test(raw)) return { ok: false, why: 'bulk-ng' };
   const vol = parseVolume(volume);
-  const packs = parsePacks(raw, vol);
+  const inner = innerCount(volume);
+  const stripped = stripInner(raw, vol, inner);
+  let packs = parsePacks(stripped, vol);
+  if (inner > 1 && vol) {
+    // 「80g×4」は2トレー入り（80g×2）が2個分。トレーの数で書かれていたら1個の中身で割る
+    const tray = raw.match(new RegExp(`${vol.n}\\s?(?:g|グラム|ml|${vol.unit})\\s?[x×✕*]\\s?([1-9]\\d?)(?![\\d.])`, 'i'));
+    if (tray && Number(tray[1]) !== inner) {
+      const n = Number(tray[1]);
+      if (n % inner !== 0) return { ok: false, why: 'packs-unknown' };
+      packs = n / inner;
+      if (packs < 2) return { ok: false, why: 'packs-unknown' };
+    }
+  }
   if (!packs) return { ok: false, why: 'packs-unknown' };
   if (vol) {
     const nums = volumesIn(raw, vol.unit);
