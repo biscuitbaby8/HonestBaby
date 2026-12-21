@@ -2,4 +2,22 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
+# 検索に関係しない大量巡回ロボットは止める（Vercel 無料枠の CPU 対策、2026-12-21。docs/site-quality.md）
+# Google・Bing・ChatGPT（GPTBot / OAI-SearchBot / ChatGPT-User）・Claude・Perplexity・Apple は止めない（LLMO のため）
+User-agent: AhrefsBot
+User-agent: SemrushBot
+User-agent: MJ12bot
+User-agent: DotBot
+User-agent: DataForSeoBot
+User-agent: BLEXBot
+User-agent: serpstatbot
+User-agent: Barkrowler
+User-agent: PetalBot
+User-agent: Bytespider
+User-agent: CCBot
+User-agent: meta-externalagent
+User-agent: Amazonbot
+User-agent: ImagesiftBot
+Disallow: /
+
 Sitemap: https://honestbaby-care.com/sitemap.xml

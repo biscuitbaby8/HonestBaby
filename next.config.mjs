@@ -88,13 +88,14 @@ const nextConfig = {
       { source: '/twitter-image', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] },
       // 商品ページは #108 でISRから外した（ISR Writes 対策）ため、
       // 毎リクエストで関数が動き Fluid Active CPU を使う（CPUの約6割、主にクローラー）。
-      // VercelのCDNに6時間キャッシュさせ、同じURLへの再訪問では関数を動かさない。
+      // VercelのCDNに24時間（期限切れ後も7日間は古いものを返しつつ裏で1回作り直す）キャッシュさせ、
+      // 同じURLへの再訪問では関数を動かさない。商品の価格同期は1日1回なので24時間で足りる（2026-12-21 に6時間から延長）。
       // CDNキャッシュは ISR Writes に数えられない。デプロイ時に自動で消える。
       // ブラウザや他のCDN向けの Cache-Control は変えない（Vercel専用ヘッダー）。
       {
         source: '/product/:path*',
         headers: [
-          { key: 'Vercel-CDN-Cache-Control', value: 'max-age=21600, stale-while-revalidate=86400' },
+          { key: 'Vercel-CDN-Cache-Control', value: 'max-age=86400, stale-while-revalidate=604800' },
         ],
       },
     ];
