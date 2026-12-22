@@ -215,6 +215,9 @@ export default async function RankingPage({ params }) {
                 </ul>
               </section>
             ))}
+            {CATEGORY_GUIDES[cat].concernsNote && (
+              <p className="text-[10px] text-[#A5A19E] font-bold leading-relaxed px-2">{CATEGORY_GUIDES[cat].concernsNote}</p>
+            )}
           </div>
         )}
 
