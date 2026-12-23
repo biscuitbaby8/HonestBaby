@@ -26,7 +26,7 @@ const RAKUTEN_AFFILIATE_ID = process.env.RAKUTEN_AFFILIATE_ID || process.env.VIT
 const RAKUTEN_REFERER = process.env.RAKUTEN_REFERER || 'https://honestbaby-care.com';
 const YAHOO_CLIENT_ID = process.env.YAHOO_CLIENT_ID || process.env.VITE_YAHOO_CLIENT_ID || '';
 
-const SHOPS = ['楽天市場', 'Yahoo!ショッピング', 'Amazon'];
+const SHOPS = ['楽天市場', 'Yahoo!ショッピング'];
 
 // 値そのものは出さず「設定されているか・形式が合っているか」だけ見せる
 function mask(v) {

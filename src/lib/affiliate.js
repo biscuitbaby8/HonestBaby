@@ -41,18 +41,6 @@ export const getYahooTopUrl = () => toVCUrl('https://shopping.yahoo.co.jp/');
 // アフィリエイト経路が無いため、外部へ直リンクすると成果が付かないまま
 // 送客することになる。楽天へは商品ページ経由（APIのアフィリエイトURL）で流す。
 
-// Amazon商品URLにアソシエイトタグが無ければ付与する
-// （Creators APIのdetailPageUrlにタグが含まれない場合の保険）
-export const withAmazonTag = (url) => {
-  try {
-    const u = new URL(url);
-    if (!u.searchParams.get('tag')) u.searchParams.set('tag', AMAZON_TAG);
-    return u.toString();
-  } catch {
-    return url;
-  }
-};
-
 // iHerb（Partnerize経由）のアフィリエイトトラッキングURLを付与する。
 // Camref未設定（審査待ち）の間は元URLをそのまま返す安全側フォールバック。
 export function addIherbAffiliate(rawUrl) {

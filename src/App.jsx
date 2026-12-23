@@ -14,7 +14,7 @@ import {
   Tag, TrendingDown,
 } from 'lucide-react';
 // カテゴリ定義は src/lib/products.js を単一の真実の源とする（SSRページと共有）
-import { CATEGORY_TREE, CATEGORIES, DIAPER_SIZE_BY_AGE, CATEGORY_AGE_SUGGESTIONS, getProxiedImage, getHighResImage, categorizeByName, parseQuantity, rankForPickup, bayesianRating, sanitizeShops, productMatchesSubSub } from './lib/products';
+import { CATEGORY_TREE, CATEGORIES, DIAPER_SIZE_BY_AGE, CATEGORY_AGE_SUGGESTIONS, getProxiedImage, getHighResImage, categorizeByName, parseQuantity, rankForPickup, bayesianRating, sanitizeShops, isAmazonShop, realRating, productMatchesSubSub } from './lib/products';
 
 const CategoryIcon = ({ name, className = "w-4 h-4" }) => {
   const s = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.75", strokeLinecap: "round", strokeLinejoin: "round", className };
@@ -40,7 +40,7 @@ const CategoryIcon = ({ name, className = "w-4 h-4" }) => {
   }
 };
 import { supabase } from './lib/supabaseClient';
-import { toVCUrl, getAmazonUrl, withAmazonTag } from './lib/affiliate';
+import { toVCUrl, getAmazonUrl } from './lib/affiliate';
 import SaleHeroBanner from './components/SaleHeroBanner';
 import ChristmasBanner, { isChristmasSeason } from './components/ChristmasBanner';
 import { pickActiveSale, normalizeSaleRow, saleStatusLabel, getTodayDeals, getShopBadge, YAHOO_FIRST_DAY_SKIP } from './lib/sales';
@@ -1067,6 +1067,8 @@ const App = ({ onReady } = {}) => {
       ? `${babyAgeMonths}ヶ月`
       : `${Math.floor(babyAgeMonths / 12)}歳${babyAgeMonths % 12 ? `${babyAgeMonths % 12}ヶ月` : ''}`
     : null;
+  // AIに送るお子さまの情報（名前は送らない）
+  const aiBaby = babyInfo && babyAgeLabel ? { age: babyAgeLabel, gender: babyInfo.gender || '' } : null;
 
   const [recentlyViewed, setRecentlyViewed] = useState(() => {
     try { return JSON.parse(localStorage.getItem('honestBabyRecentlyViewed') || '[]'); } catch { return []; }
@@ -1089,25 +1091,6 @@ const App = ({ onReady } = {}) => {
   const [showBabyModal, setShowBabyModal] = useState(false);
   const [showPriceAlertModal, setShowPriceAlertModal] = useState(false);
 
-  // Amazon実価格（Creators API・資格未達時はnullのまま=検索リンク表示）
-  const [amazonLive, setAmazonLive] = useState(null);
-  useEffect(() => {
-    setAmazonLive(null);
-    const name = selectedProduct?.name;
-    if (!name) return;
-    const keyword = name.split(/[\s　]+/).slice(0, 4).join(' ');
-    // name/ref を渡すとAPI側で「本体」出品だけに絞られる（付属品のみの出品や、
-    // 楽天/Yahoo最安値と乖離しすぎる誤マッチ価格は返ってこない → 検索リンク表示に落ちる）
-    const refPrice = getLowestPrice(selectedProduct?.shops) || 0;
-    fetch(`/api/amazon?q=${encodeURIComponent(keyword)}&name=${encodeURIComponent(name.slice(0, 200))}&ref=${refPrice}`)
-      .then((r) => r.json())
-      .then((d) => {
-        const item = (d?.items || []).find((it) => Number(it.price) > 0);
-        if (item) setAmazonLive(item);
-      })
-      .catch(() => { });
-  }, [selectedProduct?.name]); // eslint-disable-line react-hooks/exhaustive-deps
-
   // 価格推移（過去90日）: DB保存済み商品（UUID）のみ日次スナップショットを取得
   const [priceHistory, setPriceHistory] = useState([]);
   useEffect(() => {
@@ -1121,6 +1104,7 @@ const App = ({ onReady } = {}) => {
           .from('price_history')
           .select('shop_name, price, recorded_on')
           .eq('product_id', id)
+          .neq('shop_name', 'Amazon')
           .gte('recorded_on', since)
           .order('recorded_on', { ascending: true });
         setPriceHistory(data || []);
@@ -1303,7 +1287,7 @@ const App = ({ onReady } = {}) => {
 
   const formatDbProduct = (p) => ({
     ...p,
-    rating: Number(p.rating),
+    rating: realRating(p),
     subCategory: p.sub_category,
     reviewsCount: p.reviews_count,
     image: getHighResImage(p.image_url),
@@ -1315,8 +1299,8 @@ const App = ({ onReady } = {}) => {
     popularity_rank: p.popularity_rank,
     isMarketWide: p.is_market_wide,
     isBestSeller: p.popularity_rank && p.popularity_rank <= 3,
-    isTopRated: Number(p.rating) >= 4.8,
-    shops: (p.shops || []).map(s => {
+    isTopRated: realRating(p) >= 4.8,
+    shops: (p.shops || []).filter(s => !isAmazonShop(s)).map(s => {
       let sellers = s.sellers;
       if (typeof sellers === 'string') {
         try { sellers = JSON.parse(sellers); } catch { sellers = []; }
@@ -1500,7 +1484,7 @@ const App = ({ onReady } = {}) => {
         if (data) {
           const formatted = data.map(p => ({
             ...p,
-            rating: Number(p.rating),
+            rating: realRating(p),
             subCategory: p.sub_category,
             reviewsCount: p.reviews_count,
             image: p.image_url,
@@ -1509,7 +1493,7 @@ const App = ({ onReady } = {}) => {
             usedPrice: p.used_price_estimate,
             unitCount: p.unit_count,
             unitName: p.unit_name,
-            shops: (p.shops || []).map(s => {
+            shops: (p.shops || []).filter(s => !isAmazonShop(s)).map(s => {
               let sellers = s.sellers;
               if (typeof sellers === 'string') {
                 try { sellers = JSON.parse(sellers); } catch { sellers = []; }
@@ -1700,10 +1684,10 @@ const App = ({ onReady } = {}) => {
     if (restored) {
       const fmt = {
         ...restored,
-        rating: Number(restored.rating),
+        rating: realRating(restored),
         subCategory: restored.sub_category,
         image: restored.image_url,
-        shops: (restored.shops || []).map(s => ({
+        shops: (restored.shops || []).filter(s => !isAmazonShop(s)).map(s => ({
           ...s, name: s.shop_name, type: s.shop_type, lowestPrice: s.lowest_price, sellers: []
         })),
       };
@@ -2017,7 +2001,8 @@ const App = ({ onReady } = {}) => {
           url: item.Item.affiliateUrl || item.Item.itemUrl,
           brand: "",
           category: cat,
-          rating: parseFloat(item.Item.reviewAverage) || 4.5,
+          rating: parseFloat(item.Item.reviewAverage) || 0,
+          reviewsCount: Number(item.Item.reviewCount) || 0,
           unitCount,
           unitName: unitCount ? "枚" : null,
           shops: [{ name: item.Item.shopName || "楽天市場", price: item.Item.itemPrice, url: item.Item.affiliateUrl || item.Item.itemUrl }]
@@ -2413,38 +2398,23 @@ const App = ({ onReady } = {}) => {
       //    失敗/8秒タイムアウト時は生データ表示のまま（体感速度を優先）。
       let finalResults = rawCategorized;
       try {
-        // マイベビー情報をコンテキストとして注入（月齢に合った商品の厳選・分析に活用）
-        const babyContext = babyInfo && babyAgeLabel
-          ? `【お子さま情報】${babyInfo.name ? `名前: ${babyInfo.name} / ` : ''}月齢: ${babyAgeLabel}${babyInfo.gender ? ` / 性別: ${babyInfo.gender}` : ''}\nこの月齢・状況に合った商品を優先し、AI分析にも月齢適合度を反映してください。\n\n`
-          : '';
-
-        const aiPrompt = `${babyContext}あなたはベビー用品のプロコンサルタントです。以下の楽天・Yahoo!ショッピングの検索結果（JSON）を読み込み、以下のルールで厳選してJSON形式で出力してください。
-ルール：
-1. 同じ商品の別店舗は1つにまとめる。ただしサイズ違い・柄違いは別商品として残す。
-2. 「車輪だけ」「カバーだけ」などの付属品は除外し「本体」のみ残す。
-3. 検索意図に合う商品を最大8件まで残す（無関係な商品は含めない）。
-4. 商品名を分かりやすく整える。
-5. AI分析として「どんな人におすすめか」を1文で作成。
-
-出力形式 (JSONのみ、他の文字を含めない):
-[{"name": "...", "price": 0, "url": "...", "image": "...", "source": "rakuten", "aiAnalysis": "...", "brand": "..."}]
-
-検索結果データ: ${JSON.stringify(allItems.slice(0, 20).map(({ name, price, url, image, source }) => ({ name, price, url, image, source })))}`;
-
+        // 指示文はサーバー側（src/lib/aiPrompts.js）で作る。AIは番号で選び、価格・URL・画像は元のデータを使う
+        const candidates = allItems.slice(0, 20);
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), 8000);
         const aiRes = await fetch('/api/gemini', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ prompt: aiPrompt }),
+          body: JSON.stringify({ mode: 'curate', text: keyword, baby: aiBaby, products: candidates.map(({ name, price }) => ({ name, price })) }),
           signal: ctrl.signal,
         });
         clearTimeout(timer);
 
         const aiData = await aiRes.json();
-        const aiText = aiData.text || "";
-        const jsonMatch = aiText.match(/\[[\s\S]*\]/);
-        const cleanedProducts = jsonMatch ? JSON.parse(jsonMatch[0]) : [];
+        const cleanedProducts = (aiData.items || []).filter(p => candidates[p.i]).map(p => {
+          const src = candidates[p.i];
+          return { ...p, name: p.name || src.name, price: src.price, url: src.url, image: src.image, source: src.source };
+        });
 
         if (cleanedProducts.length > 0) {
           const aiFormatted = cleanedProducts.map((p, i) => {
@@ -2645,8 +2615,9 @@ const App = ({ onReady } = {}) => {
               brand: item.shopName || '楽天市場',
               category: matched ? userText : 'ベビー用品',
               image: (item.mediumImageUrls?.[0]?.imageUrl || '').replace(/_ex=\d+x\d+/, '_ex=640x640'),
-              rating: parseFloat(item.reviewAverage) || 4.0,
-              reviews_count: 0,
+              rating: parseFloat(item.reviewAverage) || 0,
+              reviews_count: Number(item.reviewCount) || 0,
+              reviewsCount: Number(item.reviewCount) || 0,
               ai_analysis: null,
               shops: [{ shop_name: '楽天市場', shop_type: 'mall', lowest_price: item.itemPrice, url: item.affiliateUrl || item.itemUrl }]
             }))
@@ -2656,85 +2627,24 @@ const App = ({ onReady } = {}) => {
         }
       }
 
-      let prompt;
-      const isDiagnosis = userText.includes('診断');
       const isExpert = userText.includes('[商品詳細データ]');
-
-      // マイベビー情報をコンテキストとして注入
-      const babyContext = babyInfo && babyAgeLabel
-        ? `【お子さま情報】${babyInfo.name ? `名前: ${babyInfo.name} / ` : ''}月齢: ${babyAgeLabel}${babyInfo.gender ? ` / 性別: ${babyInfo.gender}` : ''}\nこの月齢・状況に合った提案を心がけてください。\n\n`
-        : '';
-
-      if (isExpert) {
-        prompt = `${babyContext}あなたはベビー用品のプロ購買コンサルタントです。提供された【商品詳細データ】を元に、以下の点に重点を置いて回答してください。
-1. その商品の市場価値（他店と比較して安いか、買い時か）
-2. 専門家から見たメリット・デメリット
-3. どんなユーザーにおすすめか
-決して嘘をつかず、具体的な数値（価格など）に言及して、ユーザーの決断を助けてください。
-
-【回答フォーマット（厳守）】
-- マークダウン記法は使用禁止（#の見出し、**太字**、*や-の箇条書きを出力しない）
-- セクションの見出しは「■ タイトル：本文」の形式だけを使う
-- 細かい列挙が必要なときは「・」で始める
-- 全体で400字以内に簡潔にまとめる
-
-【ユーザーからの相談】
-${userText}`;
-      } else if (isDiagnosis) {
-        prompt = `${babyContext}あなたはベビー用品比較アプリ「HonestBaby」のAIコンサルタントです。
-ユーザーは「5秒診断」を希望しています。以下の手順で厳格に進めてください。
-1. まず明るく挨拶し、「どんなアイテム（ベビーカー、抱っこ紐など）をお探しですか？」と1つだけ質問してください。
-2. その後、ライフスタイルや予算について1つずつ質問を投げてください。
-3. 合計3つ程度の対話のあと、データベース ${JSON.stringify(dbProducts.slice(0, 10).map(p => p.name))} の中から最適なものを提案してください。
-4. 回答は親しみやすく、かつプレミアムな印象を与えてください。
-
-【ユーザーの入力】
-${userText}`;
-      } else if (contextProducts.length > 0) {
-        const productList = contextProducts.slice(0, 6).map((p, i) => {
-          const price = p.shops?.[0]?.lowest_price ?? p.price;
-          return `${i + 1}. ${p.name}（${price ? price.toLocaleString() + '円' : '価格不明'}）`;
-        }).join('\n');
-        prompt = `${babyContext}あなたはベビー用品比較アプリ「HonestBaby」のAIコンサルタントです。
-
-【絶対ルール】
-- 必ず以下の【商品リスト】にある商品名だけを使ってください
-- リストに存在しない商品名は絶対に作ってはいけません
-- 2〜3個の商品を選び、各商品を「■ 商品名：おすすめ理由（1〜2文）」の形式で答えてください
-- 「1番」「2番」のような番号参照は使わず、必ず商品名そのものを書いてください
-- 絵文字は使わず、簡潔に友人のように温かく答えてください
-
-【商品リスト】
-${productList}
-
-【ユーザーの質問】
-${userText}
-
-【回答例】
-お探しですね。おすすめはこちらです。
-
-■ ベビーカー〇〇：軽量で扱いやすく、人気の一台です。
-■ 抱っこ紐△△：コスパが良く初心者にもおすすめです。
-
-上記フォーマットで答えてください。リスト外の商品名は絶対に使わないでください。`;
-      } else {
-        prompt = `あなたはベビー用品アドバイザーです。
-【絶対ルール】今回は商品データが取得できていません。以下を厳守してください：
-- Aprica、Combi、Ergobaby、コンビ、西松屋など、いかなるブランド名・商品名も絶対に出さないこと
-- 「〜がおすすめです」「〜を選ぶといいです」など具体的な推薦は禁止
-- 選び方の一般的なポイントを2〜3文で、絵文字を使い友人のように答えること
-ユーザーの質問: ${userText}`;
-      }
+      // 指示文はサーバー側（src/lib/aiPrompts.js）で作る。ここからは質問と商品名・価格だけを送る
+      const promptProducts = userText.includes('診断') && !isExpert ? dbProducts.slice(0, 10) : contextProducts.slice(0, 6);
 
       const response = await fetch('/api/gemini', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt })
+        body: JSON.stringify({
+          mode: 'chat',
+          text: userText,
+          baby: aiBaby,
+          products: promptProducts.map(p => ({ name: p.name, price: p.shops?.[0]?.lowest_price ?? p.price })),
+        })
       });
 
       const data = await response.json();
       if (data.error) {
-        setChatMessages([...newMessages, { role: 'assistant', text: `⚠️ エラー: ${data.error}` }]);
+        setChatMessages([...newMessages, { role: 'assistant', text: `⚠️ ${data.error}` }]);
         return;
       }
       const aiText = data.text || "すみません、一時的にエラーが発生しました。もう一度お試しください。";
@@ -3038,7 +2948,7 @@ ${userText}
       } else if (!d.tokenOk) {
         verdict = `⚠️ キーの値が誤り（token ${d.tokenStatus}）\nシークレットを再作成して設定し直してください。`;
       } else if (d.eligible) {
-        verdict = `🎉 開通済み！実価格表示が有効です（取得 ${d.itemCount} 件）`;
+        verdict = `🎉 利用資格あり（取得 ${d.itemCount} 件）。\n価格表示の実装は docs/staples.md の条件を満たしてから。`;
       } else {
         verdict = `✅ キー設定は成功。\nあとは「売上10件/30日」の条件待ちです（正常な休眠状態）。\nsearchItems: ${d.itemsStatus}`;
       }
@@ -3053,90 +2963,6 @@ ${userText}
   const [showSaleAdmin, setShowSaleAdmin] = useState(false);
   const [saleAdminList, setSaleAdminList] = useState([]);
   const [saleForm, setSaleForm] = useState(EMPTY_SALE_FORM);
-
-  // --- セール特集「注目商品」(sale_picks) 管理 ---
-  // Amazonは価格を自動取得できないため、既存の自サイト商品を検索して選び、
-  // Amazonの現在価格・URLだけ手入力する（楽天/Yahoo価格・90日推移は既存データを使う）。
-  const [picksList, setPicksList] = useState([]);
-  const [pickSearchQuery, setPickSearchQuery] = useState('');
-  const [pickSearchResults, setPickSearchResults] = useState([]);
-  const [pickSearchLoading, setPickSearchLoading] = useState(false);
-  const [pickSelectedProduct, setPickSelectedProduct] = useState(null);
-  const [pickAmazonUrl, setPickAmazonUrl] = useState('');
-  const [pickAmazonPrice, setPickAmazonPrice] = useState('');
-  const [pickEditingId, setPickEditingId] = useState(null);
-
-  const callSalePicksApi = async (payload) => {
-    const res = await fetch('/api/admin-sale-picks', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ password: getAdminPassword(), ...payload }),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || res.status);
-    return data;
-  };
-
-  const loadPicks = async (saleId) => {
-    if (!saleId) { setPicksList([]); return; }
-    try {
-      const data = await callSalePicksApi({ action: 'list', sale_id: saleId });
-      setPicksList(data.picks || []);
-    } catch (e) { alert('注目商品の取得に失敗: ' + e.message); }
-  };
-
-  const resetPickForm = () => {
-    setPickEditingId(null);
-    setPickSelectedProduct(null);
-    setPickSearchQuery('');
-    setPickSearchResults([]);
-    setPickAmazonUrl('');
-    setPickAmazonPrice('');
-  };
-
-  // 商品名のあいまい検索（記事エディタの商品検索と同じ ilike パターン）
-  const searchPickProducts = async (q) => {
-    if (!q.trim()) { setPickSearchResults([]); return; }
-    setPickSearchLoading(true);
-    const keywords = q.trim().split(/\s+/).filter(Boolean);
-    let query = supabase
-      .from('products')
-      .select('id, name, category, image_url')
-      .neq('is_blocked', true)
-      .is('canonical_id', null)
-      .limit(8);
-    for (const kw of keywords) query = query.ilike('name', `%${kw}%`);
-    const { data } = await query;
-    setPickSearchResults(data || []);
-    setPickSearchLoading(false);
-  };
-
-  const savePick = async () => {
-    if (!saleForm.id) { alert('先にセールを登録・選択してください'); return; }
-    if (!pickSelectedProduct) { alert('商品を選択してください'); return; }
-    if (!pickAmazonUrl.trim()) { alert('AmazonのURLを入力してください'); return; }
-    if (!(Number(pickAmazonPrice) > 0)) { alert('Amazonの現在価格を入力してください'); return; }
-    try {
-      await callSalePicksApi({
-        action: 'save',
-        id: pickEditingId || undefined,
-        sale_id: saleForm.id,
-        product_id: pickSelectedProduct.id,
-        amazon_url: pickAmazonUrl.trim(),
-        amazon_price: Number(pickAmazonPrice),
-      });
-      resetPickForm();
-      await loadPicks(saleForm.id);
-    } catch (e) { alert('保存に失敗: ' + e.message); }
-  };
-
-  const deletePick = async (id) => {
-    if (!window.confirm('この注目商品を削除しますか？')) return;
-    try {
-      await callSalePicksApi({ action: 'delete', id });
-      await loadPicks(saleForm.id);
-    } catch (e) { alert('削除に失敗: ' + e.message); }
-  };
 
   const callSaleAdminApi = async (payload) => {
     const res = await fetch('/api/admin-sales', {
@@ -3464,7 +3290,6 @@ ${userText}
   const closeProduct = () => {
     setSelectedProduct(null);
     setExpandedMall(null);
-    setReviewTab('honest');
     try { sessionStorage.removeItem('honestBabyOpenProduct'); } catch { }
     if (typeof window !== 'undefined') window.history.replaceState(null, '', '/');
     // アプリのホーム画面は使っていない（ホームはSSRの「底値チェッカー」）。ホームの上で商品を閉じたら新しいホームへ
@@ -4780,7 +4605,7 @@ ${userText}
               <div ref={chatEndRef} />
             </div>
             <div className="p-4 bg-white border-t border-[#F4EFEB] flex gap-2 flex-shrink-0" style={{ paddingBottom: 'calc(1rem + var(--keyboard-height, 0px))' }}>
-              <input type="text" placeholder="AIにメッセージ..." className="flex-1 bg-[#F9F6F3] border-none rounded-full px-5 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#7B8E76]/20" value={userInput} onChange={(e) => setUserInput(e.target.value)} onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()} />
+              <input type="text" placeholder="AIにメッセージ..." maxLength={1500} className="flex-1 bg-[#F9F6F3] border-none rounded-full px-5 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#7B8E76]/20" value={userInput} onChange={(e) => setUserInput(e.target.value)} onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()} />
               <button onClick={handleSendMessage} className="bg-[#7B8E76] text-white w-12 h-12 rounded-full shadow-lg flex items-center justify-center flex-shrink-0 active:scale-95 transition-transform"><Send className="w-4 h-4 ml-0.5" /></button>
             </div>
           </div>
@@ -4867,106 +4692,12 @@ ${userText}
                     {saleForm.id ? '更新する' : '登録する'}
                   </button>
                   {saleForm.id && (
-                    <button onClick={() => { setSaleForm(EMPTY_SALE_FORM); setPicksList([]); resetPickForm(); }} className="px-4 py-3 bg-[#F4EFEB] text-[#8E8282] rounded-full text-xs font-black">
+                    <button onClick={() => { setSaleForm(EMPTY_SALE_FORM); }} className="px-4 py-3 bg-[#F4EFEB] text-[#8E8282] rounded-full text-xs font-black">
                       新規に戻す
                     </button>
                   )}
                 </div>
               </div>
-
-              {/* 注目商品（Amazonのセールを編集中のときだけ表示） */}
-              {saleForm.id && saleForm.shop === 'amazon' && (
-                <div className="bg-white border border-[#F4EFEB] rounded-2xl p-4 space-y-3">
-                  <p className="text-xs font-black text-[#5A4C4C]">注目商品（Amazon vs 楽天/Yahoo比較）</p>
-                  <p className="text-[10px] text-[#A5A19E] font-bold leading-relaxed">
-                    自サイトの既存商品を検索して選び、Amazonの今の価格とURLだけ入力してください。
-                    楽天/Yahooの現在価格・90日推移は既存データから自動で出ます。
-                  </p>
-
-                  {/* 商品検索 */}
-                  <div className="relative">
-                    <input
-                      value={pickSelectedProduct ? pickSelectedProduct.name : pickSearchQuery}
-                      onChange={(e) => {
-                        setPickSelectedProduct(null);
-                        setPickSearchQuery(e.target.value);
-                        searchPickProducts(e.target.value);
-                      }}
-                      placeholder="商品名で検索（例: アップリカ ニオイポイ）"
-                      className="w-full bg-[#FFFDFB] border border-[#F4EFEB] rounded-xl px-3 py-2.5 text-sm"
-                    />
-                    {!pickSelectedProduct && pickSearchQuery && (
-                      <div className="absolute z-10 left-0 right-0 mt-1 bg-white border border-[#F4EFEB] rounded-xl shadow-lg max-h-56 overflow-y-auto">
-                        {pickSearchLoading ? (
-                          <p className="text-[11px] text-[#A5A19E] font-bold px-3 py-2.5">検索中…</p>
-                        ) : pickSearchResults.length === 0 ? (
-                          <p className="text-[11px] text-[#A5A19E] font-bold px-3 py-2.5">一致する商品がありません</p>
-                        ) : (
-                          pickSearchResults.map((p) => (
-                            <button
-                              key={p.id}
-                              onClick={() => { setPickSelectedProduct(p); setPickSearchResults([]); }}
-                              className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-[#F9F6F3]"
-                            >
-                              <img src={getProxiedImage(p.image_url, 'card')} alt="" className="w-8 h-8 rounded-lg object-cover flex-shrink-0 bg-[#F9F6F3]" />
-                              <span className="text-xs font-bold text-[#5A4C4C] line-clamp-1">{p.name}</span>
-                            </button>
-                          ))
-                        )}
-                      </div>
-                    )}
-                  </div>
-
-                  <input
-                    value={pickAmazonUrl}
-                    onChange={(e) => setPickAmazonUrl(e.target.value)}
-                    placeholder="AmazonのURL（アソシエイトリンクでなくてOK）"
-                    className="w-full bg-[#FFFDFB] border border-[#F4EFEB] rounded-xl px-3 py-2.5 text-sm"
-                  />
-                  <input
-                    value={pickAmazonPrice}
-                    onChange={(e) => setPickAmazonPrice(e.target.value.replace(/[^0-9]/g, ''))}
-                    placeholder="Amazonの現在価格（円・数字のみ）"
-                    inputMode="numeric"
-                    className="w-full bg-[#FFFDFB] border border-[#F4EFEB] rounded-xl px-3 py-2.5 text-sm"
-                  />
-                  <div className="flex gap-2">
-                    <button onClick={savePick} className="flex-1 py-3 bg-[#7B8E76] text-white rounded-full text-xs font-black active:scale-95 transition-transform">
-                      {pickEditingId ? '更新する' : 'この商品を追加'}
-                    </button>
-                    {pickEditingId && (
-                      <button onClick={resetPickForm} className="px-4 py-3 bg-[#F4EFEB] text-[#8E8282] rounded-full text-xs font-black">
-                        キャンセル
-                      </button>
-                    )}
-                  </div>
-
-                  {/* 登録済みの注目商品 */}
-                  {picksList.length > 0 && (
-                    <ul className="space-y-2 pt-2 border-t border-[#F4EFEB]">
-                      {picksList.map((pk) => (
-                        <li key={pk.id} className="flex items-center gap-2 bg-[#FBF9F7] rounded-xl px-3 py-2">
-                          <img src={getProxiedImage(pk.product?.image_url, 'card')} alt="" className="w-9 h-9 rounded-lg object-cover flex-shrink-0 bg-[#F9F6F3]" />
-                          <div className="min-w-0 flex-1">
-                            <p className="text-xs font-bold text-[#5A4C4C] line-clamp-1">{pk.product?.name || '(削除済み商品)'}</p>
-                            <p className="text-[10px] text-[#A5A19E] font-bold">Amazon ¥{Number(pk.amazon_price).toLocaleString()}</p>
-                          </div>
-                          <button
-                            onClick={() => {
-                              setPickEditingId(pk.id);
-                              setPickSelectedProduct(pk.product ? { id: pk.product_id, name: pk.product.name } : { id: pk.product_id, name: '(削除済み商品)' });
-                              setPickAmazonUrl(pk.amazon_url);
-                              setPickAmazonPrice(String(pk.amazon_price));
-                            }}
-                            className="text-[10px] font-black text-[#7B8E76] bg-[#EBF0EA] px-2.5 py-1.5 rounded-full flex-shrink-0"
-                          >編集</button>
-                          <button onClick={() => deletePick(pk.id)} className="text-[10px] font-black text-white bg-red-400 px-2.5 py-1.5 rounded-full flex-shrink-0">削除</button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              )}
 
               {/* 登録済み一覧 */}
               <div>
@@ -4997,8 +4728,6 @@ ${userText}
                                 start_at: isoToLocalInput(s.start_at), main_start_at: isoToLocalInput(s.main_start_at),
                                 end_at: isoToLocalInput(s.end_at), period_label: s.period_label || '',
                               });
-                              resetPickForm();
-                              if (s.shop === 'amazon') loadPicks(s.id); else setPicksList([]);
                             }} className="text-[10px] font-black text-[#7B8E76] bg-[#EBF0EA] px-2.5 py-1.5 rounded-full">編集</button>
                             <button onClick={() => deleteSaleRow(s.id)} className="text-[10px] font-black text-white bg-red-400 px-2.5 py-1.5 rounded-full">削除</button>
                           </div>
@@ -5333,17 +5062,17 @@ ${userText}
               <p className="text-sm text-[#8E8282] leading-relaxed font-medium mb-8 relative z-10">{selectedProduct.aiAnalysis}</p>
               <button onClick={() => {
                 setActiveTab('ai');
-                const shopInfo = (selectedProduct.shops || []).map(s => {
+                const shopInfo = (selectedProduct.shops || []).filter(s => !isAmazonShop(s)).slice(0, 6).map(s => {
                   const price = s.lowestPrice || s.lowest_price || s.price;
                   const name = s.name || s.shop_name || 'ショップ';
                   return `${name}: ¥${price ? price.toLocaleString() : '不明'}`;
                 }).join(', ');
                 const context = `[商品詳細データ]
-名前: ${selectedProduct.name}
+名前: ${selectedProduct.name.slice(0, 150)}
 ブランド: ${selectedProduct.brand}
 価格帯: ${selectedProduct.price ? selectedProduct.price.toLocaleString() + '円' : '不明'}
 ショップ状況: ${shopInfo}
-AI分析: ${selectedProduct.aiAnalysis || ''}
+AI分析: ${String(selectedProduct.aiAnalysis || '').slice(0, 300)}
 
 この商品について、他と比較したメリット・デメリットや、今の買い得度を詳しく教えてください。`;
                 setUserInput(context);
@@ -5499,29 +5228,23 @@ AI分析: ${selectedProduct.aiAnalysis || ''}
                     const key = shopKey(s);
                     if (!key) continue;
                     // 楽天・Yahoo はDBに古いURLが入っているため常にスキップし、APIの新鮮データのみ使う
-                    if (key.includes('楽天') || key.includes('yahoo') || key.includes('ヤフー')) continue;
+                    // Amazon は価格を載せない（下で検索リンクだけを足す）
+                    if (key.includes('楽天') || key.includes('yahoo') || key.includes('ヤフー') || isAmazonShop(s)) continue;
                     const cur = shopByKey.get(key);
                     if (!cur || (s.lowestPrice || s.price || Infinity) < (cur.lowestPrice || cur.price || Infinity)) {
                       shopByKey.set(key, s);
                     }
                   }
                   
-                  // Amazonを統合
-                  if (!shopByKey.has('amazon.co.jp') && !shopByKey.has('amazon')) {
-                    shopByKey.set('amazon', {
-                      name: 'Amazon.co.jp',
-                      source: 'amazon',
-                      type: 'mall',
-                      // Creators APIで実価格が取れていれば直リンク+価格表示、未開通時は検索リンク
-                      lowestPrice: amazonLive?.price || 0,
-                      _itemName: amazonLive?.name || null,
-                      _qty: amazonLive?.name ? parseQuantity(amazonLive.name) : null,
-                      url: amazonLive?.url
-                        ? withAmazonTag(amazonLive.url)
-                        : getAmazonUrl(selectedProduct.name.split(/[\s　]+/).slice(0, 4).join(' ')),
-                      sellers: []
-                    });
-                  }
+                  // Amazon は検索リンクだけ（価格は載せない。アソシエイト規約 参加要件2(b)、docs/staples.md）
+                  shopByKey.set('amazon', {
+                    name: 'Amazon.co.jp',
+                    source: 'amazon',
+                    type: 'mall',
+                    lowestPrice: 0,
+                    url: getAmazonUrl(selectedProduct.name.split(/[\s　]+/).slice(0, 4).join(' ')),
+                    sellers: []
+                  });
 
                   const RENTAL_KW = ['レンタル', 'rental', 'レンタ', 'リース', '貸出', 'ナイスベビー', 'nicebaby', 'ベビレンタ'];
                   const checkRental = (s) => {

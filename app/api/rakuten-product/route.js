@@ -87,7 +87,7 @@ export async function GET(request) {
         image: (p.mediumImageUrl || p.smallImageUrl || '').replace(/_ex=\d+x\d+/, '_ex=400x400'),
         url: p.productUrlPC,
         brand: '',
-        rating: parseFloat(p.reviewAverage) || 4.5,
+        rating: parseFloat(p.reviewAverage) || 0, // 評価が無ければ 0（表示しない）
         reviewCount: p.reviewCount || 0,
         source: 'rakuten-product',
         shops,

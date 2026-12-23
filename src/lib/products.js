@@ -267,6 +267,12 @@ const isBadRakutenRow = (s) => {
   return name.includes('楽天') && !!url && !url.includes('rakuten');
 };
 
+// Amazon の価格は載せない（アソシエイト規約 参加要件2(b)、docs/staples.md）。DB に行があっても価格として使わない。
+export const isAmazonShop = (s) => /amazon|アマゾン/i.test(`${s?.name ?? ''} ${s?.shop_name ?? ''} ${s?.source ?? ''}`);
+
+// 評価は、口コミの件数があるときだけ使う（件数0の評価は、以前の「無ければ4.0」の補完が残ったもの。docs/site-quality.md）
+export const realRating = (p) => (Number(p?.reviews_count) > 0 ? Number(p.rating) || 0 : 0);
+
 const medianOf = (nums) => {
   const a = [...nums].sort((x, y) => x - y);
   if (a.length === 0) return 0;
@@ -287,7 +293,7 @@ export const sanitizeShops = (shops) => {
   if (!Array.isArray(shops)) return [];
   let valid = shops.filter((s) => {
     const p = shopPriceOf(s);
-    return p > 0 && isFinite(p) && !isBadRakutenRow(s);
+    return p > 0 && isFinite(p) && !isBadRakutenRow(s) && !isAmazonShop(s);
   });
   const cutoff = Date.now() - STALE_SHOP_DAYS * 86400000;
   const fresh = valid.filter((s) => shopUpdatedAt(s) === 0 || shopUpdatedAt(s) >= cutoff);
@@ -350,7 +356,7 @@ export const productMatchesSubSub = (product, subsub, category) => {
 export const LIST_SELECT = 'id, name, category, sub_category, brand, image_url, rating, reviews_count, unit_count, unit_name, created_at, is_market_wide, rakuten_item_code, popularity_rank, last_synced_at, is_blocked, canonical_id, home_score, home_rank, is_indexable, retired_at, shops:shops_prices(id, product_id, shop_name, shop_type, lowest_price, last_updated, source)';
 
 export const formatDbProduct = (p) => {
-  const rating = Number(p.rating) || 0;
+  const rating = realRating(p);
   return {
     ...p,
     rating,
@@ -366,7 +372,7 @@ export const formatDbProduct = (p) => {
     isMarketWide: p.is_market_wide,
     isBestSeller: !!(p.popularity_rank && p.popularity_rank <= 3),
     isTopRated: rating >= 4.8,
-    shops: (p.shops || []).map((s) => {
+    shops: (p.shops || []).filter((s) => !isAmazonShop(s)).map((s) => {
       let sellers = s.sellers;
       if (typeof sellers === 'string') {
         try { sellers = JSON.parse(sellers); } catch { sellers = []; }

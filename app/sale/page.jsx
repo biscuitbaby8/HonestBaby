@@ -1,9 +1,8 @@
 import Link from 'next/link';
 import { saleStatusLabel, SALE_CALENDAR, SALE_KEYWORDS } from '@/src/lib/sales';
 import { fetchActiveSale } from '@/src/lib/salesServer';
-import { formatDbProduct, getLowestPrice, getProxiedImage, CATEGORIES } from '@/src/lib/products';
 import {
-  getAmazonUrl, getAmazonDealsUrl, withAmazonTag,
+  getAmazonUrl, getAmazonDealsUrl,
   getYahooSearchUrl, getYahooTopUrl,
 } from '@/src/lib/affiliate';
 import SiteHeader from '@/src/components/SiteHeader';
@@ -75,63 +74,6 @@ export default async function SalePage() {
   const sale = await fetchActiveSale();
   // 未知のshop値でも導線が壊れないようAmazonにフォールバック
   const saleShop = (sale && SALE_SHOP_LINKS[sale.shop]) || SALE_SHOP_LINKS.amazon;
-
-  // Amazon開催中のときだけ「注目商品」比較セクションを出す（Amazon価格は手動登録分のみ）。
-  // 楽天/Yahooの現在最安値は既存のshops_pricesデータから計算するので、
-  // ここではAmazon価格との単純比較だけ行う。
-  // 手動登録したAmazon価格の表示は停止した。アソシエイト規約上、Amazonの価格は
-  // 公式API（Creators API / PA-API）で取得した場合しか表示できないため
-  // （プログラム・ポリシー 参加要件2(b)）。代わりに /sale/amazon の買いライン早見表へ誘導する。
-  const rawPicks = [];
-  const picks = rawPicks.map((pk) => {
-    const product = formatDbProduct(pk.product);
-    const otherPrice = getLowestPrice(product.shops);
-    const amazonPrice = Number(pk.amazon_price);
-    // 消耗品はパック数量がAmazonと楽天/Yahooで違うことが多く、総額の
-    // 単純比較は「5ロール¥2952」と「1ロール¥1080」を同じ土俵で比べてしまい
-    // 誤った「お得」判定になる。amazon_qty/other_qty/unit_labelが揃っている
-    // 行だけ、1単位あたりの単価で比較する（揃っていなければ総額で比較）。
-    const unitLabel = pk.unit_label || null;
-    const amazonQty = Number(pk.amazon_qty) || 0;
-    const otherQty = Number(pk.other_qty) || 0;
-    const hasUnit = !!unitLabel && amazonQty > 0 && otherQty > 0;
-    const amazonUnitPrice = hasUnit ? amazonPrice / amazonQty : null;
-    const otherUnitPrice = hasUnit && otherPrice > 0 ? otherPrice / otherQty : null;
-    const cmpAmazon = hasUnit ? amazonUnitPrice : amazonPrice;
-    const cmpOther = hasUnit ? otherUnitPrice : otherPrice;
-    return {
-      id: pk.id,
-      amazonUrl: withAmazonTag(pk.amazon_url),
-      amazonPrice,
-      otherPrice,
-      unitLabel,
-      amazonQty,
-      otherQty,
-      amazonUnitPrice,
-      otherUnitPrice,
-      product,
-      verdict: cmpOther > 0 && cmpAmazon < cmpOther
-        ? 'amazon-cheaper'
-        : cmpOther > 0 && cmpAmazon > cmpOther
-          ? 'other-cheaper'
-          : 'tie',
-    };
-  });
-  const picksByCategory = picks.reduce((acc, p) => {
-    const cat = p.product.category || 'その他';
-    (acc[cat] ||= []).push(p);
-    return acc;
-  }, {});
-  // カテゴリの並び順を一覧ページ等と同じ順序（CATEGORY_TREE）に揃える。
-  // 未知のカテゴリ値が混在しても表示から漏れないよう、末尾にまとめて出す。
-  const categoryOrder = [...CATEGORIES, 'その他'];
-  const categoryRank = (cat) => {
-    const i = categoryOrder.indexOf(cat);
-    return i === -1 ? categoryOrder.length : i;
-  };
-  const sortedCategoryEntries = Object.entries(picksByCategory).sort(
-    ([a], [b]) => categoryRank(a) - categoryRank(b)
-  );
 
   const jsonLd = [
     {
@@ -221,97 +163,6 @@ export default async function SalePage() {
                   </Link>
                 )
               )}
-            </div>
-          </section>
-        )}
-
-        {/* 注目商品の比較（Amazon開催中 + 登録済みピックがある時だけ） */}
-        {picks.length > 0 && (
-          <section className="mb-8">
-            <h2 className="text-base font-black mb-1">本当にお得？ 注目商品を比較</h2>
-            <p className="text-[11px] text-[#8E8282] font-bold mb-4 leading-relaxed">
-              Amazonのセール価格を、楽天・Yahoo!ショッピングの今の最安値と比べました。
-              商品名・価格ボタンはすべて別タブで開くので、このページに戻って続きを見られます。
-            </p>
-            {sortedCategoryEntries.length > 1 && (
-              <div className="flex flex-wrap gap-2 mb-5">
-                {sortedCategoryEntries.map(([cat, items]) => (
-                  <a key={cat} href={`#sale-cat-${encodeURIComponent(cat)}`} className={chipClass}>
-                    {cat}（{items.length}）
-                  </a>
-                ))}
-              </div>
-            )}
-            <div className="space-y-6">
-              {sortedCategoryEntries.map(([cat, items]) => (
-                <div key={cat} id={`sale-cat-${encodeURIComponent(cat)}`}>
-                  <h3 className="text-xs font-black text-[#A5A19E] uppercase tracking-widest mb-2">{cat}（{items.length}）</h3>
-                  <div className="space-y-3">
-                    {items.map((p) => (
-                      <div key={p.id} data-product-id={p.product.id} className="bg-white rounded-[1.75rem] border border-[#F4EFEB] p-4">
-                        <div className="flex gap-3 mb-3">
-                          {/* 商品詳細は別タブで開く。同じ/saleタブに留まるので、戻るボタンで
-                              迷子にならず一覧の続きから比較できる(Amazon/楽天Yahooの価格リンクと動作を揃える)。 */}
-                          <Link href={`/product/${encodeURIComponent(p.product.id)}`} target="_blank" rel="noopener" className="w-16 h-16 rounded-xl overflow-hidden bg-[#F9F6F3] flex-shrink-0">
-                            <img src={getProxiedImage(p.product.image, 'card')} alt={p.product.name} className="w-full h-full object-cover" />
-                          </Link>
-                          <div className="min-w-0 flex-1">
-                            <Link href={`/product/${encodeURIComponent(p.product.id)}`} target="_blank" rel="noopener" className="text-xs font-bold text-[#5A4C4C] leading-snug line-clamp-2 hover:underline">
-                              {p.product.name}
-                              <span className="text-[#A5A19E] font-normal"> ↗</span>
-                            </Link>
-                            {p.verdict === 'amazon-cheaper' && (
-                              <span className="inline-block mt-1.5 text-[9.5px] font-black text-white bg-[#7B8E76] px-2 py-0.5 rounded-full">本当にお得</span>
-                            )}
-                            {p.verdict === 'other-cheaper' && (
-                              <span className="inline-block mt-1.5 text-[9.5px] font-black text-white bg-[#D98A8B] px-2 py-0.5 rounded-full">楽天/Yahooの方が安い</span>
-                            )}
-                            {p.verdict === 'tie' && (
-                              <span className="inline-block mt-1.5 text-[9.5px] font-black text-[#8E8282] bg-[#F4EFEB] px-2 py-0.5 rounded-full">同じくらい</span>
-                            )}
-                          </div>
-                        </div>
-                        <div className="grid grid-cols-2 gap-2">
-                          <a href={p.amazonUrl} target="_blank" rel="noopener noreferrer sponsored"
-                            className={`rounded-xl p-3 border ${p.verdict === 'amazon-cheaper' ? 'bg-[#F3F7F1] border-[#7B8E76]' : 'bg-[#FBF9F7] border-[#F4EFEB]'}`}>
-                            <p className="text-[10px] font-black text-[#A5A19E] mb-0.5">Amazon（セール中）</p>
-                            {p.amazonUnitPrice != null ? (
-                              <>
-                                <p className="text-sm font-black text-[#232F3E]">¥{Math.round(p.amazonUnitPrice).toLocaleString()}<span className="text-[10px] font-bold">/{p.unitLabel}</span></p>
-                                <p className="text-[9.5px] text-[#A5A19E] font-bold mt-0.5">¥{p.amazonPrice.toLocaleString()}（{p.amazonQty}{p.unitLabel}）</p>
-                              </>
-                            ) : (
-                              <p className="text-sm font-black text-[#232F3E]">¥{p.amazonPrice.toLocaleString()}</p>
-                            )}
-                          </a>
-                          {p.otherPrice > 0 ? (
-                            <Link href={`/product/${encodeURIComponent(p.product.id)}`} target="_blank" rel="noopener"
-                              className={`rounded-xl p-3 border ${p.verdict === 'other-cheaper' ? 'bg-[#FFF0F0] border-[#D98A8B]' : 'bg-[#FBF9F7] border-[#F4EFEB]'}`}>
-                              <p className="text-[10px] font-black text-[#A5A19E] mb-0.5">楽天/Yahoo最安 ↗</p>
-                              {p.otherUnitPrice != null ? (
-                                <>
-                                  <p className="text-sm font-black text-[#BF3F3F]">¥{Math.round(p.otherUnitPrice).toLocaleString()}<span className="text-[10px] font-bold">/{p.unitLabel}</span></p>
-                                  <p className="text-[9.5px] text-[#A5A19E] font-bold mt-0.5">¥{p.otherPrice.toLocaleString()}（{p.otherQty}{p.unitLabel}）</p>
-                                </>
-                              ) : (
-                                <p className="text-sm font-black text-[#BF3F3F]">¥{p.otherPrice.toLocaleString()}</p>
-                              )}
-                            </Link>
-                          ) : (
-                            <div className="rounded-xl p-3 border bg-[#FBF9F7] border-[#F4EFEB]">
-                              <p className="text-[10px] font-black text-[#A5A19E] mb-0.5">楽天/Yahoo</p>
-                              <p className="text-[11px] font-bold text-[#A5A19E]">取扱なし</p>
-                            </div>
-                          )}
-                        </div>
-                        {p.unitLabel && (
-                          <p className="text-[9.5px] text-[#A5A19E] font-bold mt-2">※ パック数量が異なるため、1{p.unitLabel}あたりの単価で比較しています</p>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
             </div>
           </section>
         )}

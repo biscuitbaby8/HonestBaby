@@ -3,10 +3,9 @@ import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { Trophy, Lightbulb } from 'lucide-react';
 // 商品そのもの・価格履歴は毎回読み（ページは CDN に24時間）、全商品で共通の読み込みだけキャッシュする（docs/site-quality.md「キャッシュの決まり」）
-import { supabaseCached as supabaseServer, supabaseFresh, supabaseServer as supabaseWrite } from '@/src/lib/supabaseServer';
+import { supabaseCached as supabaseServer, supabaseFresh } from '@/src/lib/supabaseServer';
 import { formatDbProduct, getLowestPrice, sanitizeShops, CAT_META, getProxiedImage, cleanProductName, LIST_SELECT } from '@/src/lib/products';
-import { toVCUrl, getAmazonUrl, withAmazonTag, getYahooSearchUrl } from '@/src/lib/affiliate';
-import { searchAmazonItems, selectAmazonItem } from '@/lib/amazonApi';
+import { toVCUrl, getAmazonUrl, getYahooSearchUrl } from '@/src/lib/affiliate';
 import { NOINDEX_ROBOTS } from '@/src/lib/seo';
 import ShopDealBadge from '@/src/components/ShopDealBadge';
 import SiteHeader from '@/src/components/SiteHeader';
@@ -72,6 +71,7 @@ const fetchPriceHistory = cache(async (productId) => {
       .from('price_history')
       .select('shop_name, price, recorded_on')
       .eq('product_id', productId)
+      .neq('shop_name', 'Amazon')
       .gte('recorded_on', since)
       .order('recorded_on', { ascending: true });
     return data || [];
@@ -209,30 +209,10 @@ export default async function ProductPage({ params }) {
   // 非表示(is_blocked)にした商品は検索結果・直リンクからも見えないよう404にする
   if (product.is_blocked) notFound();
 
-  const [related, priceHistory, amazonResult] = await Promise.all([
+  const [related, priceHistory] = await Promise.all([
     fetchRelated(product.category, product.id),
     fetchPriceHistory(product.id),
-    // Creators API（資格未達・未設定時は eligible:false → 検索リンク表示に自動フォールバック）
-    searchAmazonItems(cleanProductName(product.name, 40), 5),
   ]);
-  // 検索結果から「本体」とみなせる出品だけを採用（付属品のみの出品や
-  // 楽天/Yahoo最安値と乖離しすぎる価格は誤マッチとして棄却 → 検索リンク表示に落ちる）
-  const amazonItem = selectAmazonItem(amazonResult.items, {
-    productName: product.name,
-    referencePrice: getLowestPrice(product.shops),
-  });
-  // Amazonの実価格が取れたら価格履歴にも記録（1日1行、ベストエフォート）
-  if (amazonItem) {
-    try {
-      const jstDate = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
-      await supabaseWrite.from('price_history').upsert([{
-        product_id: product.id,
-        shop_name: 'Amazon',
-        price: amazonItem.price,
-        recorded_on: jstDate,
-      }], { onConflict: 'product_id,shop_name,recorded_on' });
-    } catch { /* noop */ }
-  }
   const price = getLowestPrice(product.shops);
   // sanitizeShops で無効行・不正行・安値外れ値を除外。ヒーロー価格(getLowestPrice)と
   // カード表示・この比較欄が常に同じ集合を見るため、一覧と詳細の価格が一致する。
@@ -245,16 +225,10 @@ export default async function ProductPage({ params }) {
     const n = String(name || '');
     if (n.includes('楽天')) return '楽天';
     if (/yahoo|ヤフー/i.test(n)) return 'Yahoo!';
-    if (/amazon/i.test(n)) return 'Amazon';
     return n.length > 5 ? n.slice(0, 5) : n || 'ショップ';
   };
-  // 楽天/Yahoo/Amazon を横断した実際の最安値（「🏆最安」バッジの判定に使う）
-  const amazonPrice = amazonItem ? Number(amazonItem.price) : 0;
-  const candidatePrices = [
-    ...shops.map((s) => Number(s.lowestPrice)).filter((p) => p > 0),
-    ...(amazonPrice > 0 ? [amazonPrice] : []),
-  ];
-  const lowestAll = candidatePrices.length ? Math.min(...candidatePrices) : 0;
+  // 掲載ショップの実際の最安値（「🏆最安」バッジの判定に使う）
+  const lowestAll = shops.length ? Math.min(...shops.map((s) => Number(s.lowestPrice))) : 0;
 
   // レビュー件数は実数のみ採用（捏造を避ける）。評価と件数の両方がある時だけ aggregateRating を出す。
   const reviewCount = Number(product.reviewsCount) || reviews.length || 0;
@@ -471,41 +445,24 @@ export default async function ProductPage({ params }) {
                     </a>
                   </li>
                 )}
-                {/* Amazon: Creators APIで実価格が取れれば直リンク、未開通時はタグ付き検索リンク */}
-                {(() => {
-                  const amazonCheapest = amazonPrice > 0 && amazonPrice === lowestAll;
-                  return (
-                    <li>
-                      <a
-                        href={amazonItem ? withAmazonTag(amazonItem.url) : getAmazonUrl(cleanProductName(product.name, 40))}
-                        target="_blank"
-                        rel="noopener noreferrer sponsored"
-                        data-cta-position={amazonItem ? (amazonCheapest ? 'product-shoplist-top' : 'product-shoplist') : 'product-shoplist-amazon-search'}
-                        className={`block rounded-2xl px-4 py-3 border transition-colors ${
-                          amazonCheapest ? 'bg-[#F3F7F1] border-[#7B8E76] shadow-sm' : 'bg-[#FBF9F7] border-[#F4EFEB] active:bg-[#F4EFEB]'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-3">
-                          <span className="flex items-center gap-1.5 min-w-0 flex-wrap">
-                            {amazonCheapest && (
-                              <span className="inline-flex items-center gap-0.5 text-[9px] font-black px-2 py-0.5 rounded-full whitespace-nowrap bg-[#7B8E76] text-white"><Trophy className="w-2.5 h-2.5" strokeWidth={2.5} />最安</span>
-                            )}
-                            <span className="text-xs font-bold text-[#5A4C4C]">Amazon.co.jp</span>
-                            <ShopDealBadge shopName="Amazon.co.jp" />
-                          </span>
-                          <span className="flex items-center gap-2.5 shrink-0">
-                            {amazonItem && (
-                              <span className="text-sm font-black text-[#7B8E76]">¥{amazonItem.price.toLocaleString()}</span>
-                            )}
-                            <span className={`inline-flex items-center gap-1 text-[11px] font-black text-white px-3 py-1.5 rounded-full whitespace-nowrap ${amazonCheapest ? 'bg-[#7B8E76]' : 'bg-[#F2ABAC]'}`}>
-                              {amazonItem ? 'Amazonで見る' : 'Amazonで最安値をチェック'}
-                            </span>
-                          </span>
-                        </div>
-                      </a>
-                    </li>
-                  );
-                })()}
+                {/* Amazon は価格を載せず、検索リンクだけを出す（アソシエイト規約 参加要件2(b)、docs/staples.md） */}
+                <li>
+                  <a
+                    href={getAmazonUrl(cleanProductName(product.name, 40))}
+                    target="_blank"
+                    rel="noopener noreferrer sponsored"
+                    data-cta-position="product-shoplist-amazon-search"
+                    className="block rounded-2xl px-4 py-3 border bg-[#FBF9F7] border-[#F4EFEB] active:bg-[#F4EFEB] transition-colors"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                        <span className="text-xs font-bold text-[#5A4C4C]">Amazon.co.jp</span>
+                        <ShopDealBadge shopName="Amazon.co.jp" />
+                      </span>
+                      <span className="shrink-0 text-[11px] font-black text-white px-3 py-1.5 rounded-full whitespace-nowrap bg-[#F2ABAC]">Amazonで最安値をチェック</span>
+                    </div>
+                  </a>
+                </li>
               </ul>
             </div>
 

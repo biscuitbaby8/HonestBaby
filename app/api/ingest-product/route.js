@@ -42,7 +42,6 @@ const ALLOWED_SHOP_HOST_RE = [
   /(^|\.)r10\.to$/i,
   /(^|\.)yahoo\.co\.jp$/i,
   /(^|\.)valuecommerce\.com$/i,
-  /(^|\.)amazon\.co\.jp$/i,
 ];
 const isAllowedShopUrl = (u) => {
   try {

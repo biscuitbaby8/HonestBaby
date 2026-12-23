@@ -67,6 +67,7 @@ export async function groqChat({ apiKey, kind = 'text', messages, maxTokens = 10
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(25000),
     });
     const data = await r.json();
     if (!r.ok) {

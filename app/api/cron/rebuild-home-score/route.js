@@ -1,6 +1,6 @@
 import { purgeProducts } from '@/src/lib/purgeCache';
 import { createClient } from '@supabase/supabase-js';
-import { demandScore, passesPickupGate, diversify } from '@/src/lib/products';
+import { demandScore, passesPickupGate, diversify, realRating, isAmazonShop } from '@/src/lib/products';
 import { isProductIndexable } from '@/src/lib/seo';
 
 // =============================================
@@ -130,7 +130,7 @@ export async function GET(request) {
     for (let from = 0; ; from += PAGE) {
       const { data, error } = await supabase
         .from('products')
-        .select('id, name, brand, category, rating, reviews_count, popularity_rank, image_url, home_score, home_rank, is_indexable, last_synced_at, shops:shops_prices(lowest_price)')
+        .select('id, name, brand, category, rating, reviews_count, popularity_rank, image_url, home_score, home_rank, is_indexable, last_synced_at, shops:shops_prices(shop_name, lowest_price)')
         .or('is_blocked.is.null,is_blocked.eq.false')
         .is('canonical_id', null)
         .range(from, from + PAGE - 1);
@@ -159,10 +159,10 @@ export async function GET(request) {
     const scored = products.map((p) => {
       const shaped = {
         ...p,
-        rating: Number(p.rating) || 0,
+        rating: realRating(p),
         reviewsCount: p.reviews_count,
         image: p.image_url,
-        shops: (p.shops || []).map((s) => ({ lowestPrice: s.lowest_price })),
+        shops: (p.shops || []).map((s) => ({ name: s.shop_name, lowestPrice: s.lowest_price })),
       };
       let score = demandScore(shaped);
       const sig = signals.get(p.id);
@@ -172,7 +172,7 @@ export async function GET(request) {
       if (!passesPickupGate(shaped)) score -= 1;
       // 検索エンジンに見せてよいページか（SEO改善 02）。
       // ページ表示のたびに履歴を集計しないよう、ここで判定して列に持たせる。
-      const hasPrice = (p.shops || []).some((s) => Number(s.lowest_price) > 0);
+      const hasPrice = (p.shops || []).some((s) => Number(s.lowest_price) > 0 && !isAmazonShop(s));
       const indexable = isProductIndexable(shaped, {
         historyDays: sig?.days || 0,
         hasPrice,

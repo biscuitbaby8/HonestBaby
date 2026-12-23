@@ -7,6 +7,7 @@ import { fetchActiveSale } from '@/src/lib/salesServer';
 import { saleStatusLabel } from '@/src/lib/sales';
 import { buyPrice, commonPacks, packLabelFor } from '@/src/lib/buyline';
 import { BIG_CATEGORIES, BIG_MODELS, matchesModel, robustMin, modelStapleId } from '@/src/lib/bigItems';
+import { isAmazonShop } from '@/src/lib/products';
 import { fmtUnit, fmtQty, fmtDateJa, MALL_SHORT } from '@/src/lib/staplesFormat';
 import { getAmazonUrl, getAmazonDealsUrl, toVCUrl } from '@/src/lib/affiliate';
 import SiteHeader from '@/src/components/SiteHeader';
@@ -96,7 +97,7 @@ async function fetchBigItems() {
     const pages = await Promise.all(
       [0, 1, 2].map((i) =>
         supabaseServer.from('products')
-          .select('id, name, brand, category, shops:shops_prices(lowest_price)')
+          .select('id, name, brand, category, shops:shops_prices(shop_name, lowest_price)')
           .in('category', cats)
           .or('is_blocked.is.null,is_blocked.eq.false')
           .is('canonical_id', null)
@@ -107,7 +108,7 @@ async function fetchBigItems() {
     const products = pages.flatMap((p) => p.data || []);
     const models = BIG_MODELS.map((m) => {
       const hits = products.map((p) => {
-        const prices = (p.shops || []).map((x) => Number(x.lowest_price)).filter((v) => v > 0);
+        const prices = (p.shops || []).filter((x) => !isAmazonShop(x)).map((x) => Number(x.lowest_price)).filter((v) => v > 0);
         return { p, id: p.id, price: prices.length ? Math.min(...prices) : 0 };
       }).filter((h) => h.price > 0 && matchesModel(m, h.p, h.price));
       const today = robustMin(hits.map((h) => h.price));
@@ -121,7 +122,7 @@ async function fetchBigItems() {
     const lowById = {};
     for (let from = 0; ids.length && from < 20000; from += 1000) {
       const { data, error } = await supabaseServer.from('price_history')
-        .select('product_id, price').in('product_id', ids).gte('recorded_on', since)
+        .select('product_id, price').in('product_id', ids).neq('shop_name', 'Amazon').gte('recorded_on', since)
         .order('id', { ascending: true }).range(from, from + 999);
       if (error || !data) break;
       for (const r of data) {
