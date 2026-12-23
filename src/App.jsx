@@ -1119,6 +1119,8 @@ const App = ({ onReady } = {}) => {
   const [isIOS, setIsIOS] = useState(false);
   const [babyForm, setBabyForm] = useState({ id: null, name: '', birthYear: new Date().getFullYear(), birthMonth: 1, gender: '' });
   const [alertTargetPrice, setAlertTargetPrice] = useState('');
+  // 価格アラートの基準（いまの最安値）。商品に price が無いことが多いので、掲載ショップの価格から求める
+  const alertBasePrice = getLowestPrice(selectedProduct?.shops) || Number(selectedProduct?.price) || 0;
   const [saveSearchLabel, setSaveSearchLabel] = useState('');
 
   const [showCookieBanner, setShowCookieBanner] = useState(() => {
@@ -4206,7 +4208,7 @@ const App = ({ onReady } = {}) => {
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-black text-[#5A4C4C] leading-tight line-clamp-1">{alert.name}</p>
-                    <p className="text-[10px] text-[#A5A19E] font-bold mt-0.5">登録価格 ¥{Number(alert.price).toLocaleString()}</p>
+                    <p className="text-[10px] text-[#A5A19E] font-bold mt-0.5">{Number(alert.price) > 0 ? `登録時の最安 ¥${Number(alert.price).toLocaleString()}` : '登録時の価格なし'}</p>
                     <p className="text-[10px] text-[#D4AF37] font-black">目標 ¥{Number(alert.targetPrice).toLocaleString()} 以下</p>
                   </div>
                   <div className="flex flex-col gap-1 flex-shrink-0">
@@ -6001,7 +6003,7 @@ const App = ({ onReady } = {}) => {
               {selectedProduct.image && <img src={getHighResImage(selectedProduct.image)} alt="" className="w-14 h-14 rounded-[1rem] object-cover" />}
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-black text-[#5A4C4C] leading-tight line-clamp-2">{selectedProduct.name}</p>
-                <p className="text-xs text-[#A5A19E] font-bold mt-1">現在 ¥{selectedProduct.price?.toLocaleString()}</p>
+                <p className="text-xs text-[#A5A19E] font-bold mt-1">{alertBasePrice > 0 ? `現在の最安 ¥${alertBasePrice.toLocaleString()}` : '現在の価格は未取得'}</p>
               </div>
             </div>
             <div className="mb-6">
@@ -6009,18 +6011,20 @@ const App = ({ onReady } = {}) => {
               <div className="flex items-center border border-[#F4EFEB] rounded-[1rem] px-4 py-3 focus-within:border-[#D4AF37]">
                 <span className="text-sm font-black text-[#5A4C4C] mr-2">¥</span>
                 <input type="number" value={alertTargetPrice} onChange={e => setAlertTargetPrice(e.target.value)}
-                  placeholder={String(Math.floor((selectedProduct.price || 0) * 0.9))}
+                  placeholder={alertBasePrice > 0 ? String(Math.floor(alertBasePrice * 0.9)) : '金額を入力'}
                   className="flex-1 text-sm font-bold text-[#5A4C4C] focus:outline-none" />
               </div>
               <p className="text-[10px] text-[#A5A19E] font-bold mt-2">※ マイページで確認・削除できます</p>
             </div>
             <button onClick={async () => {
-              const target = Number(alertTargetPrice) || Math.floor((selectedProduct.price || 0) * 0.9);
+              // 空欄なら最安値の1割引き。0円のままだと、いつまでも通知が来ない
+              const target = Math.floor(Number(alertTargetPrice)) || Math.floor(alertBasePrice * 0.9);
+              if (!(target > 0)) { alert('希望の金額を入力してください'); return; }
               const shop = selectedProduct.shops?.[0];
               const newAlert = {
                 // 検索から取り込んだ商品は、DBの商品ID（_siteId）で保存する。一時的なIDだと値下がりを確かめられない
                 id: selectedProduct._siteId || selectedProduct.id, name: selectedProduct.name, image: selectedProduct.image,
-                price: selectedProduct.price, url: shop?.url || selectedProduct.url || '#',
+                price: alertBasePrice || null, url: shop?.url || selectedProduct.url || '#',
                 targetPrice: target, addedAt: new Date().toISOString()
               };
               setPriceAlerts(prev => [...prev.filter(a => a.id !== newAlert.id), newAlert]);

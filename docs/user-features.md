@@ -6,7 +6,7 @@
 | 機能 | 保存先 | 書ける人 | 注意 |
 |---|---|---|---|
 | 口コミ | `reviews` | ログインした本人だけ。1商品1件 | 表示名は「HonestBabyユーザー」固定。**Googleの本名・メールの一部は公開しない**。写真は縮小して作り直し、撮影場所などの情報を落としてから上げる。`helpful_count` は `/api/review-helpful` だけが書く |
-| 価格アラート | `price_alerts` | ログインした本人だけ | `(user_id, product_code)` で1件。設定し直すと `triggered_at` が空に戻り、もう一度知らせる。判定と通知は sync-products の最後 |
+| 価格アラート | `price_alerts` | ログインした本人だけ | `(user_id, product_code)` で1件。設定し直すと `triggered_at` が空に戻り、もう一度知らせる。判定と通知は sync-products の最後。目標が空欄なら最安値の1割引き（0円では保存しない） |
 | 通知の登録 | `push_subscriptions` | ログインした本人だけ | 同じ端末の登録し直しに UPDATE の許可が要る |
 | 週次通知 | `app/api/cron/weekly-push` | cron | 毎週月曜 朝8時台（日本時間）。ホームの順位（`home_rank`）の上位3件 |
 | お問い合わせ | `inquiries` | ログインした本人が送るだけ | **ブラウザからは誰も読めない**。Supabase の Table Editor で見る |
