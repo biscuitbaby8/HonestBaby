@@ -1360,7 +1360,9 @@ const App = ({ onReady } = {}) => {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
     const tab = params.get('tab');
-    const validTabs = ['home', 'search', 'ai', 'gift', 'user', 'articles'];
+    const validTabs = ['home', 'search', 'gift', 'user', 'articles'];
+    // AIコンサルは表に出していないので、古いリンクは検索へ送る
+    if (tab === 'ai') { window.history.replaceState({}, '', '/?tab=search'); setActiveTab('search'); return; }
     if (tab && validTabs.includes(tab)) setActiveTab(tab);
   }, []);
 
@@ -3489,22 +3491,10 @@ const App = ({ onReady } = {}) => {
           </div>
         )}
 
-        {/* ─── クイックアクセスタイル（モバイル専用・AIコンサル / 出産準備診断 / Yahoo!お得情報 / 記事・コラム） ─── */}
+        {/* ─── クイックアクセスタイル（モバイル専用・出産準備診断 / Yahoo!お得情報 / 記事・コラム） ─── */}
         <div className="grid grid-cols-2 gap-3 mb-6 lg:hidden">
           <div
-            className="bg-[#FFF5F5] rounded-[1.75rem] p-4 relative overflow-hidden shadow-sm active:scale-[0.98] transition-transform border border-[#FFEBEB] cursor-pointer flex flex-col justify-between min-h-[8.5rem]"
-            onClick={() => setActiveTab('ai')}
-          >
-            <div className="bg-white p-1.5 rounded-full shadow-sm w-fit"><Sparkles className="w-4 h-4 text-[#F2ABAC]" /></div>
-            <div>
-              <p className="text-[9px] font-black uppercase tracking-widest text-[#F2ABAC] mb-1">AI Concierge</p>
-              <p className="text-sm font-black text-[#5A4C4C] leading-tight">AIに相談する</p>
-            </div>
-            <Bot className="absolute right-2 bottom-2 w-14 h-14 text-[#F2ABAC] opacity-10 rotate-12" />
-          </div>
-
-          <div
-            className="bg-[#EBF0EA] rounded-[1.75rem] p-4 relative overflow-hidden shadow-sm active:scale-[0.98] transition-transform border border-[#D4DDD2] cursor-pointer flex flex-col justify-between min-h-[8.5rem]"
+            className="col-span-2 bg-[#EBF0EA] rounded-[1.75rem] p-4 relative overflow-hidden shadow-sm active:scale-[0.98] transition-transform border border-[#D4DDD2] cursor-pointer flex flex-col justify-between min-h-[8.5rem]"
             onClick={() => {
               if (savedDiagResult) {
                 setDiagAnswers(savedDiagResult.answers || {});
@@ -3559,19 +3549,6 @@ const App = ({ onReady } = {}) => {
 
         {/* ─── PC専用バナー群（元のレイアウトを維持） ─── */}
         <div className="hidden lg:block">
-          <div className="w-full bg-[#FFF5F5] rounded-[2.5rem] p-8 mb-8 relative overflow-hidden shadow-sm active:scale-[0.98] transition-transform border border-[#FFEBEB] cursor-pointer" onClick={() => setActiveTab('ai')}>
-            <div className="relative z-10">
-              <div className="flex items-center gap-2 mb-2">
-                <div className="bg-white p-1.5 rounded-full shadow-sm"><Sparkles className="w-4 h-4 text-[#F2ABAC]" /></div>
-                <span className="text-[10px] font-black uppercase tracking-widest text-[#F2ABAC]">AI Concierge</span>
-              </div>
-              <h4 className="text-2xl font-black mb-2 text-[#5A4C4C] leading-tight">AIに育児アイテムを<br />相談してみる</h4>
-              <p className="text-[11px] text-[#8E8282] max-w-[200px] font-bold">ぴったりのベビー用品をAIが比較・提案します</p>
-            </div>
-            <div className="absolute right-[-10%] bottom-[-20%] w-48 h-48 bg-[#FFE6E6] rounded-full opacity-50 blur-2xl"></div>
-            <Bot className="absolute right-4 bottom-2 w-24 h-24 text-[#F2ABAC] opacity-20 rotate-12" />
-          </div>
-
           <div
             className="w-full bg-[#EBF0EA] rounded-[2.5rem] p-6 mb-6 flex items-center gap-4 cursor-pointer active:scale-[0.98] transition-transform border border-[#D4DDD2]"
             onClick={() => {
@@ -5057,32 +5034,17 @@ const App = ({ onReady } = {}) => {
               </section>
             )}
 
-            <section className="mb-10 bg-[#FFF5F5] border border-[#FFEBEB] p-8 rounded-[2.5rem] relative overflow-hidden">
-              <div className="flex items-center gap-2 mb-4 relative z-10"><Sparkles className="w-5 h-5 text-[#F2ABAC]" /><h3 className="font-black text-[#5A4C4C] text-lg">AIによる分析</h3></div>
-              <p className="text-sm text-[#8E8282] leading-relaxed font-medium mb-8 relative z-10">{selectedProduct.aiAnalysis}</p>
-              <button onClick={() => {
-                setActiveTab('ai');
-                const shopInfo = (selectedProduct.shops || []).filter(s => !isAmazonShop(s)).slice(0, 6).map(s => {
-                  const price = s.lowestPrice || s.lowest_price || s.price;
-                  const name = s.name || s.shop_name || 'ショップ';
-                  return `${name}: ¥${price ? price.toLocaleString() : '不明'}`;
-                }).join(', ');
-                const context = `[商品詳細データ]
-名前: ${selectedProduct.name.slice(0, 150)}
-ブランド: ${selectedProduct.brand}
-価格帯: ${selectedProduct.price ? selectedProduct.price.toLocaleString() + '円' : '不明'}
-ショップ状況: ${shopInfo}
-AI分析: ${String(selectedProduct.aiAnalysis || '').slice(0, 300)}
-
-この商品について、他と比較したメリット・デメリットや、今の買い得度を詳しく教えてください。`;
-                setUserInput(context);
-                setSelectedProduct(null);
-              }} className="w-full py-4 bg-white border border-[#F2ABAC] text-[#F2ABAC] rounded-full text-xs font-black shadow-sm active:scale-95 transition-transform relative z-10">AIコンサルタントにさらに聞く</button>
-              <button onClick={() => { setAlertTargetPrice(''); setShowPriceAlertModal(true); }} className="w-full mt-3 py-4 bg-[#FFF9E6] border border-[#F9DC5C]/40 text-[#B8860B] rounded-full text-xs font-black shadow-sm active:scale-95 transition-transform relative z-10 flex items-center justify-center gap-2">
-                <BellRing className="w-4 h-4" /> 価格アラートを設定する
-              </button>
-              <Bot className="absolute right-[-10%] bottom-[-10%] w-32 h-32 text-[#F2ABAC] opacity-10 rotate-12" />
-            </section>
+            {/* AIコンサルは表に出していない（docs/site-quality.md「下のナビ」）。分析は文章があるときだけ出す */}
+            {(selectedProduct.aiAnalysis || selectedProduct.ai_analysis) && (
+              <section className="mb-6 bg-[#FFF5F5] border border-[#FFEBEB] p-8 rounded-[2.5rem] relative overflow-hidden">
+                <div className="flex items-center gap-2 mb-4 relative z-10"><Sparkles className="w-5 h-5 text-[#F2ABAC]" /><h3 className="font-black text-[#5A4C4C] text-lg">AIによる分析</h3></div>
+                <p className="text-sm text-[#8E8282] leading-relaxed font-medium relative z-10">{selectedProduct.aiAnalysis || selectedProduct.ai_analysis}</p>
+                <Bot className="absolute right-[-10%] bottom-[-10%] w-32 h-32 text-[#F2ABAC] opacity-10 rotate-12" />
+              </section>
+            )}
+            <button onClick={() => { setAlertTargetPrice(''); setShowPriceAlertModal(true); }} className="w-full mb-10 py-4 bg-[#FFF9E6] border border-[#F9DC5C]/40 text-[#B8860B] rounded-full text-xs font-black shadow-sm active:scale-95 transition-transform flex items-center justify-center gap-2">
+              <BellRing className="w-4 h-4" /> 価格アラートを設定する
+            </button>
 
             {selectedProduct.usedPrice && (
               <section className="mb-8 bg-white border border-[#F4EFEB] p-6 rounded-[2rem] flex items-center justify-between shadow-sm">
