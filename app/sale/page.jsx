@@ -8,6 +8,7 @@ import {
 } from '@/src/lib/affiliate';
 import SiteHeader from '@/src/components/SiteHeader';
 import SpaBottomNav from '@/src/components/SpaBottomNav';
+import { jsonLdHtml } from '@/src/lib/jsonLd';
 
 // 外部リンク(<a>)と内部リンク(<Link>)で見た目を揃えるための共通クラス
 const ctaClass =
@@ -385,7 +386,7 @@ export default async function SalePage() {
         </p>
       </main>
 
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
       <SpaBottomNav />
     </div>
   );

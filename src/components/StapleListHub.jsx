@@ -4,6 +4,7 @@ import { fetchAllOffers, groupByStaple, bestOffer } from '@/src/lib/staplesServe
 import { fmtUnit, fmtYen, fmtQty, perLabel, fmtDateJa, MALL_LABEL, SHIPPING_LABEL } from '@/src/lib/staplesFormat';
 import SiteHeader from '@/src/components/SiteHeader';
 import SpaBottomNav from '@/src/components/SpaBottomNav';
+import { jsonLdHtml } from '@/src/lib/jsonLd';
 
 // サイズの無い定番（おしりふき・粉ミルク）の一覧ページ。単価の安い順に銘柄を並べる。
 const SITE_URL = 'https://honestbaby-care.com';
@@ -110,7 +111,7 @@ export default async function StapleListHub({ group, title, lead, faq, links }) 
           ※ 本ページのリンクにはアフィリエイトリンクが含まれます。価格・在庫は変動します。購入前に各ショップのページでご確認ください。
         </p>
       </main>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
       <SpaBottomNav />
     </div>
   );

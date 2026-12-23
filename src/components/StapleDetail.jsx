@@ -11,6 +11,7 @@ import SiteHeader from '@/src/components/SiteHeader';
 import SpaBottomNav from '@/src/components/SpaBottomNav';
 import MyStaplePin from '@/src/components/MyStaplePin';
 import StoreCompare from '@/src/components/StoreCompare';
+import { jsonLdHtml } from '@/src/lib/jsonLd';
 
 // 定番（おむつ・おしりふき・粉ミルク）の個別ページ。3カテゴリで共通。
 const SITE_URL = 'https://honestbaby-care.com';
@@ -464,7 +465,7 @@ export default async function StapleDetail({ staple }) {
           ※ 本ページのリンクにはアフィリエイトリンクが含まれます。
         </p>
       </main>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
       <SpaBottomNav />
     </div>
   );

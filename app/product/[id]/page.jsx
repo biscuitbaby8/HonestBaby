@@ -15,6 +15,7 @@ import ProductCardLink from '@/src/components/ProductCardLink';
 import ShareButtons from '@/src/components/ShareButtons';
 import ReviewHelpfulButton from '@/src/components/ReviewHelpfulButton';
 import PriceHistoryChart from '@/src/components/PriceHistoryChart';
+import { jsonLdHtml } from '@/src/lib/jsonLd';
 
 const SITE_URL = 'https://honestbaby-care.com';
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -35,30 +36,32 @@ async function fetchProduct(rawId) {
     id = rawId;
   }
   const select = '*, shops:shops_prices(*), honestReviews:reviews(*), snsReviews:sns_reviews(*)';
-  try {
-    const query = UUID_RE.test(id)
-      ? supabaseServer.from('products').select(select).eq('id', id)
-      : supabaseServer.from('products').select(select).eq('rakuten_item_code', id);
-    const { data } = await query.maybeSingle();
-    return data ? formatDbProduct(data) : null;
-  } catch {
-    return null;
+  // 「商品が無い」と「DBから読めなかった」を区別する。読めなかったのに 404 を返すと、
+  // 検索エンジンには「消えたページ」と伝わり、CDN にも残りうる。読めないときは例外にして 500 を返す。
+  // 同じ商品コードの行が複数あるとき（重複）は、代表（canonical_id が空）を使う。
+  const query = UUID_RE.test(id)
+    ? supabaseServer.from('products').select(select).eq('id', id)
+    : supabaseServer.from('products').select(select).eq('rakuten_item_code', id)
+      .order('canonical_id', { ascending: true, nullsFirst: true }).limit(1);
+  const { data, error } = await query.maybeSingle();
+  if (error) {
+    // 22xxx はURLの文字がおかしい（制御文字など）。障害ではないので 404 でよい
+    if (/^22/.test(error.code || '')) return null;
+    throw new Error(`product read failed: ${error.code || ''} ${error.message || ''}`);
   }
+  return data ? formatDbProduct(data) : null;
 }
 
 // 指定IDの商品が公開状態か（重複リダイレクト先が生きているかの確認用）。
-// 判定できないときは false を返し、リダイレクトせず安全側（404）に倒す。
+// DBから読めなかったときは 404 にせず例外にする（fetchProduct と同じ理由）。
 async function isProductVisible(productId) {
-  try {
-    const { data } = await supabaseServer
-      .from('products')
-      .select('id, is_blocked')
-      .eq('id', productId)
-      .maybeSingle();
-    return !!data && !data.is_blocked;
-  } catch {
-    return false;
-  }
+  const { data, error } = await supabaseServer
+    .from('products')
+    .select('id, is_blocked')
+    .eq('id', productId)
+    .maybeSingle();
+  if (error) throw new Error(`canonical read failed: ${error.code || ''} ${error.message || ''}`);
+  return !!data && !data.is_blocked;
 }
 
 // 価格推移（過去90日）。日次cronが記録した最安値スナップショット。
@@ -344,7 +347,7 @@ export default async function ProductPage({ params }) {
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
       {/* アプリ利用経験者はその場でアプリ起動（従来の商品モーダル表示）、
           検索エンジン・初訪問者にはこのSSRページをそのまま表示する。 */}
       {/* 以前はアプリを使ったことのある端末でここからアプリ（全商品の読み込み）を起動し、商品モーダルで開いていた。

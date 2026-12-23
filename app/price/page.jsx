@@ -6,6 +6,7 @@ import { filterRealDrops, isVariantListing } from '@/src/lib/deals';
 import { buildFaqLd } from '@/src/lib/categoryGuides';
 import SiteHeader from '@/src/components/SiteHeader';
 import SpaBottomNav from '@/src/components/SpaBottomNav';
+import { jsonLdHtml } from '@/src/lib/jsonLd';
 
 const SITE_URL = 'https://honestbaby-care.com';
 
@@ -218,7 +219,7 @@ export default async function PricePage() {
         </section>
       </main>
 
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
       <SpaBottomNav />
     </div>
   );

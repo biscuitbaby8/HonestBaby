@@ -513,6 +513,26 @@ const buildBrandVariantQueries = (keyword) => {
   return [...queries].slice(0, 2);
 };
 
+// 口コミの写真を公開用に作り直す。縮小し、スマホ写真に入っている撮影場所などの情報を落とす。
+const toPublicPhoto = async (file) => {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * k);
+    c.height = Math.round(img.naturalHeight * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise((resolve) => c.toBlob(resolve, 'image/jpeg', 0.82));
+    if (!blob) throw new Error('photo conversion failed');
+    return blob;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+};
+
 // 取り込みAPIが保存する rakuten_item_code の正規化（rakuten- 接頭辞を除去して
 // 同期データと揃える。yahoo- は維持）。サーバー側の正規化と一致させること。
 const siteCode = (code) =>
@@ -695,28 +715,21 @@ const App = ({ onReady } = {}) => {
   // --- 価格アラート: DBとのsync ---
   const syncPriceAlertsWithDB = async (userId) => {
     try {
-      const { data: dbAlerts } = await supabase
+      const readAlerts = async () => (await supabase
         .from('price_alerts')
         .select('*')
-        .eq('user_id', userId);
+        .eq('user_id', userId)).data;
+      let dbAlerts = await readAlerts();
       if (!dbAlerts) return;
 
       // localStorageのアラートをDBに保存（未登録のもの）
       const localAlerts = JSON.parse(localStorage.getItem('honestBabyPriceAlerts') || '[]');
       const dbCodes = new Set(dbAlerts.map(a => a.product_code));
-      for (const la of localAlerts) {
-        if (!dbCodes.has(String(la.id))) {
-          await supabase.from('price_alerts').insert({
-            user_id: userId,
-            product_code: String(la.id),
-            product_name: la.name,
-            image_url: la.image || null,
-            target_price: la.targetPrice,
-            current_price: la.price || null,
-            affiliate_url: la.url || null,
-          });
-        }
-      }
+      const unsaved = localAlerts.filter((la) => !dbCodes.has(String(la.id)));
+      const saved = [];
+      const failed = [];
+      for (const la of unsaved) (await savePriceAlertToDB(userId, la) ? saved : failed).push(la);
+      if (saved.length > 0) dbAlerts = (await readAlerts()) || dbAlerts;
 
       // DBのアラートをstateに反映
       const merged = dbAlerts.map(a => ({
@@ -730,7 +743,8 @@ const App = ({ onReady } = {}) => {
         addedAt: a.created_at,
         triggered: !!a.triggered_at,
       }));
-      setPriceAlerts(merged);
+      // 保存できなかったものは、この端末の分として残す（消さない）
+      setPriceAlerts([...merged, ...failed]);
 
       // トリガー済みアラートを通知
       const triggered = merged.filter(a => a.triggered);
@@ -837,17 +851,24 @@ const App = ({ onReady } = {}) => {
   };
 
   const savePriceAlertToDB = async (userId, alert) => {
+    // 戻り値: 保存できたら true（失敗を黙って捨てない）
     try {
-      await supabase.from('price_alerts').upsert({
+      const { error } = await supabase.from('price_alerts').upsert({
         user_id: userId,
         product_code: String(alert.id),
         product_name: alert.name,
         image_url: alert.image || null,
         target_price: alert.targetPrice,
         current_price: alert.price || null,
-        affiliate_url: alert.url || null,
+        affiliate_url: /^https:/.test(alert.url || '') ? alert.url : null,
+        triggered_at: null, // 設定し直したら、もう一度知らせる
       }, { onConflict: 'user_id,product_code' });
-    } catch { }
+      if (error) throw error;
+      return true;
+    } catch (e) {
+      console.error('Price alert save error:', e);
+      return false;
+    }
   };
 
   // VAPID公開鍵(base64url)を pushManager.subscribe が要求する Uint8Array へ変換
@@ -1529,7 +1550,6 @@ const App = ({ onReady } = {}) => {
                   });
                   if (!match?.image) continue;
                   const realImage = getHighResImage(match.image);
-                  await supabase.from('products').update({ image_url: match.image }).eq('id', product.id);
                   setDbProducts(prev => prev.map(p => p.id === product.id ? { ...p, image: realImage } : p));
                 } catch { }
               }
@@ -2173,7 +2193,7 @@ const App = ({ onReady } = {}) => {
   // 検索結果をDBへ取り込み、自サイトの商品ページ(/product/[code])を持たせる。
   // ショップURL・価格・安定コードごとサーバー(/api/ingest-product, サービスロール)で保存する。
   // 戻り値: rakuten_item_code → 取り込み済み商品 の対応（呼び出し側でリンク先確定に使える）。
-  const autoSaveSearchResultsToDb = async (products, keyword) => {
+  const autoSaveSearchResultsToDb = async (products, listingByUrl) => {
     // 取り込みは「商品名からカテゴリが確定できた商品」だけに限定する（精度確保）。
     // カテゴリ判定は商品名ベース（categorizeByName）で行うのが肝心。
     const toSave = products
@@ -2198,24 +2218,12 @@ const App = ({ onReady } = {}) => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          products: toSave.map(({ p, cat }) => ({
-            name: p.name,
-            rakuten_item_code: p.rakuten_item_code || null,
-            image_url: p.image || null,
-            category: cat,
-            sub_category: '本体',
-            brand: p.brand && p.brand !== 'メーカー不明' ? p.brand : null,
-            rating: p.rating || 4.0,
-            reviews_count: p.reviews_count || 0,
-            ai_analysis: p.ai_analysis || null,
-            shops: (p.shops || []).map(s => ({
-              shop_name: s.shop_name || s.name,
-              shop_type: s.shop_type || 'mall',
-              lowest_price: s.lowest_price ?? s.price ?? 0,
-              url: s.url,
-              source: s.source || p.source || null,
-            })),
-          })),
+          // 検索APIが署名した元の出品だけを送る（サーバーは署名の合うものだけ保存する）
+          products: toSave.map(({ p }) => {
+            const own = listingByUrl.get(p.shops?.[0]?.url);
+            const rest = (p.shops || []).slice(1).map((s) => listingByUrl.get(s.url));
+            return { listings: [own, ...rest].filter((l) => l?.sig) };
+          }).filter((x) => x.listings.length > 0),
         }),
       });
       const data = await res.json().catch(() => null);
@@ -2291,6 +2299,11 @@ const App = ({ onReady } = {}) => {
 
       // 楽天・Yahoo両方から並列取得して整形する。extraParam でジャンル絞りの有無を、
       // q で検索語（ブランド別表記での追加検索）を切り替える。
+      // 取り込み用に、検索APIが返した値を署名ごとそのまま持っておく（書き換えると署名が合わなくなる）
+      const toListing = (item) => ({
+        code: item.id, name: item.name, price: item.price, url: item.url, image: item.image,
+        source: item.source, rating: item.rating, reviews_count: item.reviews_count, sig: item.sig,
+      });
       const runSearch = async (extraParam, q = keyword) => {
         const [rakutenResult, yahooResult] = await Promise.allSettled([
           fetch(`/api/rakuten?query=${encodeURIComponent(q)}${extraParam}`).then(r => r.json()),
@@ -2300,14 +2313,16 @@ const App = ({ onReady } = {}) => {
         const rakutenItems = rakutenResult.status === 'fulfilled'
           ? (rakutenResult.value.products || []).map(item => ({
             code: item.id, // 安定コード（rakuten-{itemCode}）→ DB取り込み・自サイトURLに使う
-            name: item.name, price: item.price, url: item.url, image: item.image || '', source: 'rakuten'
+            name: item.name, price: item.price, url: item.url, image: item.image || '', source: 'rakuten',
+            rating: item.rating || 0, reviews_count: item.reviews_count || 0, listing: toListing(item)
           }))
           : [];
 
         const yahooItems = yahooResult.status === 'fulfilled'
           ? (yahooResult.value.products || []).map(item => ({
             code: item.id, // 安定コード（yahoo-{code}）
-            name: item.name, price: item.price, url: item.url, image: item.image || '', source: 'yahoo'
+            name: item.name, price: item.price, url: item.url, image: item.image || '', source: 'yahoo',
+            rating: item.rating || 0, reviews_count: item.reviews_count || 0, listing: toListing(item)
           }))
           : [];
 
@@ -2352,7 +2367,7 @@ const App = ({ onReady } = {}) => {
       }
 
       // URL→安定コード/source の対応表（AI厳選後の商品にコードを復元するため）
-      const metaByUrl = new Map(raw.filter(p => p.url).map(p => [p.url, { code: p.code, source: p.source }]));
+      const metaByUrl = new Map(raw.filter(p => p.url).map(p => [p.url, { code: p.code, source: p.source, rating: p.rating, reviews_count: p.reviews_count, listing: p.listing }]));
 
       // 生データから整形する共通関数
       const formatRawItems = (items) => items.map((p, i) => ({
@@ -2363,8 +2378,9 @@ const App = ({ onReady } = {}) => {
         brand: "メーカー不明",
         category: keyword,
         image: p.image,
-        rating: 4.0,
-        reviews_count: 0,
+        rating: p.rating,
+        reviews_count: p.reviews_count,
+        reviewsCount: p.reviews_count,
         ai_analysis: null,
         shops: [{
           shop_name: p.source === 'rakuten' ? '楽天市場' : 'Yahoo!ショッピング',
@@ -2413,7 +2429,7 @@ const App = ({ onReady } = {}) => {
 出力形式 (JSONのみ、他の文字を含めない):
 [{"name": "...", "price": 0, "url": "...", "image": "...", "source": "rakuten", "aiAnalysis": "...", "brand": "..."}]
 
-検索結果データ: ${JSON.stringify(allItems.slice(0, 20))}`;
+検索結果データ: ${JSON.stringify(allItems.slice(0, 20).map(({ name, price, url, image, source }) => ({ name, price, url, image, source })))}`;
 
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), 8000);
@@ -2442,8 +2458,10 @@ const App = ({ onReady } = {}) => {
               brand: p.brand || "メーカー不明",
               category: keyword,
               image: p.image,
-              rating: 4.0 + (Math.random() * 1.0),
-              reviews_count: Math.floor(Math.random() * 500) + 50,
+              // 評価・件数はモールの実際の値だけを使う（無ければ 0＝表示しない）
+              rating: meta.rating || 0,
+              reviews_count: meta.reviews_count || 0,
+              reviewsCount: meta.reviews_count || 0,
               ai_analysis: p.aiAnalysis,
               shops: [{
                 shop_name: getShopNameFromUrl(p.url),
@@ -2461,7 +2479,7 @@ const App = ({ onReady } = {}) => {
         // Gemini 失敗/タイムアウトでも生データ表示のまま
       }
 
-      autoSaveSearchResultsToDb(finalResults, keyword);
+      autoSaveSearchResultsToDb(finalResults, new Map([...metaByUrl].map(([url, m]) => [url, m.listing])));
     } catch (err) {
       console.error("Remote Search Error:", err);
       setSearchError(err.message);
@@ -3273,44 +3291,32 @@ ${userText}
     setIsSubmittingReview(true);
 
     try {
-      let productId = selectedProduct.id;
-
-      // もしIDがUUIDでない（API取得直後のデータなど）場合、まずDBに保存してUUIDを取得する
+      // 口コミはDBの商品に付ける。検索から取り込んだ商品は _siteId がDBのID。
+      // （商品の追加はサーバーの取り込みAPIだけが行う。ブラウザからは書けない）
+      let productId = selectedProduct._siteId || selectedProduct.id;
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(productId);
-
       if (!isUuid) {
-        // DB保存ロジック（sync-products.jsの簡易版をフロントでも実行）
-        const { data: saved, error: saveErr } = await supabase
-          .from('products')
-          .upsert({
-            name: selectedProduct.name,
-            category: selectedProduct.category,
-            sub_category: selectedProduct.subCategory,
-            brand: selectedProduct.brand,
-            image_url: selectedProduct.image,
-            rating: selectedProduct.rating || 0,
-            reviews_count: selectedProduct.reviewsCount || 0,
-            rakuten_item_code: selectedProduct.id,
-            is_market_wide: true,
-            last_synced_at: new Date().toISOString()
-          })
-          .select()
-          .single();
-
-        if (saveErr) throw saveErr;
-        productId = saved.id;
+        const code = siteCode(selectedProduct.rakuten_item_code
+          || String(selectedProduct.id).replace(/^ranking-/, ''));
+        const { data: found } = await supabase
+          .from('products').select('id').eq('rakuten_item_code', code).limit(1);
+        productId = found?.[0]?.id;
+        if (!productId) {
+          alert("この商品はまだ登録中のため、口コミを投稿できません。別の商品でお試しください。");
+          return;
+        }
       }
 
-      const displayName = user.user_metadata?.full_name || user.email?.split('@')[0] || 'ユーザー';
+      // Googleアカウントの本名やメールアドレスを公開しない
+      const displayName = 'HonestBabyユーザー';
 
       // 写真アップロード（あれば）
       let uploadedImageUrl = null;
       if (reviewPhotoFile) {
-        const ext = reviewPhotoFile.name.split('.').pop();
-        const path = `${user.id}/${Date.now()}.${ext}`;
+        const path = `${user.id}/${Date.now()}.jpg`;
         const { error: uploadError } = await supabase.storage
           .from('review-photos')
-          .upload(path, reviewPhotoFile, { cacheControl: '3600', upsert: false });
+          .upload(path, await toPublicPhoto(reviewPhotoFile), { cacheControl: '3600', upsert: false, contentType: 'image/jpeg' });
         if (!uploadError) {
           const { data: urlData } = supabase.storage.from('review-photos').getPublicUrl(path);
           uploadedImageUrl = urlData.publicUrl;
@@ -3359,7 +3365,9 @@ ${userText}
       }
     } catch (e) {
       console.error("レビュー投稿エラー:", e);
-      alert("投稿に失敗しました。時間をおいて再度お試しください。");
+      alert(e?.code === '23505'
+        ? "この商品にはすでに口コミを投稿済みです。"
+        : "投稿に失敗しました。時間をおいて再度お試しください。");
     } finally {
       setIsSubmittingReview(false);
     }
@@ -5213,7 +5221,7 @@ ${userText}
                 <h2 className="text-2xl font-black text-[#5A4C4C] leading-tight mb-2">{selectedProduct.name}</h2>
                 <div className="flex items-center gap-1 text-[#D4AF37]">
                   {[...Array(5)].map((_, i) => <Star key={i} className={`w-4 h-4 ${i < Math.floor(selectedProduct.rating) ? 'fill-current' : 'text-gray-200'}`} />)}
-                  <span className="text-xs font-black text-[#A5A19E] ml-1">({selectedProduct.reviewsCount})</span>
+                  <span className="text-xs font-black text-[#A5A19E] ml-1">{selectedProduct.rating > 0 ? `(${selectedProduct.reviewsCount || 0})` : '評価なし'}</span>
                 </div>
               </div>
               <button onClick={(e) => toggleFavorite(e, selectedProduct)} className="p-4 bg-white border border-[#F4EFEB] rounded-full shadow-sm">
@@ -5238,7 +5246,7 @@ ${userText}
                   </div>
                   <div className="bg-[#FFF9E6] rounded-[1.5rem] p-4 text-center">
                     <p className="text-[9px] font-black text-[#A5A19E] mb-1 uppercase tracking-wider">評価</p>
-                    <p className="text-sm font-black text-[#D4AF37]">★ {Number(selectedProduct.rating).toFixed(2)}</p>
+                    <p className="text-sm font-black text-[#D4AF37]">{selectedProduct.rating > 0 ? `★ ${Number(selectedProduct.rating).toFixed(2)}` : '評価なし'}</p>
                   </div>
                   <div className="bg-[#F0F4EF] rounded-[1.5rem] p-4 text-center">
                     <p className="text-[9px] font-black text-[#A5A19E] mb-1 uppercase tracking-wider">取扱店舗</p>
@@ -5712,7 +5720,7 @@ AI分析: ${selectedProduct.aiAnalysis || ''}
               <div>
                   <div className="flex items-center justify-between mb-6 px-1">
                     <div className="flex items-baseline gap-2">
-                      <span className="text-3xl font-black text-[#5A4C4C]">{Number(selectedProduct.rating).toFixed(2)}</span>
+                      <span className="text-3xl font-black text-[#5A4C4C]">{selectedProduct.rating > 0 ? Number(selectedProduct.rating).toFixed(2) : '−'}</span>
                       <div className="flex items-center text-[#D4AF37]">
                         {[...Array(5)].map((_, i) => <Star key={i} className={`w-4 h-4 ${i < Math.floor(selectedProduct.rating) ? 'fill-current' : 'text-gray-200'}`} />)}
                       </div>
@@ -5857,6 +5865,7 @@ AI分析: ${selectedProduct.aiAnalysis || ''}
               <textarea
                 className="w-full bg-[#FFFDFB] border border-[#F4EFEB] rounded-[1.5rem] p-4 text-sm focus:outline-none focus:border-[#F2ABAC] focus:ring-4 focus:ring-[#F2ABAC]/10 transition-all resize-none font-medium text-[#5A4C4C]"
                 rows="3"
+                maxLength={2000}
                 placeholder="ひとこと感想があればぜひ！（任意）"
                 value={reviewForm.content}
                 onChange={(e) => setReviewForm({ ...reviewForm, content: e.target.value })}
@@ -5889,6 +5898,7 @@ AI分析: ${selectedProduct.aiAnalysis || ''}
               )}
             </div>
 
+            <p className="text-[10px] font-bold text-[#A5A19E] mb-3 text-center">お名前は公開されません（「HonestBabyユーザー」と表示されます）</p>
             <button
               onClick={submitReview}
               disabled={(!reviewForm.content.trim() && reviewForm.tags.length === 0) || isSubmittingReview}
@@ -6319,20 +6329,24 @@ AI分析: ${selectedProduct.aiAnalysis || ''}
               </div>
               <p className="text-[10px] text-[#A5A19E] font-bold mt-2">※ マイページで確認・削除できます</p>
             </div>
-            <button onClick={() => {
+            <button onClick={async () => {
               const target = Number(alertTargetPrice) || Math.floor((selectedProduct.price || 0) * 0.9);
               const shop = selectedProduct.shops?.[0];
               const newAlert = {
-                id: selectedProduct.id, name: selectedProduct.name, image: selectedProduct.image,
+                // 検索から取り込んだ商品は、DBの商品ID（_siteId）で保存する。一時的なIDだと値下がりを確かめられない
+                id: selectedProduct._siteId || selectedProduct.id, name: selectedProduct.name, image: selectedProduct.image,
                 price: selectedProduct.price, url: shop?.url || selectedProduct.url || '#',
                 targetPrice: target, addedAt: new Date().toISOString()
               };
-              setPriceAlerts(prev => [...prev.filter(a => a.id !== selectedProduct.id), newAlert]);
-              if (user) {
-                savePriceAlertToDB(user.id, newAlert);
-                subscribeToPushNotifications(user.id);
-              }
+              setPriceAlerts(prev => [...prev.filter(a => a.id !== newAlert.id), newAlert]);
               setShowPriceAlertModal(false);
+              if (user) {
+                // 通知の許可はタップ直後でないと出せない端末があるので、先に呼ぶ
+                const push = subscribeToPushNotifications(user.id);
+                const saved = await savePriceAlertToDB(user.id, newAlert);
+                if (!saved) alert('アラートを保存できませんでした。時間をおいてもう一度お試しください。');
+                if ((await push).ok) setPushStatus('on');
+              }
             }} className="w-full py-4 bg-[#D4AF37] text-white rounded-full font-black text-sm active:scale-95 transition-transform">
               アラートを設定する
             </button>

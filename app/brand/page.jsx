@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { fetchBrandCounts } from '@/src/lib/brands';
 import SiteHeader from '@/src/components/SiteHeader';
 import SpaBottomNav from '@/src/components/SpaBottomNav';
+import { jsonLdHtml } from '@/src/lib/jsonLd';
 
 const SITE_URL = 'https://honestbaby-care.com';
 
@@ -77,7 +78,7 @@ export default async function BrandIndexPage() {
         )}
       </main>
 
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
       <SpaBottomNav />
     </div>
   );

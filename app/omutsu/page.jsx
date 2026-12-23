@@ -6,6 +6,7 @@ import { fetchAllOffers, groupByStaple, bestOffer } from '@/src/lib/staplesServe
 import { fmtUnit, fmtDateJa, MALL_SHORT } from '@/src/lib/staplesFormat';
 import SiteHeader from '@/src/components/SiteHeader';
 import SpaBottomNav from '@/src/components/SpaBottomNav';
+import { jsonLdHtml } from '@/src/lib/jsonLd';
 
 const SITE_URL = 'https://honestbaby-care.com';
 const PAGE_URL = `${SITE_URL}/omutsu`;
@@ -186,7 +187,7 @@ export default async function OmutsuPage() {
           ※ 本ページのリンクにはアフィリエイトリンクが含まれます。価格・在庫は変動します。購入前に各ショップのページでご確認ください。
         </p>
       </main>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
       <SpaBottomNav />
     </div>
   );

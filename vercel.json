@@ -77,7 +77,7 @@
     },
     {
       "path": "/api/cron/weekly-push",
-      "schedule": "0 20 * * 0"
+      "schedule": "0 23 * * 0"
     },
     {
       "path": "/api/cron/refresh-stale?limit=60",

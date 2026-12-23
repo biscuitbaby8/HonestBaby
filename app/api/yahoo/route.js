@@ -1,4 +1,5 @@
 import { checkRateLimit } from '@/lib/rateLimit';
+import { signListing } from '@/lib/listingSignature';
 
 export async function GET(request) {
   const { searchParams } = new URL(request.url);
@@ -56,7 +57,9 @@ export async function GET(request) {
       image: item.image?.large || item.image?.medium || item.image?.small || '',
       url: addAffiliate(item.url),
       brand: item.seller?.name || item.brand?.name || 'Yahoo!ショッピング',
-      rating: item.review?.rate || 4.5,
+      // 評価が無い商品は 0（画面では「評価なし」）。架空の点数で埋めない
+      rating: Number(item.review?.rate) || 0,
+      reviews_count: parseInt(item.review?.count, 10) || 0,
       source: 'yahoo',
       shops: [{
         name: 'Yahoo!ショッピング',
@@ -65,7 +68,8 @@ export async function GET(request) {
         shipping: item.shipping?.code === 0 ? 0 : (item.shipping?.name || ''),
         points: item.point?.amount || 0,
       }],
-    }));
+      // コードの無い出品は同じ商品だと確かめられないので署名しない（取り込まない）
+    })).map((p, i) => ({ ...p, sig: data.hits[i].code ? signListing({ ...p, code: p.id }) : null }));
 
     return Response.json({ products }, { status: 200, headers });
   } catch (error) {

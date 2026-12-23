@@ -1762,7 +1762,7 @@ async function checkAndNotifyPriceAlerts() {
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(alert.product_code);
     const { data: product } = isUuid
       ? await supabase.from('products').select('id').eq('id', alert.product_code).maybeSingle()
-      : await supabase.from('products').select('id').eq('rakuten_item_code', alert.product_code).maybeSingle();
+      : await supabase.from('products').select('id').eq('rakuten_item_code', alert.product_code.replace(/^(ranking|rakuten)-/, '')).limit(1).maybeSingle();
     if (!product) continue;
 
     // 最安値を取得

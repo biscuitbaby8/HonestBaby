@@ -1,5 +1,6 @@
 import { request as httpsRequest } from 'node:https';
 import { checkRateLimit } from '@/lib/rateLimit';
+import { signListing } from '@/lib/listingSignature';
 import { searchUrl, rankingUrl, withVersionFallback, rakutenSafeKeyword } from '@/src/lib/rakutenApi';
 
 // 新・楽天API(openapi.rakuten.co.jp)は Referer と Origin の両方が
@@ -148,7 +149,9 @@ export async function GET(request) {
       image: (item.Item.largeImageUrls?.[0]?.imageUrl || item.Item.mediumImageUrls?.[0]?.imageUrl || '').replace(/_ex=\d+x\d+/, '_ex=800x800'),
       url: item.Item.affiliateUrl || item.Item.itemUrl,
       brand: item.Item.shopName || '楽天市場',
-      rating: parseFloat(item.Item.reviewAverage) || 4.5,
+      // 評価が無い商品は 0（画面では「評価なし」）。架空の点数で埋めない
+      rating: parseFloat(item.Item.reviewAverage) || 0,
+      reviews_count: parseInt(item.Item.reviewCount, 10) || 0,
       source: 'rakuten',
       shops: [{
         name: '楽天市場',
@@ -157,7 +160,7 @@ export async function GET(request) {
         shipping: Number(item.Item.postageFlag) === 0 ? 0 : null,
         points: item.Item.pointRate || 0,
       }],
-    }));
+    })).map((p) => ({ ...p, sig: signListing({ ...p, code: p.id }) }));
     return Response.json({ products }, { status: 200, headers });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500, headers });

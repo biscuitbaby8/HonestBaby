@@ -6,6 +6,7 @@ import { GIFT_AGES, GIFT_THEMES, GIFT_BUDGETS, giftTheme } from '../lib/giftItem
 import { getAmazonUrl, getYahooSearchUrl } from '../lib/affiliate';
 import { getProxiedImage } from '../lib/products';
 import { fmtDateJa, MALL_LABEL } from '../lib/staplesFormat';
+import { jsonLdHtml } from '@/src/lib/jsonLd';
 
 // クリスマスプレゼント特設ページの本体（/christmas と /christmas/[age] で共用するサーバーコンポーネント）。
 // 価格は楽天・Yahoo!の実データ。Amazon は価格を載せず検索リンクだけ（アソシエイト規約 参加要件2(b)）。
@@ -294,7 +295,7 @@ export default function ChristmasGiftPage({ age, data, pageUrl, sale = null }) {
         </p>
       </main>
       <SpaBottomNav />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
     </div>
   );
 }

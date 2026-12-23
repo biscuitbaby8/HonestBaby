@@ -7,6 +7,7 @@ import { fillLiveData } from '@/src/lib/articleLive';
 import { buildFaqLd } from '@/src/lib/categoryGuides';
 import SiteHeader from '@/src/components/SiteHeader';
 import SpaBottomNav from '@/src/components/SpaBottomNav';
+import { jsonLdHtml } from '@/src/lib/jsonLd';
 
 const SITE_URL = 'https://honestbaby-care.com';
 
@@ -30,16 +31,16 @@ export async function generateStaticParams() {
 async function fetchArticle(rawSlug) {
   let slug;
   try { slug = decodeURIComponent(rawSlug); } catch { slug = rawSlug; }
-  try {
-    const { data } = await supabaseServer
-      .from('articles')
-      .select('slug, title, meta_description, content, published, created_at')
-      .eq('slug', slug)
-      .maybeSingle();
-    return data && data.published ? data : null;
-  } catch {
-    return null;
+  // 読めなかったときは例外にする（404 にするとキャッシュされる。例外なら前回のページが残る）
+  const { data, error } = await supabaseServer
+    .from('articles')
+    .select('slug, title, meta_description, content, published, created_at')
+    .eq('slug', slug)
+    .maybeSingle();
+  if (error && !/^22/.test(error.code || '')) {
+    throw new Error(`article read failed: ${error.code || ''} ${error.message || ''}`);
   }
+  return data && data.published ? data : null;
 }
 
 async function fetchLatestOthers(excludeSlug) {
@@ -198,7 +199,7 @@ export default async function ArticlePage({ params }) {
         )}
       </main>
 
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
       <SpaBottomNav />
     </div>
   );

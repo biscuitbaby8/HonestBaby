@@ -4,6 +4,7 @@ import AffiliateClickTracker from '../src/components/AffiliateClickTracker';
 import SalePromoBar from '../src/components/SalePromoBar';
 import NavDepth from '../src/components/NavDepth';
 import '../src/index.css';
+import { jsonLdHtml } from '@/src/lib/jsonLd';
 
 const SITE_URL = 'https://honestbaby-care.com';
 const TITLE = 'HonestBaby（オネストベビー）｜ベビー用品の底値と買い時がわかる価格比較';
@@ -78,7 +79,7 @@ export default function RootLayout({ children }) {
       <body>
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd) }}
+          dangerouslySetInnerHTML={{ __html: jsonLdHtml(siteJsonLd) }}
         />
         {children}
         <AffiliateClickTracker />

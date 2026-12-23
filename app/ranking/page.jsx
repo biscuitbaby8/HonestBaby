@@ -6,6 +6,7 @@ import { CATEGORY_TREE, formatDbProduct, getLowestPrice, getProxiedImage, cleanP
 import SiteHeader from '@/src/components/SiteHeader';
 import { dedupeSameModel } from '@/src/lib/bigItems';
 import SpaBottomNav from '@/src/components/SpaBottomNav';
+import { jsonLdHtml } from '@/src/lib/jsonLd';
 
 // カテゴリ別ランキングの入口。ホームの「人気のベビー用品 › ランキング」から来る（docs/site-quality.md）。
 // カテゴリごとに上位3件を見せ、それぞれの TOP20（/ranking/[category]）へつなぐ。
@@ -104,7 +105,7 @@ export default async function RankingIndex() {
         </div>
       </main>
       <SpaBottomNav />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
     </div>
   );
 }

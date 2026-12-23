@@ -1,10 +1,6 @@
-import { createClient } from '@supabase/supabase-js';
+import { supabaseServer as supabase } from '@/src/lib/supabaseServer';
+import { cleanProductName } from '@/src/lib/products';
 import { sendPushNotification, isPushConfigured } from '@/lib/webPush';
-
-const supabase = createClient(
-  process.env.SUPABASE_URL || 'https://placeholder.supabase.co',
-  process.env.SUPABASE_SERVICE_KEY || 'placeholder_key'
-);
 
 // 今週の人気ランキング上位3件を取得してPush通知を全購読者に送る
 export async function GET(request) {
@@ -18,20 +14,30 @@ export async function GET(request) {
     return Response.json({ ok: false, reason: 'VAPID keys not configured' }, { status: 200 });
   }
 
-  const { data: topProducts } = await supabase
+  // home_rank は毎晩 rebuild-home-score が付ける、ホームに並ぶ順位
+  const { data: topProducts, error } = await supabase
     .from('products')
-    .select('id, name, image_url, price')
+    .select('id, name, image_url')
     .or('is_blocked.is.null,is_blocked.eq.false')
-    .order('popularity_rank', { ascending: true })
+    .is('canonical_id', null)
+    .not('home_rank', 'is', null)
+    .order('home_rank', { ascending: true })
     .limit(3);
+
+  // 失敗を「商品なし」に見せない（存在しない列を読んで、ずっと送れていなかったことがある）
+  if (error) {
+    console.error('weekly-push: products read failed', error.message);
+    return Response.json({ ok: false, reason: 'products read failed' }, { status: 500 });
+  }
 
   if (!topProducts || topProducts.length === 0) {
     return Response.json({ ok: false, reason: 'no products' }, { status: 200 });
   }
 
   const top = topProducts[0];
-  const others = topProducts.slice(1).map((p) => p.name).join('・');
-  const body = others ? `1位: ${top.name}、他にも${others}など` : `1位: ${top.name}`;
+  const topName = cleanProductName(top.name, 30);
+  const others = topProducts.slice(1).map((p) => cleanProductName(p.name, 24)).join('・');
+  const body = others ? `1位: ${topName}、他にも${others}など` : `1位: ${topName}`;
 
   const { data: subs } = await supabase.from('push_subscriptions').select('*');
 

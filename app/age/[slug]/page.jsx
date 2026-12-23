@@ -7,6 +7,7 @@ import { AGE_GUIDES, getAgeGuide } from '@/src/lib/ageGuides';
 import SiteHeader from '@/src/components/SiteHeader';
 import ProductCardLink from '@/src/components/ProductCardLink';
 import SpaBottomNav from '@/src/components/SpaBottomNav';
+import { jsonLdHtml } from '@/src/lib/jsonLd';
 
 const SITE_URL = 'https://honestbaby-care.com';
 
@@ -152,7 +153,7 @@ export default async function AgePage({ params }) {
         )}
       </main>
 
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
       <SpaBottomNav />
     </div>
   );

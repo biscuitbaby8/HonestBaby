@@ -1,17 +1,19 @@
 import { createClient } from '@supabase/supabase-js';
 import { checkRateLimit } from '@/lib/rateLimit';
+import { verifyListing } from '@/lib/listingSignature';
 import { categorizeByName } from '@/src/lib/products';
 
 // =============================================
 // 検索でヒットした商品をDBへ取り込むAPI
 // 楽天/Yahoo検索の結果（本体＋ショップURL）をproducts/shops_pricesに保存し、
-// 自サイトの商品ページ(/product/[rakuten_item_code])を持たせる。
+// 自サイトの商品ページ(/product/[id])を持たせる。
 //
-// セキュリティ:
-//  - shops_pricesはRLSで匿名INSERT不可のため、本ルートでサービスロールを使う
-//    （クライアントから直接は書けない）。
-//  - 公開APIなのでレート制限＋入力検証＋件数/文字数の上限でスパム投入を防ぐ。
-//  - 重複は rakuten_item_code → name の順で既存を探し、無ければ作成。
+// セキュリティ（docs/products.md「検索からの取り込み」）:
+//  - 誰でも呼べるAPIなので、送られてきた商品名・価格・評価はそのままでは信用しない。
+//    /api/rakuten・/api/yahoo が付けた署名（lib/listingSignature.js）が合う出品だけを使う。
+//  - 既にある商品の価格を書き換えるのは、商品コードが同じ出品のときだけ。
+//    名前が似ているだけの別サイズ・別商品の価格で上書きしない。
+//  - products / shops_prices はブラウザから書けない（権限なし）。書くのはこのサービスロールだけ。
 // =============================================
 
 export const runtime = 'nodejs';
@@ -22,7 +24,14 @@ const supabase = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY || 'placeholder_key'
 );
 
+const MALL_NAMES = { rakuten: '楽天市場', yahoo: 'Yahoo!ショッピング' };
+
 const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
+// モールの商品名に混ざるタグの記号・制御文字は落とす（表示側でも必ずエスケープする）
+const cleanText = (v, n) => str(v, 1000).replace(/[<>\u0000-\u001f\u007f]/g, ' ').replace(/ {2,}/g, ' ').trim().slice(0, n);
+// 取得元の安定コード（rakuten- 接頭辞は除去して同期データと揃える。yahoo- は維持）
+const toCode = (v) => str(v, 120).replace(/^rakuten-/, '');
+const nameKey = (name) => name.replace(/[\s　]/g, '').toLowerCase().slice(0, 30);
 
 // ショップURLは既知の通販/アフィリエイトドメインのみ許可（公開APIなので
 // 悪意あるリンク=フィッシング等の混入を防ぐ）。検索結果は楽天/Yahooの
@@ -63,61 +72,51 @@ export async function POST(request) {
 
   for (const it of items) {
     try {
-      const name = str(it?.name, 200).trim();
+      // 署名の合う出品だけを残す。先頭がこの商品の本体、残りは同じ商品の別モールの出品
+      const listings = (Array.isArray(it?.listings) ? it.listings.slice(0, 8) : [])
+        .filter((l) => verifyListing(l) && Number(l.price) > 0 && isAllowedShopUrl(l.url));
+      const main = listings[0];
+      if (!main) continue;
+
+      const name = cleanText(main.name, 200);
       if (!name) continue;
 
-      // カテゴリは商品名からサーバー側で判定する（クライアント値を信頼しない）。
+      // カテゴリは商品名からサーバー側で判定する。
       // 判定できない商品は取り込まない＝カテゴリ一致した商品だけを保存する。
       const category = categorizeByName(name);
       if (!category) continue;
 
-      // 取得元の安定コードを正規化（rakuten- 接頭辞は除去して同期データと揃える。yahoo- は維持）。
-      let code = str(it?.rakuten_item_code, 120).trim();
-      if (code.startsWith('rakuten-')) code = code.slice('rakuten-'.length);
-
-      const image_url = str(it?.image_url, 600) || null;
-      const sub_category = str(it?.sub_category, 60) || '本体';
-      const brand = str(it?.brand, 80) || null;
-      const rating = Math.max(0, Math.min(5, Number(it?.rating) || 0));
-      const reviews_count = Math.max(0, parseInt(it?.reviews_count) || 0);
-      const ai_analysis = it?.ai_analysis ? str(it.ai_analysis, 600) : null;
+      const code = toCode(main.code);
+      const key = nameKey(name);
 
       // 既存商品を探す（コード → 完全名 → 正規化名キー の順）。重複作成を避ける。
-      let productId = null;
-      if (code) {
-        const { data } = await supabase
-          .from('products').select('id').eq('rakuten_item_code', code).limit(1).maybeSingle();
-        productId = data?.id || null;
-      }
-      if (!productId) {
-        const { data } = await supabase
-          .from('products').select('id').eq('name', name).limit(1).maybeSingle();
-        productId = data?.id || null;
-      }
-      if (!productId) {
-        // 別ショップの微妙に異なる名前でも、正規化名キーが一致すれば同一商品として扱う
-        // （重複ページの量産を防ぐ）。key はアプリの productNameKey と同一定義。
-        const key = name.replace(/[\s　]/g, '').toLowerCase().slice(0, 30);
-        if (key) {
-          const { data } = await supabase
-            .from('products').select('id').eq('name_key', key).limit(1);
-          productId = data?.[0]?.id || null;
-        }
-      }
-      // 見つかった商品が重複の非代表なら、代表に寄せて価格を集約する（新たな重複を作らない）
-      if (productId) {
-        const { data } = await supabase
-          .from('products').select('canonical_id').eq('id', productId).limit(1);
-        if (data?.[0]?.canonical_id) productId = data[0].canonical_id;
-      }
+      const cols = 'id, rakuten_item_code, canonical_id';
+      const find = async (col, value) => {
+        const { data, error } = await supabase.from('products').select(cols).eq(col, value).limit(1);
+        if (error) throw error; // 読めないまま進むと重複を作るので、この商品は見送る
+        return data?.[0] || null;
+      };
+      // 別ショップの微妙に異なる名前でも、正規化名キーが一致すれば同一商品として扱う
+      // （重複ページの量産を防ぐ）。key はDBの name_key と同一定義。
+      const existing = await find('rakuten_item_code', code)
+        || await find('name', name)
+        || (key ? await find('name_key', key) : null);
 
-      if (!productId) {
+      let productId;
+      let accepted;
+      if (existing) {
+        productId = existing.id;
+        // 価格を書き換えるのは、同じ商品コードの出品だけ
+        accepted = listings.filter((l) => toCode(l.code) === existing.rakuten_item_code);
+      } else {
         const { data, error } = await supabase
           .from('products')
           .insert({
-            name, category, sub_category, brand, image_url,
-            rating, reviews_count, ai_analysis,
-            rakuten_item_code: code || null,
+            name, category, sub_category: '本体', brand: null,
+            image_url: str(main.image, 600) || null,
+            rating: Math.max(0, Math.min(5, Number(main.rating) || 0)),
+            reviews_count: Math.max(0, parseInt(main.reviews_count, 10) || 0),
+            rakuten_item_code: code,
             is_market_wide: true,
             last_synced_at: new Date().toISOString(),
           })
@@ -125,33 +124,36 @@ export async function POST(request) {
           .single();
         if (error || !data) continue;
         productId = data.id;
+        accepted = listings.filter((l) => nameKey(cleanText(l.name, 200)) === key);
       }
 
-      // ショップ（価格・URL）を保存。URLは sellers(jsonb) に格納（shops_pricesにurl列は無い）。
-      const shops = Array.isArray(it?.shops) ? it.shops.slice(0, 8) : [];
-      for (const s of shops) {
-        const shop_name = str(s?.shop_name || s?.name, 100).trim();
-        const url = str(s?.url, 1000);
-        const price = Math.max(0, parseInt(s?.lowest_price ?? s?.price) || 0);
-        if (!shop_name || !isAllowedShopUrl(url)) continue;
-        const sellers = [{ name: shop_name, price, url, shipping: 0, points: 0 }];
+      // モールごとに一番安い出品を保存。URLは sellers(jsonb) に格納（shops_pricesにurl列は無い）。
+      const byMall = new Map();
+      for (const l of accepted) {
+        const cur = byMall.get(l.source);
+        if (MALL_NAMES[l.source] && (!cur || Number(l.price) < Number(cur.price))) byMall.set(l.source, l);
+      }
+      for (const [source, l] of byMall) {
+        const shop_name = MALL_NAMES[source];
+        const price = Math.round(Number(l.price));
         await supabase
           .from('shops_prices')
           .upsert(
             {
               product_id: productId,
               shop_name,
-              shop_type: str(s?.shop_type, 20) || 'mall',
+              shop_type: 'mall',
               lowest_price: price,
-              sellers,
-              source: str(s?.source, 20) || null,
+              sellers: [{ name: shop_name, price, url: l.url, shipping: 0, points: 0 }],
+              source,
               last_updated: new Date().toISOString(),
             },
             { onConflict: 'product_id,shop_name' }
           );
       }
 
-      ingested.push({ rakuten_item_code: code || null, name, id: productId });
+      // 重複の非代表なら、リンク先には代表のIDを返す
+      ingested.push({ rakuten_item_code: code, name, id: existing?.canonical_id || productId });
     } catch {
       // 1件の失敗で全体を止めない
     }

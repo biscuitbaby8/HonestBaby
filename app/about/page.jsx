@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import SiteHeader from '@/src/components/SiteHeader';
 import SpaBottomNav from '@/src/components/SpaBottomNav';
+import { jsonLdHtml } from '@/src/lib/jsonLd';
 
 // 運営者について・価格の出し方（「忖度なし」の根拠を1ページで示す）。
 // 書いてよいのは事実だけ：個人運営であること、データの取り方、計算のルール、Amazon の扱い、広告であること。
@@ -95,7 +96,7 @@ export default function AboutPage() {
         </section>
       </main>
       <SpaBottomNav />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
     </div>
   );
 }

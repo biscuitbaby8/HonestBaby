@@ -6,6 +6,7 @@ import { formatDbProduct, LIST_SELECT } from '@/src/lib/products';
 import SiteHeader from '@/src/components/SiteHeader';
 import ProductCardLink from '@/src/components/ProductCardLink';
 import SpaBottomNav from '@/src/components/SpaBottomNav';
+import { jsonLdHtml } from '@/src/lib/jsonLd';
 
 const SITE_URL = 'https://honestbaby-care.com';
 
@@ -23,20 +24,18 @@ function resolveName(raw) {
 }
 
 async function fetchBrandProducts(brand) {
-  try {
-    const { data } = await supabaseServer
-      .from('products')
-      .select(LIST_SELECT)
-      .eq('brand', brand)
-      .or('is_blocked.is.null,is_blocked.eq.false')
-      // 重複商品（非代表）は 301 で代表ページへ飛ぶため、内部リンクには出さない
-      .is('canonical_id', null)
-      .order('popularity_rank', { ascending: true })
-      .limit(300);
-    return (data || []).map(formatDbProduct);
-  } catch {
-    return [];
-  }
+  // 読めなかったときは例外にする（空扱いにすると 404 が1時間キャッシュされる。例外なら前回のページが残る）
+  const { data, error } = await supabaseServer
+    .from('products')
+    .select(LIST_SELECT)
+    .eq('brand', brand)
+    .or('is_blocked.is.null,is_blocked.eq.false')
+    // 重複商品（非代表）は 301 で代表ページへ飛ぶため、内部リンクには出さない
+    .is('canonical_id', null)
+    .order('popularity_rank', { ascending: true })
+    .limit(300);
+  if (error) throw new Error(`brand read failed: ${error.code || ''} ${error.message || ''}`);
+  return (data || []).map(formatDbProduct);
 }
 
 function brandMeta(brand) {
@@ -127,7 +126,7 @@ export default async function BrandPage({ params }) {
         </div>
       </main>
 
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
       <SpaBottomNav />
     </div>
   );

@@ -7,6 +7,7 @@ import { IHERB_PICKS, IHERB_SECTIONS, iherbStapleId } from '@/src/lib/iherbPicks
 import { fmtDateJa } from '@/src/lib/staplesFormat';
 import SiteHeader from '@/src/components/SiteHeader';
 import SpaBottomNav from '@/src/components/SpaBottomNav';
+import { jsonLdHtml } from '@/src/lib/jsonLd';
 
 const SITE_URL = 'https://honestbaby-care.com';
 const PAGE_URL = `${SITE_URL}/iherb`;
@@ -213,7 +214,7 @@ export default async function IherbPage() {
         </section>
       </main>
 
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
       <SpaBottomNav />
     </div>
   );

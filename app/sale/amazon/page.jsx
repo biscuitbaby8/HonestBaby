@@ -16,6 +16,7 @@ import BuylineFilter from '@/src/components/BuylineFilter';
 import BuylineRebate from '@/src/components/BuylineRebate';
 import { GIFT_ITEMS, giftStapleId } from '@/src/lib/giftItems';
 import { ageRangeLabel } from '@/src/components/ChristmasGiftPage';
+import { jsonLdHtml } from '@/src/lib/jsonLd';
 
 // クリスマスプレゼントのコーナーに出す人気の定番（年齢がばらけるように選ぶ。全品は /christmas）
 const OUTLIER_RATIO = 1.6;
@@ -518,7 +519,7 @@ export default async function AmazonSaleBuylinePage() {
         </p>
       </main>
       <SpaBottomNav />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
     </div>
   );
 }

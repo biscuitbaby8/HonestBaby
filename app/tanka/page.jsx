@@ -8,6 +8,7 @@ import { fmtUnit, perLabel } from '@/src/lib/staplesFormat';
 import SiteHeader from '@/src/components/SiteHeader';
 import SpaBottomNav from '@/src/components/SpaBottomNav';
 import { groupColor } from '@/src/lib/palette';
+import { jsonLdHtml } from '@/src/lib/jsonLd';
 
 // 「単価で比べる」の入口（下ナビの中央ボタン・ホームの見出しから来る）。docs/site-quality.md
 // 品目ごとに、比べている銘柄の数と、いまの最安単価（銘柄どうしで比べられる品目だけ）を出して各ページへつなぐ。
@@ -134,7 +135,7 @@ export default async function TankaPage() {
         </section>
       </main>
       <SpaBottomNav />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
     </div>
   );
 }

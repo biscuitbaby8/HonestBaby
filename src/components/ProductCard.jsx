@@ -96,10 +96,12 @@ const ProductCard = ({ product, localRank = null, onOpen, onToggleFavorite, favo
     <div className="p-4 flex flex-col flex-1">
       <div className="flex items-center gap-1 mb-2">
         <span className="text-[10px] text-[#A5A19E] font-bold uppercase tracking-widest">{product.category}</span>
-        <div className="flex items-center gap-1 ml-auto bg-[#FFF9E6] px-2 py-0.5 rounded-full text-[#D4AF37]">
-          <Star className="w-3 h-3 fill-current" />
-          <span className="text-[10px] font-black">{Number(product.rating).toFixed(2)}</span>
-        </div>
+        {product.rating > 0 && (
+          <div className="flex items-center gap-1 ml-auto bg-[#FFF9E6] px-2 py-0.5 rounded-full text-[#D4AF37]">
+            <Star className="w-3 h-3 fill-current" />
+            <span className="text-[10px] font-black">{Number(product.rating).toFixed(2)}</span>
+          </div>
+        )}
       </div>
       <h3 className="text-sm font-bold text-[#5A4C4C] line-clamp-2 leading-snug mb-3">{cleanProductName(product.name, 60)}</h3>
 
