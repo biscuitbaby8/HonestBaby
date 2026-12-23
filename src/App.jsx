@@ -1090,6 +1090,11 @@ const App = ({ onReady } = {}) => {
   // モーダル制御
   const [showBabyModal, setShowBabyModal] = useState(false);
   const [showPriceAlertModal, setShowPriceAlertModal] = useState(false);
+  // アラートの対象にできるか。checking=確認中 / ok=対象（idはDBの商品ID） / unsupported=対象外 / error=確認できなかった
+  const [alertCheck, setAlertCheck] = useState({ status: 'checking', id: null });
+  const alertCheckSeq = useRef(0);
+  const signedListings = useRef(new Map()); // 検索APIが署名した出品（URL→出品）。取り込みに使う
+  const ingestQueue = useRef(Promise.resolve());
 
   // 価格推移（過去90日）: DB保存済み商品（UUID）のみ日次スナップショットを取得
   const [priceHistory, setPriceHistory] = useState([]);
@@ -2182,6 +2187,18 @@ const App = ({ onReady } = {}) => {
   // 検索結果をDBへ取り込み、自サイトの商品ページ(/product/[code])を持たせる。
   // ショップURL・価格・安定コードごとサーバー(/api/ingest-product, サービスロール)で保存する。
   // 戻り値: rakuten_item_code → 取り込み済み商品 の対応（呼び出し側でリンク先確定に使える）。
+  // 取り込みは1つずつ順番に送る。同時に送ると、同じ商品が2件登録されることがある（DBに重複を防ぐ制約が無い）
+  const postIngest = (products) => {
+    const run = ingestQueue.current.then(() => fetch('/api/ingest-product', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ products }),
+      signal: AbortSignal.timeout?.(20000),
+    }));
+    ingestQueue.current = run.catch(() => {});
+    return run;
+  };
+
   const autoSaveSearchResultsToDb = async (products, listingByUrl) => {
     // 取り込みは「商品名からカテゴリが確定できた商品」だけに限定する（精度確保）。
     // カテゴリ判定は商品名ベース（categorizeByName）で行うのが肝心。
@@ -2203,18 +2220,12 @@ const App = ({ onReady } = {}) => {
 
     // サーバー経由でproducts/shops_pricesへ取り込む（自サイト商品ページを生成）
     try {
-      const res = await fetch('/api/ingest-product', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          // 検索APIが署名した元の出品だけを送る（サーバーは署名の合うものだけ保存する）
-          products: toSave.map(({ p }) => {
-            const own = listingByUrl.get(p.shops?.[0]?.url);
-            const rest = (p.shops || []).slice(1).map((s) => listingByUrl.get(s.url));
-            return { listings: [own, ...rest].filter((l) => l?.sig) };
-          }).filter((x) => x.listings.length > 0),
-        }),
-      });
+      // 検索APIが署名した元の出品だけを送る（サーバーは署名の合うものだけ保存する）
+      const res = await postIngest(toSave.map(({ p }) => {
+        const own = listingByUrl.get(p.shops?.[0]?.url);
+        const rest = (p.shops || []).slice(1).map((s) => listingByUrl.get(s.url));
+        return { listings: [own, ...rest].filter((l) => l?.sig) };
+      }).filter((x) => x.listings.length > 0));
       const data = await res.json().catch(() => null);
       const ingested = data?.ingested || [];
       if (ingested.length > 0) {
@@ -2356,6 +2367,7 @@ const App = ({ onReady } = {}) => {
       }
 
       // URL→安定コード/source の対応表（AI厳選後の商品にコードを復元するため）
+      raw.forEach(p => { if (p.url && p.listing?.sig) signedListings.current.set(p.url, p.listing); });
       const metaByUrl = new Map(raw.filter(p => p.url).map(p => [p.url, { code: p.code, source: p.source, rating: p.rating, reviews_count: p.reviews_count, listing: p.listing }]));
 
       // 生データから整形する共通関数
@@ -3204,6 +3216,36 @@ const App = ({ onReady } = {}) => {
   };
 
   // --- 共通コンポーネント ---
+
+  // 価格アラートの対象になるDBの商品IDを求める。まだ無い商品は、その場で取り込む。
+  // 値下がりの確認はDBの商品だけが対象なので、取り込めない商品にアラートを付けても通知は届かない。
+  const resolveAlertProduct = async (product) => {
+    const known = product._siteId || product.id;
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(known)) return { status: 'ok', id: known };
+    try {
+      const code = siteCode(product.rakuten_item_code || String(product.id).replace(/^ranking-/, ''));
+      const { data, error } = await supabase
+        .from('products').select('id, canonical_id').eq('rakuten_item_code', code).limit(1);
+      if (error) throw error;
+      if (data?.[0]) return { status: 'ok', id: data[0].canonical_id || data[0].id };
+      const listings = (product.shops || []).map(s => signedListings.current.get(s.url)).filter(Boolean);
+      if (listings.length === 0) return { status: 'unsupported', id: null };
+      const res = await postIngest([{ listings }]);
+      if (!res.ok) return { status: 'error', id: null };
+      const id = (await res.json())?.ingested?.[0]?.id;
+      return id ? { status: 'ok', id } : { status: 'unsupported', id: null };
+    } catch {
+      return { status: 'error', id: null };
+    }
+  };
+  const openPriceAlertModal = async () => {
+    const seq = ++alertCheckSeq.current;
+    setAlertTargetPrice('');
+    setAlertCheck({ status: 'checking', id: null });
+    setShowPriceAlertModal(true);
+    const result = await resolveAlertProduct(selectedProduct);
+    if (seq === alertCheckSeq.current) setAlertCheck(result); // 開き直していたら古い結果は捨てる
+  };
 
   const openProduct = async (product) => {
     // 1. 画面遷移を最優先で実行（もっさり感を解消）
@@ -5044,7 +5086,7 @@ const App = ({ onReady } = {}) => {
                 <Bot className="absolute right-[-10%] bottom-[-10%] w-32 h-32 text-[#F2ABAC] opacity-10 rotate-12" />
               </section>
             )}
-            <button onClick={() => { setAlertTargetPrice(''); setShowPriceAlertModal(true); }} className="w-full mb-10 py-4 bg-[#FFF9E6] border border-[#F9DC5C]/40 text-[#B8860B] rounded-full text-xs font-black shadow-sm active:scale-95 transition-transform flex items-center justify-center gap-2">
+            <button onClick={openPriceAlertModal} className="w-full mb-10 py-4 bg-[#FFF9E6] border border-[#F9DC5C]/40 text-[#B8860B] rounded-full text-xs font-black shadow-sm active:scale-95 transition-transform flex items-center justify-center gap-2">
               <BellRing className="w-4 h-4" /> 価格アラートを設定する
             </button>
 
@@ -5065,7 +5107,7 @@ const App = ({ onReady } = {}) => {
               <div className="mb-8">
                 <PriceHistoryChart history={priceHistory} />
                 <button
-                  onClick={() => { setAlertTargetPrice(''); setShowPriceAlertModal(true); }}
+                  onClick={openPriceAlertModal}
                   className="mt-2 px-1 text-[10px] font-black text-[#B8860B] flex items-center gap-1 active:scale-95 transition-transform"
                 >
                   <BellRing className="w-3 h-3" /> 目標価格になったら通知を受け取る（価格アラート）
@@ -6016,14 +6058,21 @@ const App = ({ onReady } = {}) => {
               </div>
               <p className="text-[10px] text-[#A5A19E] font-bold mt-2">※ マイページで確認・削除できます</p>
             </div>
-            <button onClick={async () => {
+            {(alertCheck.status === 'unsupported' || alertCheck.status === 'error') && (
+              <p role="alert" className="mb-4 p-4 bg-[#FFF5F5] rounded-[1rem] text-xs font-bold text-[#5A4C4C] leading-relaxed">
+                {alertCheck.status === 'unsupported'
+                  ? 'この商品は値下がりの通知に対応していません。'
+                  : '確認できませんでした。時間をおいて、もう一度お試しください。'}
+              </p>
+            )}
+            <button disabled={alertCheck.status !== 'ok'} onClick={async () => {
               // 空欄なら最安値の1割引き。0円のままだと、いつまでも通知が来ない
               const target = Math.floor(Number(alertTargetPrice)) || Math.floor(alertBasePrice * 0.9);
               if (!(target > 0)) { alert('希望の金額を入力してください'); return; }
               const shop = selectedProduct.shops?.[0];
               const newAlert = {
-                // 検索から取り込んだ商品は、DBの商品ID（_siteId）で保存する。一時的なIDだと値下がりを確かめられない
-                id: selectedProduct._siteId || selectedProduct.id, name: selectedProduct.name, image: selectedProduct.image,
+                // DBの商品IDで保存する。一時的なIDだと値下がりを確かめられない
+                id: alertCheck.id, name: selectedProduct.name, image: selectedProduct.image,
                 price: alertBasePrice || null, url: shop?.url || selectedProduct.url || '#',
                 targetPrice: target, addedAt: new Date().toISOString()
               };
@@ -6036,8 +6085,8 @@ const App = ({ onReady } = {}) => {
                 if (!saved) alert('アラートを保存できませんでした。時間をおいてもう一度お試しください。');
                 if ((await push).ok) setPushStatus('on');
               }
-            }} className="w-full py-4 bg-[#D4AF37] text-white rounded-full font-black text-sm active:scale-95 transition-transform">
-              アラートを設定する
+            }} className="w-full py-4 bg-[#D4AF37] text-white rounded-full font-black text-sm active:scale-95 transition-transform disabled:opacity-40">
+              {alertCheck.status === 'checking' ? '確認しています…' : 'アラートを設定する'}
             </button>
           </div>
         </div>
