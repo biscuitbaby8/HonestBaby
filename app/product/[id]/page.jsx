@@ -87,11 +87,12 @@ async function fetchShopNames(productId, dbShopNames) {
   return [...new Set([...dbShopNames, ...rows.map((r) => r.shop_name).filter(Boolean)])];
 }
 
-// 値下げ・底値の一覧（price_drops ビュー、100件ほど）。商品ごとに問い合わせず、一覧を1日1回だけ読む。
+// 値下げ・底値の判定（price_drops ビュー）。必ず product_id で絞る（約10ms）。
+// 一覧を丸ごと読むと全商品の履歴を集計して約2.7秒かかり、キャッシュを捨てた直後の人を待たせる（2026-12-23 に実測）。
 async function fetchDeal(productId) {
   try {
-    const { data } = await supabaseServer.from('price_drops').select('product_id, off_pct, at_low').limit(1000);
-    return (data || []).find((d) => d.product_id === productId) || null;
+    const { data } = await supabaseFresh.from('price_drops').select('off_pct, at_low').eq('product_id', productId).maybeSingle();
+    return data || null;
   } catch {
     return null;
   }
@@ -127,7 +128,7 @@ export async function generateMetadata({ params }) {
 
   // 値下げ/底値タグ（price_drops ビュー: 価格履歴から実際に下がった/底値の商品を抽出）。
   // 検索結果での訴求に使う。取得失敗時は無タグで従来どおり。
-  const deal = await fetchDeal(product.id);
+  const [deal] = await Promise.all([fetchDeal(product.id), fetchPriceHistory(product.id)]); // 履歴は下で使う分を先に読む
   const dealTag = deal ? (Number(deal.off_pct) > 0 ? '【値下げ中】' : deal.at_low ? '【過去最安】' : '') : '';
 
   // 検索結果のCTRを上げるため、タイトルに 価格・★・（該当時）値下げ を載せる（すべて事実ベース）。
