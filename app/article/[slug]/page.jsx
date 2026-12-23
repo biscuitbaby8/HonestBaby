@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-// ページ表示の読み込みはキャッシュつき（1時間。docs/staples.md「出品データの読み込みとキャッシュ」）
+// ページ表示の読み込みはキャッシュつき（docs/site-quality.md「キャッシュの決まり」）
 import { supabaseCached as supabaseServer } from '@/src/lib/supabaseServer';
 import { markdownToHtml, extractFaq } from '@/src/lib/markdown';
 import { fillLiveData } from '@/src/lib/articleLive';
@@ -19,10 +19,10 @@ const isIherbRelevantArticle = (article) => {
   return IHERB_RELEVANT_KEYWORDS.some((kw) => text.includes(kw));
 };
 
-// 記事はISRで配信（1時間）。新規slugはオンデマンドSSR。
-export const revalidate = 3600;
+// 記事はISRで配信（1日。保存・定番の同期・毎朝の更新で作り直す）。新規slugはオンデマンドSSR。
+export const revalidate = 86400;
 
-// 事前には作らず、最初に開かれたときに作って1時間使い回す（ISR）。
+// 事前には作らず、最初に開かれたときに作って使い回す（ISR）。
 // generateStaticParams が無いと毎回その場で作る扱いになり、遅く・Supabase への問い合わせも毎回になっていた（2026-12-13）
 export async function generateStaticParams() {
   return [];

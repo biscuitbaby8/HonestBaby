@@ -1,5 +1,4 @@
-import { revalidateTag } from 'next/cache';
-import { SUPABASE_READ_TAG } from '@/src/lib/supabaseServer';
+import { purgeTables } from '@/src/lib/purgeCache';
 import { supabaseServer } from '@/src/lib/supabaseServer';
 import { checkRateLimit } from '@/lib/rateLimit';
 
@@ -73,7 +72,7 @@ export async function POST(request) {
       const { error } = await supabaseServer.from('sale_picks').delete().eq('id', id);
       if (error) throw error;
       // 保存したらページ表示用のキャッシュを捨てる（すぐ反映させる）
-      revalidateTag(SUPABASE_READ_TAG, { expire: 0 });
+      purgeTables('sale_picks');
       return Response.json({ ok: true }, { status: 200 });
     }
 

@@ -131,6 +131,8 @@ Amazon の価格は**載せない**。アソシエイト・プログラム・ポ
 ## セールの導線（ホーム・告知バー・早見表）
 
 - セールは `sales` テーブルに登録する（管理画面 `?admin=1` → セール管理、または SQL）。`shop`・`start_at`・`main_start_at`（先行セールがあるとき）・`end_at`・`period_label` を入れる。
+- 日程は各モールの公式発表を確かめてから登録する。予想の日付は入れない。同時に出せるのは1件だけ（開始が遅い方）。
+- SQL で入れたときは翌朝まで反映されない（`docs/site-quality.md`「キャッシュの決まり」）。
 - 登録すると自動で次が切り替わる：
   - ホームの大きなセールバナー（`src/components/SaleHeroBanner.jsx`、SSRホーム `app/page.jsx` と SPA `src/App.jsx` で共用）。Amazon のセール中は `/sale/amazon` へ直接、それ以外は `/sale`。
   - 画面下の告知バー（`src/components/SalePromoBar.jsx`、`app/layout.jsx` に設置）。`/api/active-sale` を読む。ホーム・/sale・/sale/amazon では出さない。Cookie 同意バーが出ている間は待つ。閉じたらそのセール中は出さない（localStorage）。全画面ポップアップはスマホ検索の評価を下げるので使わない。
@@ -141,16 +143,21 @@ Amazon の価格は**載せない**。アソシエイト・プログラム・ポ
 - クリック計測：早見表のリンクには `data-cta-position`（`buyline-pick` / `buyline-row` / `buyline-big` / `buyline-shop` / `buyline-hero`）、ホームバナーは `home-sale-banner`、告知バーは `promo-bar`。`affiliate_click` イベントは Vercel Analytics と GA4 の両方に送っている。Vercel のカスタムイベントは Pro プラン以上でないと画面に出ないため、Hobby の間は **GA4 のイベント（`affiliate_click`、パラメータ cta）** で位置別に見る。
 
 ## 出品データの読み込みとキャッシュ（Supabase の転送量対策）
-- ページ表示で `staple_offers` / `staple_history` を読むときは `src/lib/staplesServer.js` 経由にする。ここはキャッシュつきの `supabaseCached`（`src/lib/supabaseServer.js`）を使い、同じ問い合わせの結果を Vercel のデータキャッシュに1時間保存する。
+- ページ表示で `staple_offers` / `staple_history` を読むときは `src/lib/staplesServer.js` 経由にする。ここは定番専用の `supabaseStaples`（`src/lib/supabaseServer.js`）を使い、同じ問い合わせの結果を Vercel のデータキャッシュに12時間保存する。
 - 理由：定番の詳細ページなど多くのページが出品表をまるごと（約2,900行）読むため、ページごとに Supabase へ問い合わせると転送量が1日約1,100回分に膨らみ、2026-12-13 に無料枠（5.5GB）を超えて Supabase が組織ごと停止した。
-- 同期（`/api/cron/sync-staples`）の後は `revalidateTag('supabase-read', { expire: 0 })` でキャッシュを捨ててからページを作り直すので、更新は従来どおりすぐ反映される。
+- 同期（`/api/cron/sync-staples`、12分割）がすべて終わったあと、`refresh-stale?purge=staples`（1日2回）が `purgeStaples()` でキャッシュとページを捨てる。時刻と順番の理由は `docs/site-quality.md`「キャッシュの決まり」。
 - 書き込みや最新値が必要な cron では `supabaseServer`（キャッシュなし）を使う。
-- **定番のページは12時間持たせる（2026-12-18）**：`staplesServer.js`・`/tanka`・`/iherb` は定番専用の `supabaseStaples`（データキャッシュ12時間、タグは同じ `supabase-read`）で読み、定番9グループの一覧・詳細ページと `/tanka`・`/iherb` は `revalidate = 43200`（12時間）にしている。
+- **定番のページは12時間持たせる（2026-12-18）**：`staplesServer.js`・`/tanka`・`/iherb` は定番専用の `supabaseStaples`（データキャッシュ12時間、タグ `staple-read`）で読み、定番9グループの一覧・詳細ページと `/tanka`・`/iherb` は `revalidate = 43200`（12時間）にしている。
   - 理由：出品表は1日2回の同期でしか変わらないのに、1時間ごとにページを作り直していた。作り直しは Vercel の ISR Writes（無料枠 月20万単位、8KBで1単位）を使う。定番の詳細ページ1枚は HTML+RSC 約150KBで、1回の作り直しに約19単位かかる。2026-12-18 に ISR Writes が上限に達した（`docs/site-quality.md`）。
-  - 価格の新しさは変わらない：同期の最後の part で `revalidateTag` と `revalidatePath` がキャッシュとページを捨てるので、新しい価格は同期のあとすぐ出る。12時間の期限は、最後の part が失敗したときの保険にすぎない。
-  - 新しい定番グループや、出品表だけを読むページを足すときも同じにする。products・sales など他の表も読むページは1時間のまま（`/sale/amazon`・`/christmas`・ホームなど。他の cron が1日に何度も価格を更新するため）。
-- **同じプロセスの中で10分使い回す（2026-12-13）**：`fetchAllOffers` と `fetchDailyLows` は、読んだ結果をメモリに10分覚えておく。
+  - 価格の新しさは変わらない：同期のあとに `purgeStaples()` が捨てるので、12時間の期限は破棄が失敗したときの保険にすぎない。
+  - 新しい定番グループは `GROUPS` に足せば破棄の対象に入る。グループ以外で出品表を読むページを足したら、`purgeStaples()` にパスを足す。
+- **同じプロセスの中で使い回す（2026-12-13）**：`fetchAllOffers` と `fetchDailyLows` は、読んだ結果をメモリに覚えておく（ビルドの間は10分、本番では30秒。長いと同期の直後に作り直したページへ古い価格が入る）。
   - ビルドのときは Vercel のデータキャッシュが効かず、約150ページを先に作るたびに出品表を丸ごと読んでいた。デプロイ1回で約400回・約40万行（推定 数百MB）になっていた（Supabase の通信ログで確認）。
   - 受け取った配列を呼び出し側で書き換えないこと。並べ替えは `[...offers].sort()` のように写してから行う。
   - **デプロイの回数もそのまま転送量になる**。細かい修正は、まとめて1回のデプロイにする。
 - 転送量の調べ方：Supabase の `query_logs` で `edge_logs` を1時間ごとに集計する。`response.headers.content_range` から返した行数がわかる。1行は約700バイト。
+
+## 単価ページの要約（2026-12-23）
+- `/omutsu` と `StapleListHub` を使う一覧ページの最初に、「◯年◯月◯日時点の最安」を文で出す（`src/components/UnitPriceSummary.jsx`）。
+- 目的：検索結果やAIの回答に引用されやすくする（28日間の訪問のうち ChatGPT 経由が62セッションで、検索より多かった）。その1文だけ抜き出されても意味が通るよう、日付・商品名・単価・ショップ・送料の区分を文に入れる。
+- 文はすべて実データから作る。手で書いた価格や、Amazon の価格は入れない。

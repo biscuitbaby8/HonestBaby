@@ -11,8 +11,8 @@ import MyStaples from '@/src/components/MyStaples';
 import StoreScan from '@/src/components/StoreScan';
 import TrackedProductLink from '@/src/components/TrackedProductLink';
 import { groupColor } from '@/src/lib/palette';
-// ページ表示の読み込みはキャッシュつき（1時間。docs/staples.md「出品データの読み込みとキャッシュ」）
-import { supabaseCached as supabaseServer } from '@/src/lib/supabaseServer';
+// ページ表示の読み込みはキャッシュつき（docs/site-quality.md「キャッシュの決まり」）
+import { supabaseCached as supabaseServer, supabaseStaples } from '@/src/lib/supabaseServer';
 import {
   CATEGORY_TREE,
   formatDbProduct,
@@ -30,7 +30,7 @@ import { fmtUnit, perLabel, fmtDateJa } from '@/src/lib/staplesFormat';
 
 // ホーム（底値チェッカー）。アプリは起動せず、このSSRページをそのまま表示する（app/HomeClient.jsx、docs/site-quality.md）。
 // 一番上に「今日の底値」（楽天・Yahoo!の実データ）を出し、HonestBaby が何をしてくれるサイトかを一目で伝える。
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 export const metadata = {
   alternates: { canonical: '/' },
@@ -60,7 +60,7 @@ const UNIT_LINKS = [
 async function fetchTodayPicks() {
   try {
     const ids = TODAY_PICKS.flatMap((p) => p.ids);
-    const { data } = await supabaseServer
+    const { data } = await supabaseStaples
       .from('staple_offers')
       .select('staple_id, mall, unit_price, price, qty, shipping, fetched_at')
       .in('staple_id', ids)

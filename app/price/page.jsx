@@ -1,5 +1,5 @@
 import Link from 'next/link';
-// ページ表示の読み込みはキャッシュつき（1時間。docs/staples.md「出品データの読み込みとキャッシュ」）
+// ページ表示の読み込みはキャッシュつき（docs/site-quality.md「キャッシュの決まり」）
 import { supabaseCached as supabaseServer } from '@/src/lib/supabaseServer';
 import { getProxiedImage, cleanProductName } from '@/src/lib/products';
 import { filterRealDrops, isVariantListing } from '@/src/lib/deals';
@@ -10,8 +10,8 @@ import { jsonLdHtml } from '@/src/lib/jsonLd';
 
 const SITE_URL = 'https://honestbaby-care.com';
 
-// 価格は日次cronで更新されるため1時間で再生成する
-export const revalidate = 3600;
+// 1日1回、価格同期のあとに作り直す（purgeProducts）
+export const revalidate = 86400;
 
 const DROP_DAYS = 14;
 const LOW_DAYS = 90;

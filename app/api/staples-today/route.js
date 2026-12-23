@@ -4,7 +4,8 @@ import { fetchAllOffers, bestOffer, groupByStaple, fetchDailyLows, marketBadge, 
 
 // 「うちの定番」（端末に保存したピン留め）の表示用。全定番（おむつ・ミルクなどの消耗品）の今日の最安と相場の目安を返す。
 // 入力を受け取らない公開データなので、CDN で30分キャッシュする（docs/staples.md）。
-export const revalidate = 1800;
+// 定番の同期のあとに purgeStaples が捨てるので、期限は長くてよい（30分ごとに作り直すと ISR Writes を使う）。
+export const revalidate = 43200;
 
 export async function GET() {
   const [offers, lows] = await Promise.all([fetchAllOffers(), fetchDailyLows(30)]);

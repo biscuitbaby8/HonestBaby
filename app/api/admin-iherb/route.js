@@ -1,5 +1,4 @@
-import { revalidateTag } from 'next/cache';
-import { SUPABASE_READ_TAG } from '@/src/lib/supabaseServer';
+import { purgeTables } from '@/src/lib/purgeCache';
 import { supabaseServer as supabase } from '@/src/lib/supabaseServer';
 import { checkRateLimit } from '@/lib/rateLimit';
 import { addIherbAffiliate } from '@/src/lib/affiliate';
@@ -90,6 +89,6 @@ export async function POST(request) {
   }
 
   // 保存したらページ表示用のキャッシュを捨てる（すぐ反映させる）
-  revalidateTag(SUPABASE_READ_TAG, { expire: 0 });
+  purgeTables('iherb_products');
   return Response.json({ ingested }, { status: 200, headers });
 }

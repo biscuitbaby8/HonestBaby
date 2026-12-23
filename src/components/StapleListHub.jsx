@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { GROUPS, staplesOf } from '@/src/lib/staples';
 import { fetchAllOffers, groupByStaple, bestOffer } from '@/src/lib/staplesServer';
-import { fmtUnit, fmtYen, fmtQty, perLabel, fmtDateJa, MALL_LABEL, SHIPPING_LABEL } from '@/src/lib/staplesFormat';
+import { fmtUnit, fmtYen, fmtQty, perLabel, perPhrase, fmtDateJa, MALL_LABEL, SHIPPING_LABEL } from '@/src/lib/staplesFormat';
+import UnitPriceSummary from '@/src/components/UnitPriceSummary';
 import SiteHeader from '@/src/components/SiteHeader';
 import SpaBottomNav from '@/src/components/SpaBottomNav';
 import { jsonLdHtml } from '@/src/lib/jsonLd';
@@ -20,6 +21,14 @@ export default async function StapleListHub({ group, title, lead, faq, links }) 
     .filter((r) => r.offer)
     .sort((a, b) => a.offer.unit_price - b.offer.unit_price);
   const latest = rows.reduce((m, r) => (r.offer.fetched_at > m ? r.offer.fetched_at : m), '');
+
+  // 「いまの答え」の文。送料の区分が違う出品どうしは単純に比べられないので、最安の送料区分も書く
+  const first = rows[0];
+  const last = rows[rows.length - 1];
+  const summary = first ? [
+    `${perPhrase(group)}が最も安いのは${first.staple.name}の${fmtUnit(first.offer.unit_price, group)}（${fmtQty(first.offer.qty, group)} ${fmtYen(first.offer.price)}、${MALL_LABEL[first.offer.mall]}、${SHIPPING_LABEL[first.offer.shipping]}）です。`,
+    ...(rows.length > 2 ? [`比べた${rows.length}商品の${perPhrase(group)}は${fmtUnit(first.offer.unit_price, group)}〜${fmtUnit(last.offer.unit_price, group)}で、最大${(last.offer.unit_price / first.offer.unit_price).toFixed(1)}倍の差があります。`] : []),
+  ] : [];
 
   const jsonLd = [
     {
@@ -60,6 +69,8 @@ export default async function StapleListHub({ group, title, lead, faq, links }) 
         {latest && (
           <p className="text-[10px] text-[#A5A19E] font-bold mb-6">最終更新: {fmtDateJa(latest)}　／　単位: 円/{per}（税込）</p>
         )}
+
+        <UnitPriceSummary updated={latest} lines={summary} />
 
         {rows.length === 0 && (
           <p className="text-xs text-[#A5A19E] font-bold py-10 text-center">価格を集計中です。しばらくしてからご覧ください。</p>

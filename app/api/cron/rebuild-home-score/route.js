@@ -1,3 +1,4 @@
+import { purgeProducts } from '@/src/lib/purgeCache';
 import { createClient } from '@supabase/supabase-js';
 import { demandScore, passesPickupGate, diversify } from '@/src/lib/products';
 import { isProductIndexable } from '@/src/lib/seo';
@@ -215,6 +216,9 @@ export async function GET(request) {
       if (firstErr) log.push(`⚠️ 更新エラー: ${firstErr.error.message}`);
     }
     log.push(`✅ 更新: ${updated}/${changes.length}件`);
+
+    // 1日の価格同期がすべて終わったあとなので、ここで商品を載せるページのキャッシュを捨てる（1日1回）
+    purgeProducts();
 
     return Response.json({
       ok: true,

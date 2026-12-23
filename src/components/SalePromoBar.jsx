@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { saleLandingPath } from './SaleHeroBanner';
+import { loadActiveSale } from '../lib/activeSaleClient';
 import { isChristmasSeason } from './ChristmasBanner';
 
 // セール期間中だけ、画面下（ナビの上）に出す小さな告知バー。
@@ -25,9 +26,8 @@ export default function SalePromoBar() {
     if (hidden(pathname)) return undefined;
     let alive = true;
     let timer;
-    fetch('/api/active-sale')
-      .then((r) => r.json())
-      .then(({ sale: found }) => {
+    loadActiveSale()
+      .then((found) => {
         // セールが無い時期は、クリスマス特集（11/20〜12/25）を案内する
         const s = found || (isChristmasSeason() ? { id: `xmas-${new Date().getFullYear()}`, xmas: true } : null);
         if (!alive || !s) return;

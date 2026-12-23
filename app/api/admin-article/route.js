@@ -1,5 +1,4 @@
-import { revalidateTag } from 'next/cache';
-import { SUPABASE_READ_TAG } from '@/src/lib/supabaseServer';
+import { purgeTables } from '@/src/lib/purgeCache';
 import { supabaseServer as supabase } from '@/src/lib/supabaseServer';
 import { checkRateLimit } from '@/lib/rateLimit';
 
@@ -57,6 +56,8 @@ export async function POST(request) {
         .select('id, slug, title, published')
         .single();
       if (error) throw error;
+      // 保存したらページ表示用のキャッシュを捨てる（すぐ反映させる）
+      purgeTables('articles');
       return Response.json({ article: data }, { status: 200 });
     }
 
@@ -68,7 +69,7 @@ export async function POST(request) {
         .eq('id', id);
       if (error) throw error;
       // 保存したらページ表示用のキャッシュを捨てる（すぐ反映させる）
-      revalidateTag(SUPABASE_READ_TAG, { expire: 0 });
+      purgeTables('articles');
       return Response.json({ ok: true }, { status: 200 });
     }
 
@@ -80,7 +81,7 @@ export async function POST(request) {
         .eq('id', id);
       if (error) throw error;
       // 保存したらページ表示用のキャッシュを捨てる（すぐ反映させる）
-      revalidateTag(SUPABASE_READ_TAG, { expire: 0 });
+      purgeTables('articles');
       return Response.json({ ok: true }, { status: 200 });
     }
 

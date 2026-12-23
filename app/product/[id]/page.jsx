@@ -1,14 +1,14 @@
+import { cache } from 'react';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
-import { Trophy, Flame, Lightbulb } from 'lucide-react';
-// ページ表示の読み込みはキャッシュつき（1時間。docs/staples.md「出品データの読み込みとキャッシュ」）
-import { supabaseCached as supabaseServer } from '@/src/lib/supabaseServer';
-import { formatDbProduct, getLowestPrice, sanitizeShops, CAT_META, getProxiedImage, cleanProductName } from '@/src/lib/products';
+import { Trophy, Lightbulb } from 'lucide-react';
+// 商品そのもの・価格履歴は毎回読み（ページは CDN に24時間）、全商品で共通の読み込みだけキャッシュする（docs/site-quality.md「キャッシュの決まり」）
+import { supabaseCached as supabaseServer, supabaseFresh, supabaseServer as supabaseWrite } from '@/src/lib/supabaseServer';
+import { formatDbProduct, getLowestPrice, sanitizeShops, CAT_META, getProxiedImage, cleanProductName, LIST_SELECT } from '@/src/lib/products';
 import { toVCUrl, getAmazonUrl, withAmazonTag, getYahooSearchUrl } from '@/src/lib/affiliate';
 import { searchAmazonItems, selectAmazonItem } from '@/lib/amazonApi';
-import { saleBadgeLabel, saleMatchesShop, getTodayDeals, getShopBadge } from '@/src/lib/sales';
 import { NOINDEX_ROBOTS } from '@/src/lib/seo';
-import { fetchActiveSale } from '@/src/lib/salesServer';
+import ShopDealBadge from '@/src/components/ShopDealBadge';
 import SiteHeader from '@/src/components/SiteHeader';
 import SpaBottomNav from '@/src/components/SpaBottomNav';
 import ProductCardLink from '@/src/components/ProductCardLink';
@@ -24,11 +24,10 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 // 約4,000ページを ISR にすると、作り直すたびに HTML と RSC で約100KB（約14単位）を書き込み、
 // 検索エンジンの巡回だけで Vercel 無料枠の ISR Writes（20万単位/30日）を5日で使い切った。
 // generateStaticParams を置くと ISR になるので、ここには置かない（docs/site-quality.md）。
-// Supabase への問い合わせは supabaseCached（データキャッシュ、1時間）を通るので、毎回にはならない。
-// revalidate はページを ISR にはしない（generateStaticParams が無いため）。読み込みの既定値として残している。
-export const revalidate = 3600;
+// revalidate も書かない（書くと fetch の既定のキャッシュに影響する）。使い回しは CDN が受け持つ（next.config.mjs の CDN_PAGES）。
 
-async function fetchProduct(rawId) {
+// generateMetadata と本体の両方から呼ばれるので、1回の表示で1度だけ読む
+const fetchProduct = cache(async (rawId) => {
   let id;
   try {
     id = decodeURIComponent(rawId);
@@ -40,8 +39,8 @@ async function fetchProduct(rawId) {
   // 検索エンジンには「消えたページ」と伝わり、CDN にも残りうる。読めないときは例外にして 500 を返す。
   // 同じ商品コードの行が複数あるとき（重複）は、代表（canonical_id が空）を使う。
   const query = UUID_RE.test(id)
-    ? supabaseServer.from('products').select(select).eq('id', id)
-    : supabaseServer.from('products').select(select).eq('rakuten_item_code', id)
+    ? supabaseFresh.from('products').select(select).eq('id', id)
+    : supabaseFresh.from('products').select(select).eq('rakuten_item_code', id)
       .order('canonical_id', { ascending: true, nullsFirst: true }).limit(1);
   const { data, error } = await query.maybeSingle();
   if (error) {
@@ -50,12 +49,12 @@ async function fetchProduct(rawId) {
     throw new Error(`product read failed: ${error.code || ''} ${error.message || ''}`);
   }
   return data ? formatDbProduct(data) : null;
-}
+});
 
 // 指定IDの商品が公開状態か（重複リダイレクト先が生きているかの確認用）。
 // DBから読めなかったときは 404 にせず例外にする（fetchProduct と同じ理由）。
 async function isProductVisible(productId) {
-  const { data, error } = await supabaseServer
+  const { data, error } = await supabaseFresh
     .from('products')
     .select('id, is_blocked')
     .eq('id', productId)
@@ -65,10 +64,11 @@ async function isProductVisible(productId) {
 }
 
 // 価格推移（過去90日）。日次cronが記録した最安値スナップショット。
-async function fetchPriceHistory(productId) {
+// 説明文（ショップ名）とグラフの両方で使うので、1回の表示で1度だけ読む。
+const fetchPriceHistory = cache(async (productId) => {
   try {
     const since = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-    const { data } = await supabaseServer
+    const { data } = await supabaseFresh
       .from('price_history')
       .select('shop_name, price, recorded_on')
       .eq('product_id', productId)
@@ -78,43 +78,40 @@ async function fetchPriceHistory(productId) {
   } catch {
     return [];
   }
-}
+});
 
 // description 用に「このページに実際に並ぶショップ名」を求める。
-// Amazon は shops_prices ではなく描画時に Creators API から取得するため、
-// shops_prices だけを見ると実際より少ない店舗数になる（実測で約9割の商品に
-// Amazon が並ぶ）。価格履歴に記録済みのショップ名を併せて数える。
+// shops_prices の名前に、価格履歴に記録済みのショップ名を併せて数える。
 async function fetchShopNames(productId, dbShopNames) {
-  const names = new Set(dbShopNames);
-  try {
-    const since = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-    const { data } = await supabaseServer
-      .from('price_history')
-      .select('shop_name')
-      .eq('product_id', productId)
-      .gte('recorded_on', since);
-    for (const row of data || []) if (row.shop_name) names.add(row.shop_name);
-  } catch {
-    // 履歴が引けなければ shops_prices 由来の名前だけで組み立てる
-  }
-  return [...names];
+  const rows = await fetchPriceHistory(productId);
+  return [...new Set([...dbShopNames, ...rows.map((r) => r.shop_name).filter(Boolean)])];
 }
 
-// 同カテゴリの人気商品を関連商品として取得（内部リンク強化・回遊性向上）
+// 値下げ・底値の一覧（price_drops ビュー、100件ほど）。商品ごとに問い合わせず、一覧を1日1回だけ読む。
+async function fetchDeal(productId) {
+  try {
+    const { data } = await supabaseServer.from('price_drops').select('product_id, off_pct, at_low').limit(1000);
+    return (data || []).find((d) => d.product_id === productId) || null;
+  } catch {
+    return null;
+  }
+}
+
+// 同カテゴリの人気商品を関連商品として取得（内部リンク強化・回遊性向上）。
+// カテゴリごとに同じ問い合わせにして、全商品ページで結果を使い回す（自分自身は読んだあとに外す）。
 async function fetchRelated(category, excludeId) {
   if (!category) return [];
   try {
     const { data } = await supabaseServer
       .from('products')
-      .select('*, shops:shops_prices(*)')
+      .select(LIST_SELECT)
       .eq('category', category)
-      .neq('id', excludeId)
       .or('is_blocked.is.null,is_blocked.eq.false')
       // 重複商品（非代表）は 301 で代表ページへ飛ぶため、関連商品には出さない
       .is('canonical_id', null)
       .order('popularity_rank', { ascending: true })
-      .limit(6);
-    return (data || []).map(formatDbProduct);
+      .limit(7);
+    return (data || []).filter((p) => p.id !== excludeId).slice(0, 6).map(formatDbProduct);
   } catch {
     return [];
   }
@@ -130,15 +127,7 @@ export async function generateMetadata({ params }) {
 
   // 値下げ/底値タグ（price_drops ビュー: 価格履歴から実際に下がった/底値の商品を抽出）。
   // 検索結果での訴求に使う。取得失敗時は無タグで従来どおり。
-  let deal = null;
-  try {
-    const { data } = await supabaseServer
-      .from('price_drops')
-      .select('off_pct, at_low')
-      .eq('product_id', product.id)
-      .maybeSingle();
-    deal = data || null;
-  } catch { deal = null; }
+  const deal = await fetchDeal(product.id);
   const dealTag = deal ? (Number(deal.off_pct) > 0 ? '【値下げ中】' : deal.at_low ? '【過去最安】' : '') : '';
 
   // 検索結果のCTRを上げるため、タイトルに 価格・★・（該当時）値下げ を載せる（すべて事実ベース）。
@@ -219,9 +208,8 @@ export default async function ProductPage({ params }) {
   // 非表示(is_blocked)にした商品は検索結果・直リンクからも見えないよう404にする
   if (product.is_blocked) notFound();
 
-  const [related, activeSale, priceHistory, amazonResult] = await Promise.all([
+  const [related, priceHistory, amazonResult] = await Promise.all([
     fetchRelated(product.category, product.id),
-    fetchActiveSale(),
     fetchPriceHistory(product.id),
     // Creators API（資格未達・未設定時は eligible:false → 検索リンク表示に自動フォールバック）
     searchAmazonItems(cleanProductName(product.name, 40), 5),
@@ -236,7 +224,7 @@ export default async function ProductPage({ params }) {
   if (amazonItem) {
     try {
       const jstDate = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
-      await supabaseServer.from('price_history').upsert([{
+      await supabaseWrite.from('price_history').upsert([{
         product_id: product.id,
         shop_name: 'Amazon',
         price: amazonItem.price,
@@ -244,7 +232,6 @@ export default async function ProductPage({ params }) {
       }], { onConflict: 'product_id,shop_name,recorded_on' });
     } catch { /* noop */ }
   }
-  const todayDeals = getTodayDeals();
   const price = getLowestPrice(product.shops);
   // sanitizeShops で無効行・不正行・安値外れ値を除外。ヒーロー価格(getLowestPrice)と
   // カード表示・この比較欄が常に同じ集合を見るため、一覧と詳細の価格が一致する。
@@ -412,7 +399,6 @@ export default async function ProductPage({ params }) {
                     .filter((sl) => sl.period && Number(sl.price) > 0)
                     .sort((a, b) => Number(a.price) - Number(b.price));
                   const isCheapest = Number(s.lowestPrice) > 0 && Number(s.lowestPrice) === lowestAll;
-                  const b = getShopBadge(activeSale, todayDeals, s.name || '');
                   // メイン行（バッジ・価格・CTA）。この行だけをリンク化する。
                   // 期間別価格は下に別要素で出す（<a> 内に <ul> を入れる不正ネストを避ける）
                   const mainLine = (
@@ -422,13 +408,7 @@ export default async function ProductPage({ params }) {
                           <span className="inline-flex items-center gap-0.5 text-[9px] font-black px-2 py-0.5 rounded-full whitespace-nowrap bg-[#7B8E76] text-white"><Trophy className="w-2.5 h-2.5" strokeWidth={2.5} />最安</span>
                         )}
                         <span className="text-xs font-bold text-[#5A4C4C]">{s.name}</span>
-                        {b && (
-                          <span className={`text-[9px] font-black px-2 py-0.5 rounded-full whitespace-nowrap border ${
-                            b.kind === 'sale' ? 'bg-white border-[#E8894A] text-[#E8894A]' : 'bg-[#FFF9E6] border-[#F2E3AE] text-[#B8933D]'
-                          }`}>
-                            {b.label}
-                          </span>
-                        )}
+                        <ShopDealBadge shopName={s.name || ''} />
                       </span>
                       <span className="flex items-center gap-2.5 shrink-0">
                         <span className="text-sm font-black text-[#7B8E76]">¥{Number(s.lowestPrice).toLocaleString()}</span>
@@ -510,18 +490,14 @@ export default async function ProductPage({ params }) {
                               <span className="inline-flex items-center gap-0.5 text-[9px] font-black px-2 py-0.5 rounded-full whitespace-nowrap bg-[#7B8E76] text-white"><Trophy className="w-2.5 h-2.5" strokeWidth={2.5} />最安</span>
                             )}
                             <span className="text-xs font-bold text-[#5A4C4C]">Amazon.co.jp</span>
-                            {activeSale?.shop === 'amazon' && (
-                              <span className="bg-white border border-[#E8894A] text-[9px] text-[#E8894A] font-black px-2 py-0.5 rounded-full whitespace-nowrap">
-                                {saleBadgeLabel(activeSale)}
-                              </span>
-                            )}
+                            <ShopDealBadge shopName="Amazon.co.jp" />
                           </span>
                           <span className="flex items-center gap-2.5 shrink-0">
                             {amazonItem && (
                               <span className="text-sm font-black text-[#7B8E76]">¥{amazonItem.price.toLocaleString()}</span>
                             )}
                             <span className={`inline-flex items-center gap-1 text-[11px] font-black text-white px-3 py-1.5 rounded-full whitespace-nowrap ${amazonCheapest ? 'bg-[#7B8E76]' : 'bg-[#F2ABAC]'}`}>
-                              {amazonItem ? 'Amazonで見る' : activeSale?.shop === 'amazon' ? (<>セール価格をチェック<Flame className="w-3 h-3" strokeWidth={2.5} /></>) : 'Amazonで最安値をチェック'}
+                              {amazonItem ? 'Amazonで見る' : 'Amazonで最安値をチェック'}
                             </span>
                           </span>
                         </div>

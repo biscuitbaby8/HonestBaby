@@ -68,6 +68,8 @@ const securityHeaders = [
   { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
 ];
 
+const CDN_PAGES = ['/product/:path*', '/category/:path*', '/brand/:path+'];
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
@@ -86,18 +88,15 @@ const nextConfig = {
       // クロール自体は許可したままなので、SNSのカード表示には影響しない。
       { source: '/opengraph-image', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] },
       { source: '/twitter-image', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] },
-      // 商品ページは #108 でISRから外した（ISR Writes 対策）ため、
-      // 毎リクエストで関数が動き Fluid Active CPU を使う（CPUの約6割、主にクローラー）。
-      // VercelのCDNに24時間（期限切れ後も7日間は古いものを返しつつ裏で1回作り直す）キャッシュさせ、
-      // 同じURLへの再訪問では関数を動かさない。商品の価格同期は1日1回なので24時間で足りる（2026-12-21 に6時間から延長）。
+      // 商品・カテゴリ・ブランドのページは ISR にせず（ISR Writes 対策）、開くたびに作って Vercel の CDN に24時間置く。
+      // 期限切れのあと1日は古いものを返しつつ裏で1回作り直し、それより古ければその場で作り直す
+      // （以前は7日で、めったに開かれないページに1週間前の価格が出ることがあった。作り直しの回数は変わらない）。
       // CDNキャッシュは ISR Writes に数えられない。デプロイ時に自動で消える。
       // ブラウザや他のCDN向けの Cache-Control は変えない（Vercel専用ヘッダー）。
-      {
-        source: '/product/:path*',
-        headers: [
-          { key: 'Vercel-CDN-Cache-Control', value: 'max-age=86400, stale-while-revalidate=604800' },
-        ],
-      },
+      ...CDN_PAGES.map((source) => ({
+        source,
+        headers: [{ key: 'Vercel-CDN-Cache-Control', value: 'max-age=86400, stale-while-revalidate=86400' }],
+      })),
     ];
   },
 };

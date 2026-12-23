@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-// ページ表示の読み込みはキャッシュつき（1時間。docs/staples.md「出品データの読み込みとキャッシュ」）
-import { supabaseCached as supabaseServer } from '@/src/lib/supabaseServer';
+// 開くたびに作り、Vercel の CDN に24時間置く（ISR にしない。docs/site-quality.md「キャッシュの決まり」）
+import { supabaseFresh as supabaseServer } from '@/src/lib/supabaseServer';
 import { CATEGORY_TREE, formatDbProduct, LIST_SELECT } from '@/src/lib/products';
 import { CATEGORY_GUIDES } from '@/src/lib/categoryGuides';
 import GuideModalButton from '@/src/components/GuideModalButton';
@@ -15,15 +15,6 @@ const SITE_URL = 'https://honestbaby-care.com';
 
 // subs は string | { name, subsubs? } の混在
 const getSubName = (sub) => (typeof sub === 'string' ? sub : sub.name);
-
-export function generateStaticParams() {
-  return CATEGORY_TREE.filter((c) => c.name !== 'すべて').flatMap((c) =>
-    (c.subs || []).map((s) => ({ name: c.name, sub: getSubName(s) }))
-  );
-}
-
-export const dynamicParams = false;
-export const revalidate = 3600;
 
 function resolveName(raw) {
   try { return decodeURIComponent(raw); } catch { return raw; }
@@ -60,22 +51,19 @@ export default async function SubCategoryPage({ params }) {
   const catEntry = CATEGORY_TREE.find((c) => c.name === cat);
   if (!catEntry || !(catEntry.subs || []).some((s) => getSubName(s) === sub)) notFound();
 
-  let products = [];
-  try {
-    const { data, error } = await supabaseServer
-      .from('products')
-      .select(LIST_SELECT)
-      .eq('category', cat)
-      .eq('sub_category', sub)
-      .or('is_blocked.is.null,is_blocked.eq.false')
-      // 重複商品（非代表）は 301 で代表ページへ飛ぶため、内部リンクには出さない
-      .is('canonical_id', null)
-      .order('popularity_rank', { ascending: true })
-      .limit(300);
-    if (!error && data) products = data.map(formatDbProduct);
-  } catch {
-    // Supabase接続失敗時は空リストで表示
-  }
+  const { data, error } = await supabaseServer
+    .from('products')
+    .select(LIST_SELECT)
+    .eq('category', cat)
+    .eq('sub_category', sub)
+    .or('is_blocked.is.null,is_blocked.eq.false')
+    // 重複商品（非代表）は 301 で代表ページへ飛ぶため、内部リンクには出さない
+    .is('canonical_id', null)
+    .order('popularity_rank', { ascending: true })
+    .limit(300);
+  // 読めなかったときは例外にする（空の一覧を返すと CDN に24時間残る。500 は残らない）
+  if (error) throw new Error(`category read failed: ${error.code || ''} ${error.message || ''}`);
+  const products = (data || []).map(formatDbProduct);
 
   const meta = subMeta(cat, sub);
   const url = `${SITE_URL}/category/${encodeURIComponent(cat)}/${encodeURIComponent(sub)}`;

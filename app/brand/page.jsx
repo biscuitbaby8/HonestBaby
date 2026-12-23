@@ -6,7 +6,7 @@ import { jsonLdHtml } from '@/src/lib/jsonLd';
 
 const SITE_URL = 'https://honestbaby-care.com';
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 export const metadata = {
   title: 'ベビー用品ブランド一覧 価格比較・口コミ',

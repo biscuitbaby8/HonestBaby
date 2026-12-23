@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-// ページ表示の読み込みはキャッシュつき（1時間。docs/staples.md「出品データの読み込みとキャッシュ」）
-import { supabaseCached as supabaseServer } from '@/src/lib/supabaseServer';
+// 開くたびに作り、Vercel の CDN に24時間置く（ISR にしない。docs/site-quality.md「キャッシュの決まり」）
+import { supabaseFresh as supabaseServer } from '@/src/lib/supabaseServer';
 import { formatDbProduct, LIST_SELECT } from '@/src/lib/products';
 import SiteHeader from '@/src/components/SiteHeader';
 import ProductCardLink from '@/src/components/ProductCardLink';
@@ -10,21 +10,12 @@ import { jsonLdHtml } from '@/src/lib/jsonLd';
 
 const SITE_URL = 'https://honestbaby-care.com';
 
-// ブランドはDB由来のためオンデマンドSSR + ISR（1時間）。
-export const revalidate = 3600;
-
-// 事前には作らず、最初に開かれたときに作って1時間使い回す（ISR）。
-// generateStaticParams が無いと毎回その場で作る扱いになり、遅く・Supabase への問い合わせも毎回になっていた（2026-12-13）
-export async function generateStaticParams() {
-  return [];
-}
-
 function resolveName(raw) {
   try { return decodeURIComponent(raw); } catch { return raw; }
 }
 
 async function fetchBrandProducts(brand) {
-  // 読めなかったときは例外にする（空扱いにすると 404 が1時間キャッシュされる。例外なら前回のページが残る）
+  // 読めなかったときは例外にする（空扱いにすると 404 が CDN に24時間残る。500 は残らない）
   const { data, error } = await supabaseServer
     .from('products')
     .select(LIST_SELECT)

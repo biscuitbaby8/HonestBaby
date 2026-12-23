@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-// ページ表示の読み込みはキャッシュつき（1時間。docs/staples.md「出品データの読み込みとキャッシュ」）
-import { supabaseCached as supabaseServer } from '@/src/lib/supabaseServer';
+// 開くたびに作り、Vercel の CDN に24時間置く（ISR にしない。docs/site-quality.md「キャッシュの決まり」）
+import { supabaseFresh as supabaseServer } from '@/src/lib/supabaseServer';
 import { CATEGORY_TREE, CAT_META, formatDbProduct, UNIT_PRICE_CATEGORIES, IHERB_RELEVANT_CATEGORIES, LIST_SELECT } from '@/src/lib/products';
 import { CATEGORY_GUIDES, buildFaqLd } from '@/src/lib/categoryGuides';
 import GuideModalButton from '@/src/components/GuideModalButton';
@@ -13,13 +13,6 @@ import { jsonLdHtml } from '@/src/lib/jsonLd';
 
 const SITE_URL = 'https://honestbaby-care.com';
 const CATEGORY_NAMES = CATEGORY_TREE.map((c) => c.name).filter((n) => n !== 'すべて');
-
-export function generateStaticParams() {
-  return CATEGORY_NAMES.map((name) => ({ name }));
-}
-
-export const dynamicParams = false;
-export const revalidate = 3600;
 
 function resolveName(raw) {
   try { return decodeURIComponent(raw); } catch { return raw; }
@@ -49,22 +42,19 @@ export default async function CategoryPage({ params }) {
 
   if (!CATEGORY_NAMES.includes(cat)) notFound();
 
-  let products = [];
-  try {
-    const { data, error } = await supabaseServer
-      .from('products')
-      .select(LIST_SELECT)
-      .eq('category', cat)
-      .or('is_blocked.is.null,is_blocked.eq.false')
-      // 重複商品（非代表）は 301 で代表ページへ飛ぶため、内部リンクには出さない
-      .is('canonical_id', null)
-      .order('popularity_rank', { ascending: true })
-      // 代表商品が最多のカテゴリでも全件を内部リンクできる件数にする（孤立ページ防止）
-      .limit(400);
-    if (!error && data) products = data.map(formatDbProduct);
-  } catch {
-    // Supabase接続失敗時は空リストで表示
-  }
+  const { data, error } = await supabaseServer
+    .from('products')
+    .select(LIST_SELECT)
+    .eq('category', cat)
+    .or('is_blocked.is.null,is_blocked.eq.false')
+    // 重複商品（非代表）は 301 で代表ページへ飛ぶため、内部リンクには出さない
+    .is('canonical_id', null)
+    .order('popularity_rank', { ascending: true })
+    // 代表商品が最多のカテゴリでも全件を内部リンクできる件数にする（孤立ページ防止）
+    .limit(400);
+  // 読めなかったときは例外にする（空の一覧を返すと CDN に24時間残る。500 は残らない）
+  if (error) throw new Error(`category read failed: ${error.code || ''} ${error.message || ''}`);
+  const products = (data || []).map(formatDbProduct);
 
   // このカテゴリに商品があるブランド上位12件（出現数順）
   const brandCounts = new Map();

@@ -1,15 +1,16 @@
 // サーバー専用: 定番おむつの出品（staple_offers）を読む。
-// 定番の同期（cron）の後は sync-staples が revalidateTag で古い結果を捨てる。
+// 定番の同期（cron）の後は purgeStaples（src/lib/purgeCache.js）が古い結果を捨てる。
 // 定番の表は価格同期のときしか変わらないので、12時間持つ supabaseStaples を使う（supabaseServer.js の説明を参照）。
 import { supabaseStaples as supabaseServer } from './supabaseServer';
 
 const COLS = 'staple_id, mall, shop_name, item_name, url, image_url, price, qty, unit_price, shipping, fetched_at';
 
-// 同じプロセスの中では、読んだ結果を10分使い回す（2026-12-13）。
+// 同じプロセスの中では、読んだ結果を使い回す（ビルドの間は10分）（2026-12-13）。
 // ビルドでは約150ページを先に作り、ページごとに出品表を丸ごと読んでいた。Vercel のデータキャッシュはビルドの間は効かず、
 // デプロイ1回で約400回・約40万行（推定 数百MB）を Supabase から読んでいた。
 // 失敗した結果は覚えない（次の呼び出しでやり直す）。
-const MEMO_MS = 10 * 60 * 1000;
+// 本番で動いているときは30秒だけ（長いと、同期のあとに作り直したページへ古い価格が入り、次の同期まで残る）。
+const MEMO_MS = process.env.NEXT_PHASE === 'phase-production-build' ? 10 * 60 * 1000 : 30 * 1000;
 const memo = new Map();
 function memoize(key, fn) {
   const hit = memo.get(key);

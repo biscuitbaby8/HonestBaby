@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-// ページ表示の読み込みはキャッシュつき（1時間。docs/staples.md「出品データの読み込みとキャッシュ」）
+// ページ表示の読み込みはキャッシュつき（docs/site-quality.md「キャッシュの決まり」）
 import { supabaseCached as supabaseServer } from '@/src/lib/supabaseServer';
 import {
   CATEGORY_TREE,
@@ -24,7 +24,7 @@ export function generateStaticParams() {
 }
 
 export const dynamicParams = false;
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 function resolveName(raw) {
   try { return decodeURIComponent(raw); } catch { return raw; }

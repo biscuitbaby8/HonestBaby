@@ -19,6 +19,16 @@ export const normalizeSaleRow = (r) => ({
 export const pickActiveSale = (sales, now = Date.now()) =>
   (sales || []).find((s) => s && now >= Date.parse(s.start) && now < Date.parse(s.end)) || null;
 
+// 次にセール表示が変わるまでの秒数。24時間以内に変わらなければ null（ページの期限を縮めない）。
+export const saleExpiresIn = (sales, now = Date.now()) => {
+  const next = (sales || []).flatMap((s) => [s.start, s.mainStart, s.end])
+    .map((t) => (t ? Date.parse(t) : NaN)).filter((t) => t > now);
+  const secs = next.map((t) => Math.ceil((t - now) / 1000) + 5);
+  if (pickActiveSale(sales, now)) secs.push(3600);
+  const min = Math.min(...secs);
+  return min < 86400 ? min : null;
+};
+
 // 「先行セール開催中」/「開催中」の表示用ラベル
 export const saleStatusLabel = (sale, now = Date.now()) =>
   sale.mainStart && now < Date.parse(sale.mainStart) ? '先行セール開催中' : '開催中';
@@ -108,6 +118,7 @@ export const SALE_CALENDAR = [
   {
     shop: 'Amazon',
     events: [
+      { name: '初売り', timing: '1月上旬', tip: '2026年は1月3日〜7日に開催し、日程の案内は前年の12月27日ごろだった。次の日程は公式の発表を確かめてから、このページの上に載せます' },
       { name: 'プライムデー', timing: '毎年7月', tip: 'プライム会員限定の年最大セール。おむつ・おしりふき等の消耗品の定番買いだめ時期' },
       { name: 'プライム感謝祭', timing: '毎年10月', tip: 'プライムデーに次ぐ年2回目の大型セール。先行セール＋本セールの2段構え。プライムデーを逃した人の買い時' },
       { name: 'ブラックフライデー', timing: '11月下旬', tip: '会員以外も対象。クリスマス前のおもちゃ購入に' },

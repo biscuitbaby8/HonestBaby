@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import { STAPLES, GROUPS } from '@/src/lib/staples';
 import { fetchAllOffers, groupByStaple, bestOffer } from '@/src/lib/staplesServer';
-// ページ表示の読み込みはキャッシュつき（1時間。docs/staples.md「出品データの読み込みとキャッシュ」）
-import { supabaseCached as supabaseServer } from '@/src/lib/supabaseServer';
+// ページ表示の読み込みはキャッシュつき（docs/site-quality.md「キャッシュの決まり」）
+import { supabaseCached as supabaseServer, supabaseStaples } from '@/src/lib/supabaseServer';
 import { fetchActiveSale } from '@/src/lib/salesServer';
 import { saleStatusLabel } from '@/src/lib/sales';
 import { buyPrice, commonPacks, packLabelFor } from '@/src/lib/buyline';
@@ -30,7 +30,7 @@ const XMAS_PICKS = ['pooh-6way-merry', 'people-itazura', 'tomica-drive-pit', 'an
 const SITE_URL = 'https://honestbaby-care.com';
 const PAGE_URL = `${SITE_URL}/sale/amazon`;
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 const TITLE = 'Amazonセールの買いライン早見表｜おむつ・ミルク・ベビーカーはいくら以下なら買い？';
 const DESC = 'Amazonのセールで、おむつ・おしりふき・粉ミルク・液体ミルク・母乳パッド・ベビーソープ・ベビーカー・抱っこ紐・チャイルドシート、クリスマスプレゼントのおもちゃがいくら以下なら本当にお得かを一覧に。楽天・Yahoo!の最安値から「買いライン」を毎日計算しています。';
@@ -63,12 +63,12 @@ async function fetchLows() {
   try {
     const since = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
     const keep = 'shipping.eq.free,staple_id.like.model-%,staple_id.like.gift-%';
-    const { count } = await supabaseServer.from('staple_history')
+    const { count } = await supabaseStaples.from('staple_history')
       .select('staple_id', { count: 'exact', head: true }).gte('recorded_on', since).or(keep);
     const pages = Math.min(Math.ceil((count || 0) / 1000), 40);
     const results = await Promise.all(
       Array.from({ length: pages }, (_, i) =>
-        supabaseServer.from('staple_history').select('staple_id, unit_price, recorded_on')
+        supabaseStaples.from('staple_history').select('staple_id, unit_price, recorded_on')
           .gte('recorded_on', since).or(keep)
           .order('recorded_on', { ascending: true }).order('staple_id', { ascending: true }).order('mall', { ascending: true })
           .range(i * 1000, i * 1000 + 999)

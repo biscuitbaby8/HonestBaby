@@ -54,8 +54,8 @@ const SALE_SHOP_LINKS = {
 
 const SITE_URL = 'https://honestbaby-care.com';
 
-// セール開始/終了の切り替え反映を早めるため30分で再生成
-export const revalidate = 1800;
+// セールの開始・終了の時刻には fetchActiveSale がページの期限を合わせる（src/lib/salesServer.js）
+export const revalidate = 86400;
 
 export const metadata = {
   title: 'ベビー用品のセール・買い時カレンダー',

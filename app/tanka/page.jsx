@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ChevronRight, Baby, Hand, Milk, CupSoda, Heart, Trash2, ShieldCheck, Bath, Droplet } from 'lucide-react';
-// ページ表示の読み込みはキャッシュつき（1時間。docs/staples.md「出品データの読み込みとキャッシュ」）
+// ページ表示の読み込みはキャッシュつき（docs/site-quality.md「キャッシュの決まり」）
 import { supabaseStaples as supabaseServer } from '@/src/lib/supabaseServer';
 import { STAPLES, GROUPS } from '@/src/lib/staples';
 import { bestOffer } from '@/src/lib/staplesServer';

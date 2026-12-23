@@ -9,7 +9,7 @@ import { jsonLdHtml } from '@/src/lib/jsonLd';
 const SITE_URL = 'https://honestbaby-care.com';
 
 // 価格履歴は日次で更新されるため 1 時間ごとに再生成（ISR）。
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 const TITLE = 'ベビー用品の値下げ・底値速報';
 const DESC =

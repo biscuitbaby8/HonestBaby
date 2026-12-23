@@ -1,10 +1,10 @@
-// ページ表示の読み込みはキャッシュつき（1時間。docs/staples.md「出品データの読み込みとキャッシュ」）
+// ページ表示の読み込みはキャッシュつき（docs/site-quality.md「キャッシュの決まり」）
 import { supabaseCached as supabaseServer } from '@/src/lib/supabaseServer';
 
 const SITE_URL = 'https://honestbaby-care.com';
 
 // 記事のRSS 2.0フィード。RSSリーダー・Google Discover等の取得経路になる。
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 function escapeXml(s) {
   return String(s)

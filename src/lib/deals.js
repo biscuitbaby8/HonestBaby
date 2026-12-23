@@ -1,7 +1,7 @@
 // 値下げ速報（/deals）用データ取得。サーバー専用。
 // 重い集計は DB ビュー price_drops（価格履歴から「実際に下がった/底値の商品」を抽出）に委譲し、
 // ここでは商品本体を突き合わせて返すだけにする。
-// ページ表示の読み込みはキャッシュつき（1時間。docs/staples.md「出品データの読み込みとキャッシュ」）
+// ページ表示の読み込みはキャッシュつき（docs/site-quality.md「キャッシュの決まり」）
 import { supabaseCached as supabaseServer } from '@/src/lib/supabaseServer';
 import { formatDbProduct, cleanProductName } from '@/src/lib/products';
 

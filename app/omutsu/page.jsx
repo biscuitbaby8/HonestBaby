@@ -3,7 +3,8 @@ import { staplesOf, SIZE_ORDER, sizeInfo } from '@/src/lib/staples';
 
 const STAPLES = staplesOf('omutsu');
 import { fetchAllOffers, groupByStaple, bestOffer } from '@/src/lib/staplesServer';
-import { fmtUnit, fmtDateJa, MALL_SHORT } from '@/src/lib/staplesFormat';
+import { fmtUnit, fmtDateJa, MALL_SHORT, MALL_LABEL, SHIPPING_LABEL } from '@/src/lib/staplesFormat';
+import UnitPriceSummary from '@/src/components/UnitPriceSummary';
 import SiteHeader from '@/src/components/SiteHeader';
 import SpaBottomNav from '@/src/components/SpaBottomNav';
 import { jsonLdHtml } from '@/src/lib/jsonLd';
@@ -35,7 +36,7 @@ export default async function OmutsuPage() {
   const offers = await fetchAllOffers();
   const byStaple = groupByStaple(offers);
   const best = Object.fromEntries(STAPLES.map((s) => [s.id, bestOffer(byStaple[s.id])]));
-  const latest = offers.reduce((m, o) => (o.fetched_at > m ? o.fetched_at : m), '');
+  const latest = offers.filter((o) => STAPLES.some((s) => s.id === o.staple_id)).reduce((m, o) => (o.fetched_at > m ? o.fetched_at : m), '');
 
   const tables = TYPES.map((t) => {
     const staples = STAPLES.filter((s) => s.type === t.key);
@@ -61,6 +62,15 @@ export default async function OmutsuPage() {
     });
     return { ...t, sizes, rows, colMin };
   });
+
+  // 「いまの答え」：よく買われるサイズごとの最安
+  const summary = [['tape', 'nb'], ['tape', 's'], ['pants', 'm'], ['pants', 'l'], ['pants', 'big']].map(([type, size]) => {
+    const top = STAPLES.filter((s) => s.type === type && s.size === size && best[s.id])
+      .sort((a, b) => best[a.id].unit_price - best[b.id].unit_price)[0];
+    if (!top) return null;
+    const o = best[top.id];
+    return `${top.name}：1枚${fmtUnit(o.unit_price)}（${top.typeLabel}・${sizeInfo(size).label}の最安、${MALL_LABEL[o.mall]}、${SHIPPING_LABEL[o.shipping]}）`;
+  }).filter(Boolean);
 
   const pricedStaples = STAPLES.filter((s) => best[s.id]);
   const jsonLd = [
@@ -113,6 +123,8 @@ export default async function OmutsuPage() {
         {latest && (
           <p className="text-[10px] text-[#A5A19E] font-bold mb-6">最終更新: {fmtDateJa(latest)}　／　単位: 円/枚（税込）</p>
         )}
+
+        <UnitPriceSummary updated={summary.length ? latest : null} lines={summary} />
 
         {offers.length === 0 && (
           <p className="text-xs text-[#A5A19E] font-bold py-10 text-center">価格を集計中です。しばらくしてからご覧ください。</p>

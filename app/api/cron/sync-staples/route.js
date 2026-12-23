@@ -1,9 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
-import { revalidatePath, revalidateTag } from 'next/cache';
-import { SUPABASE_READ_TAG } from '@/src/lib/supabaseServer';
 import { request as httpsRequest } from 'node:https';
 import { searchUrl, withVersionFallback } from '@/src/lib/rakutenApi';
-import { STAPLES, matchOffer, dropOutliers, GROUPS } from '@/src/lib/staples';
+import { STAPLES, matchOffer, dropOutliers } from '@/src/lib/staples';
 import { IHERB_STAPLES } from '@/src/lib/iherbPicks';
 import { MODEL_STAPLES } from '@/src/lib/bigItems';
 import { GIFT_STAPLES } from '@/src/lib/giftItems';
@@ -212,21 +210,8 @@ export async function GET(request) {
     if (wait > 0) await sleep(wait);
   }
 
-  // ページ用のキャッシュ（supabaseCached）を捨ててから各ページを作り直す。
-  // 捨てるのは最後の part の後だけにする（2026-12-13）。part ごとに捨てると1日24回すべてのページが読み直しになり、
-  // 転送量が増えていた。途中の part の更新は、最後の part（約55分後）でまとめて反映される。
-  if (part === PARTS - 1) try {
-    revalidateTag(SUPABASE_READ_TAG, { expire: 0 });
-    revalidatePath('/iherb');
-    revalidatePath('/tanka');
-    revalidatePath('/sale/amazon');
-    revalidatePath('/christmas');
-    revalidatePath('/christmas/[age]', 'page');
-    for (const base of Object.values(GROUPS).map((g) => g.path)) {
-      revalidatePath(base);
-      revalidatePath(`${base}/[id]`, 'page');
-    }
-  } catch { /* noop */ }
-
+  // ページのキャッシュはここでは捨てない。Hobby の cron は最大1時間ずれ、part の順番も入れ替わるので、
+  // 「最後の part で捨てる」とそのあとに終わった part の価格が出ない。
+  // 全 part が終わったあとの refresh-stale?purge=staples（1日2回）でまとめて捨てる（src/lib/purgeCache.js）。
   return Response.json({ part, count: targets.length, ms: Date.now() - started, results });
 }
